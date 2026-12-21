@@ -1602,6 +1602,7 @@ function writeConfigEditor() {
   byId('quick-spotlight').checked = storeConfig.product_spotlight_enabled !== false && String(storeConfig.product_spotlight_enabled).toLowerCase() !== 'false';
   if (byId('quick-hide-review-times')) byId('quick-hide-review-times').checked = storeConfig.hide_review_times === true || String(storeConfig.hide_review_times).toLowerCase() === 'true';
   if (byId('tutorial-video-url')) byId('tutorial-video-url').value = storeConfig.tutorialVideoUrl || '';
+  if (byId('tutorial-video-url-pc')) byId('tutorial-video-url-pc').value = storeConfig.tutorialVideoUrlPc || '';
   const websiteTheme = storeConfig.websiteTheme && typeof storeConfig.websiteTheme === 'object' ? storeConfig.websiteTheme : {};
   byId('market-logo-image').value = websiteTheme.logoImage || '';
   byId('market-logo-scale').value = Math.min(300, Math.max(100, Number(websiteTheme.logoScale) || 100));
@@ -1795,17 +1796,19 @@ byId('save-main-whatsapp').addEventListener('click', async event => {
 
 byId('save-tutorial-video')?.addEventListener('click', async event => {
   const button = event.currentTarget;
-  const input = byId('tutorial-video-url');
-  const raw = String(input?.value || '').trim();
-  if (raw && !/^https?:\/\//i.test(raw)) {
+  const rawMobile = String(byId('tutorial-video-url')?.value || '').trim();
+  const rawPc = String(byId('tutorial-video-url-pc')?.value || '').trim();
+  if ((rawMobile && !/^https?:\/\//i.test(rawMobile)) || (rawPc && !/^https?:\/\//i.test(rawPc))) {
     notify('Masukkan link yang sah (bermula dengan https://).', true);
     return;
   }
   setBusy(button, true, 'Menyimpan...');
   try {
-    await saveStorePath('config/tutorialVideoUrl', raw, raw ? 'Link video tutorial disimpan & terus aktif di website.' : 'Link video tutorial dikosongkan.');
+    await saveStorePath('config/tutorialVideoUrl', rawMobile, '');
+    await saveStorePath('config/tutorialVideoUrlPc', rawPc, 'Link video tutorial Phone & PC/Laptop disimpan & terus aktif di website.');
     const current = JSON.parse(byId('config-editor').value || '{}');
-    current.tutorialVideoUrl = raw;
+    current.tutorialVideoUrl = rawMobile;
+    current.tutorialVideoUrlPc = rawPc;
     byId('config-editor').value = JSON.stringify(current, null, 2);
   } catch (error) { notify(error.message || 'Gagal simpan link tutorial.', true); }
   finally { setBusy(button, false); }

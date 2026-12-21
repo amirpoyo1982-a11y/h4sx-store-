@@ -72,7 +72,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261222-grid-order-fix">
+  <link rel="stylesheet" href="styles.css?v=20261222-tutorial-tabs">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
 </head>
@@ -1426,7 +1426,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
     <div class="tut-head">
       <span class="tut-kicker"><i class="fa-solid fa-circle-play"></i> TUTORIAL RASMI</span>
       <h2 id="tut-modal-title">Cara Beli di H4SX STORE</h2>
-      <p>Tonton panduan ringkas ini supaya pesanan anda berjalan lancar dan pantas.</p>
+      <p>Pilih panduan ikut peranti anda supaya pesanan berjalan lancar dan pantas.</p>
+    </div>
+    <div class="tut-tabs" role="tablist" aria-label="Pilih peranti tutorial">
+      <button type="button" role="tab" class="tut-tab is-active" id="tut-tab-mobile" aria-selected="true" onclick="setTutorialDevice('mobile')"><i class="fa-solid fa-mobile-screen"></i> Phone / Mobile</button>
+      <button type="button" role="tab" class="tut-tab" id="tut-tab-pc" aria-selected="false" onclick="setTutorialDevice('pc')"><i class="fa-solid fa-laptop"></i> PC &amp; Laptop</button>
     </div>
     <div id="tut-video-slot" class="tut-video-wrap"></div>
     <div class="tut-steps">
@@ -1442,55 +1446,70 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
   </div>
 </div>
 <script>
-/* TAMPAL LINK VIDEO TUTORIAL ANDA DI SINI (YouTube, TikTok atau link .mp4) */
+/* Link video diurus terus melalui Admin -> Settings -> Video Tutorial */
 window.H4SX_TUTORIAL_VIDEO_URL = '';
+window.H4SX_TUTORIAL_VIDEO_URL_PC = '';
+window.H4SX_TUTORIAL_DEVICE = 'mobile';
 function getTutorialYouTubeId(url) {
   var m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : '';
 }
+function setTutorialDevice(device) {
+  var next = device === 'pc' ? 'pc' : 'mobile';
+  window.H4SX_TUTORIAL_DEVICE = next;
+  var bm = document.getElementById('tut-tab-mobile');
+  var bp = document.getElementById('tut-tab-pc');
+  if (bm) { bm.classList.toggle('is-active', next === 'mobile'); bm.setAttribute('aria-selected', next === 'mobile' ? 'true' : 'false'); }
+  if (bp) { bp.classList.toggle('is-active', next === 'pc'); bp.setAttribute('aria-selected', next === 'pc' ? 'true' : 'false'); }
+  renderTutorialVideo();
+}
 function renderTutorialVideo() {
   var slot = document.getElementById('tut-video-slot');
   if (!slot) return;
-  var url = String(window.H4SX_TUTORIAL_VIDEO_URL || '').trim();
+  var isPc = window.H4SX_TUTORIAL_DEVICE === 'pc';
+  var label = isPc ? 'PC & Laptop' : 'Phone / Mobile';
+  var url = String(isPc ? window.H4SX_TUTORIAL_VIDEO_URL_PC : window.H4SX_TUTORIAL_VIDEO_URL || '').trim();
   if (!url) {
-    slot.innerHTML = '<div class="tut-placeholder"><i class="fa-solid fa-circle-play"></i><strong>Video tutorial akan dimuat naik tidak lama lagi</strong><span>Buat masa ini, rujuk 4 langkah ringkas di bawah atau hubungi admin jika ada soalan.</span></div>';
+    slot.innerHTML = '<div class="tut-placeholder"><i class="fa-solid ' + (isPc ? 'fa-laptop' : 'fa-mobile-screen') + '"></i><strong>Video tutorial ' + label + ' akan dimuat naik tidak lama lagi</strong><span>Buat masa ini, rujuk 4 langkah ringkas di bawah atau hubungi admin jika ada soalan.</span></div>';
     return;
   }
   var ytId = getTutorialYouTubeId(url);
   if (ytId) {
-    slot.innerHTML = '<iframe src="https://www.youtube.com/embed/' + ytId + '?rel=0" title="Tutorial Cara Beli H4SX STORE" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+    slot.innerHTML = '<iframe src="https://www.youtube.com/embed/' + ytId + '?rel=0" title="Tutorial Cara Beli H4SX STORE (' + label + ')" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
     return;
   }
   if (/tiktok\.com/i.test(url)) {
-    slot.innerHTML = '<div class="tut-placeholder is-link"><i class="fa-brands fa-tiktok"></i><strong>Video tutorial tersedia di TikTok</strong><span>Tekan butang di bawah untuk tonton panduan penuh cara membeli di H4SX STORE.</span><a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Tonton di TikTok</a></div>';
+    slot.innerHTML = '<div class="tut-placeholder is-link"><i class="fa-brands fa-tiktok"></i><strong>Video tutorial ' + label + ' tersedia di TikTok</strong><span>Tekan butang di bawah untuk tonton panduan penuh cara membeli di H4SX STORE.</span><a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Tonton di TikTok</a></div>';
     return;
   }
   if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) {
     slot.innerHTML = '<video src="' + url.replace(/"/g, '&quot;') + '" controls playsinline preload="metadata"></video>';
     return;
   }
-  slot.innerHTML = '<div class="tut-placeholder is-link"><i class="fa-solid fa-circle-play"></i><strong>Video tutorial sedia ditonton</strong><span>Tekan butang di bawah untuk membuka video panduan cara membeli.</span><a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Video Tutorial</a></div>';
+  slot.innerHTML = '<div class="tut-placeholder is-link"><i class="fa-solid fa-circle-play"></i><strong>Video tutorial ' + label + ' sedia ditonton</strong><span>Tekan butang di bawah untuk membuka video panduan cara membeli.</span><a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Video Tutorial</a></div>';
 }
 function loadTutorialVideoFromFirebase() {
   try {
     if (typeof firebase !== 'undefined' && firebase.database) {
-      return firebase.database().ref('store/config/tutorialVideoUrl').once('value').then(function(snap) {
-        var val = snap && snap.val ? String(snap.val() || '').trim() : '';
-        if (val) window.H4SX_TUTORIAL_VIDEO_URL = val;
-        return val;
-      }).catch(function() { return ''; });
+      return firebase.database().ref('store/config').once('value').then(function(snap) {
+        var cfg = (snap && snap.val && snap.val()) || {};
+        window.H4SX_TUTORIAL_VIDEO_URL = String(cfg.tutorialVideoUrl || '').trim();
+        window.H4SX_TUTORIAL_VIDEO_URL_PC = String(cfg.tutorialVideoUrlPc || '').trim();
+        return cfg;
+      }).catch(function() { return null; });
     }
   } catch (e) {}
-  return Promise.resolve('');
+  return Promise.resolve(null);
 }
-function openTutorialModal() {
+function openTutorialModal(device) {
   var modal = document.getElementById('tutorial-modal');
   if (!modal) return;
-  renderTutorialVideo();
+  var initial = device === 'pc' || device === 'mobile' ? device : (window.innerWidth > 900 ? 'pc' : 'mobile');
+  setTutorialDevice(initial);
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
-  loadTutorialVideoFromFirebase().then(function(val) {
-    if (val) renderTutorialVideo();
+  loadTutorialVideoFromFirebase().then(function(cfg) {
+    if (cfg) renderTutorialVideo();
   });
 }
 function closeTutorialModal() {
