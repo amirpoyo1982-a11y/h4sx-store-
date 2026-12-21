@@ -1,8 +1,10 @@
 import verifyTurnstile from './review-verify-turnstile.js';
 import {firebaseServices} from './admin-sessions.js';
 import {ADMIN_UID,ORIGINS,stageSubmission,stageOrderSubmission,validateSubmission,MAX_EDIT_MINUTES} from '../lib/review-moderation.js';
+import notifyOrderHandler from '../lib/notify-order.js';
 import {editSession,newEditSession,editGrantId,EDIT_COOKIE} from '../lib/review-edit.js';
 export function createSubmitHandler(getServices=firebaseServices,captcha=verifyTurnstile){return async function(req,res){
+  if(req.query?.notifyOrder==='1')return notifyOrderHandler(req,res);
   res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'Method tidak dibenarkan.'});
   if(!ORIGINS.has(String(req.headers?.origin||'')))return res.status(403).json({error:'Origin tidak dibenarkan.'});
   if(Number(req.headers?.['content-length']||0)>850000)return res.status(413).json({error:'Gambar terlalu besar.'});

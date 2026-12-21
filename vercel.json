@@ -41,6 +41,10 @@
     {
       "source": "/og-image/:id/",
       "destination": "/api/product-share?ogImage=:id"
+    },
+    {
+      "source": "/api/notify-order",
+      "destination": "/api/review-submit?notifyOrder=1"
     }
   ]
 }
