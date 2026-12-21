@@ -12408,6 +12408,7 @@ html.review-submit-direct .h4rf-dialog {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  overflow: hidden;
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .home-tr-card:hover {
@@ -12419,26 +12420,30 @@ html.review-submit-direct .h4rf-dialog {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
 }
 .home-tr-stars {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 12.5px;
+  font-size: 12px;
+  flex-shrink: 0;
 }
 .home-tr-verified {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: #ecfdf5;
   border: 1px solid #a7f3d0;
   color: #047857;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 850;
   white-space: nowrap;
+  max-width: 100%;
 }
 .home-tr-quote {
   margin: 0;
@@ -12497,5 +12502,217 @@ html.review-submit-direct .h4rf-dialog {
   .home-tr-card {
     padding: 15px;
     border-radius: 15px;
+  }
+}
+
+/* Tutorial Cara Beli Modal */
+.tut-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.tut-modal[hidden] {
+  display: none !important;
+}
+.tut-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 20, 38, 0.68);
+  backdrop-filter: blur(5px);
+}
+.tut-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(680px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid #cde6f5;
+  background: linear-gradient(180deg, #ffffff 0%, #f5fbff 100%);
+  box-shadow: 0 28px 64px rgba(6, 20, 38, 0.34);
+  animation: navMoreIn .18s ease-out;
+}
+.tut-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #d4e6f2;
+  background: #ffffff;
+  color: #334e68;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .15s ease, color .15s ease;
+}
+.tut-close:hover {
+  background: #f0f9ff;
+  color: #0284c7;
+}
+.tut-head {
+  padding-right: 40px;
+  margin-bottom: 14px;
+}
+.tut-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  color: #0284c7;
+  text-transform: uppercase;
+}
+.tut-head h2 {
+  margin: 4px 0 4px;
+  color: #0b2945;
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 900;
+}
+.tut-head p {
+  margin: 0;
+  color: #5b7488;
+  font-size: 13px;
+}
+.tut-video-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #cce3f2;
+  background: linear-gradient(135deg, #071e38 0%, #0c3d62 60%, #0d9488 100%);
+  margin-bottom: 16px;
+  display: grid;
+  place-items: center;
+}
+.tut-video-wrap iframe,
+.tut-video-wrap video {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  object-fit: cover;
+}
+.tut-placeholder {
+  padding: 24px;
+  text-align: center;
+  color: #e6f6ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.tut-placeholder > i {
+  font-size: 40px;
+  color: #7dd3fc;
+}
+.tut-placeholder strong {
+  font-size: 15px;
+  font-weight: 850;
+  color: #ffffff;
+}
+.tut-placeholder span {
+  max-width: 380px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(226, 244, 255, 0.85);
+}
+.tut-placeholder a {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #073355;
+  font-size: 12.5px;
+  font-weight: 850;
+  text-decoration: none;
+}
+.tut-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.tut-steps > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid #d7e9f5;
+  background: #ffffff;
+}
+.tut-steps b {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+.tut-steps span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tut-steps strong {
+  color: #0b2945;
+  font-size: 12.5px;
+  font-weight: 850;
+}
+.tut-steps small {
+  color: #5b7488;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.tut-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.tut-actions button {
+  flex: 1 1 160px;
+  min-height: 40px;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 850;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #cde2f0;
+  background: #ffffff;
+  color: #0b2945;
+}
+.tut-actions button.is-primary {
+  border: 0;
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(2, 132, 199, 0.24);
+}
+@media (max-width: 560px) {
+  .tut-dialog {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+  .tut-steps {
+    grid-template-columns: 1fr;
   }
 }

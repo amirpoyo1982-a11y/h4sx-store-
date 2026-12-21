@@ -6464,7 +6464,9 @@ function renderHomeTopReviews(rawList = []) {
   }
   const scored = list.filter(item => {
     const txt = String(item.ulasan || item.komen || item.comment || item.feedback || '').trim();
-    return txt.length >= 6;
+    if (txt.length < 8) return false;
+    if (/tiada ulasan|memberikan rating|no review|no comment|^\s*-+\s*$/i.test(txt)) return false;
+    return true;
   });
   const pool = scored.length >= 3 ? scored : list;
   const top3 = [...pool].sort((a, b) => {

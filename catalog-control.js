@@ -1600,6 +1600,7 @@ function writeConfigEditor() {
   byId('quick-reviews-area').checked = storeConfig.reviews_section_visible !== false && String(storeConfig.reviews_section_visible).toLowerCase() !== 'false';
   byId('quick-banner').checked = storeConfig.promo_banner_active === true || String(storeConfig.promo_banner_active).toLowerCase() === 'true';
   byId('quick-spotlight').checked = storeConfig.product_spotlight_enabled !== false && String(storeConfig.product_spotlight_enabled).toLowerCase() !== 'false';
+  if (byId('tutorial-video-url')) byId('tutorial-video-url').value = storeConfig.tutorialVideoUrl || '';
   const websiteTheme = storeConfig.websiteTheme && typeof storeConfig.websiteTheme === 'object' ? storeConfig.websiteTheme : {};
   byId('market-logo-image').value = websiteTheme.logoImage || '';
   byId('market-logo-scale').value = Math.min(300, Math.max(100, Number(websiteTheme.logoScale) || 100));
@@ -1787,6 +1788,24 @@ byId('save-main-whatsapp').addEventListener('click', async event => {
     current.whatsapp_link = link;
     byId('config-editor').value = JSON.stringify(current, null, 2);
   } catch (error) { notify(error.message, true); }
+  finally { setBusy(button, false); }
+});
+
+byId('save-tutorial-video')?.addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const input = byId('tutorial-video-url');
+  const raw = String(input?.value || '').trim();
+  if (raw && !/^https?:\/\//i.test(raw)) {
+    notify('Masukkan link yang sah (bermula dengan https://).', true);
+    return;
+  }
+  setBusy(button, true, 'Menyimpan...');
+  try {
+    await saveStorePath('config/tutorialVideoUrl', raw, raw ? 'Link video tutorial disimpan & terus aktif di website.' : 'Link video tutorial dikosongkan.');
+    const current = JSON.parse(byId('config-editor').value || '{}');
+    current.tutorialVideoUrl = raw;
+    byId('config-editor').value = JSON.stringify(current, null, 2);
+  } catch (error) { notify(error.message || 'Gagal simpan link tutorial.', true); }
   finally { setBusy(button, false); }
 });
 

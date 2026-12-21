@@ -72,7 +72,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261222-bm-reviews">
+  <link rel="stylesheet" href="styles.css?v=20261222-fix-reviews">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
 </head>
@@ -219,6 +219,7 @@
     <div class="nav-links">
       <a data-customer-hub-link onclick="showCustomerHub()">Pelanggan</a>
       <a onclick="goSection('guide')">Guide</a>
+      <a onclick="openTutorialModal()">Tutorial</a>
       <a onclick="goSection('faq')">FAQ</a>
       <a id="nav-reviews-link" onclick="openReviewsView()">Reviews</a>
       <a onclick="openH4ReviewForm()">Hantar Ulasan</a>
@@ -261,12 +262,14 @@
   <button type="button" id="tab-submit-review-btn" onclick="openH4ReviewForm()"><span class="tab-emoji"><picture><img src="assets/animated-nav/write-review.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-pen-to-square" hidden></i></span><span>Hantar Ulasan</span></button>
   <button type="button" id="tab-reviews-btn" onclick="openReviewsView()"><span class="tab-emoji"><picture><img src="assets/animated-nav/reviews.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-star" hidden></i></span><span>Ulasan</span></button>
   <button type="button" onclick="goSection('guide')"><span class="tab-emoji"><picture><img src="assets/animated-nav/guide.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-book-open" hidden></i></span><span>Panduan</span></button>
+  <button type="button" id="tab-tutorial-btn" onclick="openTutorialModal()"><span class="tab-emoji"><i class="fa-solid fa-circle-play"></i></span><span>Tutorial</span></button>
   <button type="button" onclick="goSection('faq')"><span class="tab-emoji"><picture><img src="assets/animated-nav/faq.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-circle-question" hidden></i></span><span>FAQ</span></button>
 </div>
 <!-- MOBILE MENU -->
 <div id="mob-menu">
   <a data-customer-hub-link onclick="showCustomerHub();toggleMenu()"><i class="fa-solid fa-trophy"></i> Leaderboard & Pembelian</a>
   <a onclick="goSection('guide');toggleMenu()"><i class="fa-solid fa-book"></i> Guide</a>
+  <a onclick="openTutorialModal();toggleMenu()"><i class="fa-solid fa-circle-play"></i> Tutorial</a>
   <a onclick="goSection('faq');toggleMenu()"><i class="fa-solid fa-circle-question"></i> FAQ</a>
   <a id="menu-reviews-link" onclick="openReviewsView();toggleMenu()"><i class="fa-solid fa-star"></i> Reviews</a>
   <a onclick="openH4ReviewForm();toggleMenu()"><i class="fa-solid fa-pen-to-square"></i> Hantar Ulasan</a>
@@ -1411,10 +1414,100 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=review-identity-fix-20261110"></script>
-<script defer src="app.js?v=20261222-bm-reviews"></script>
+<script defer src="app.js?v=20261222-fix-reviews"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>
+<!-- TUTORIAL CARA BELI MODAL -->
+<div id="tutorial-modal" class="tut-modal" role="dialog" aria-modal="true" aria-labelledby="tut-modal-title" hidden>
+  <div class="tut-backdrop" onclick="closeTutorialModal()"></div>
+  <div class="tut-dialog">
+    <button type="button" class="tut-close" onclick="closeTutorialModal()" aria-label="Tutup tutorial"><i class="fa-solid fa-xmark"></i></button>
+    <div class="tut-head">
+      <span class="tut-kicker"><i class="fa-solid fa-circle-play"></i> TUTORIAL RASMI</span>
+      <h2 id="tut-modal-title">Cara Beli di H4SX STORE</h2>
+      <p>Tonton panduan ringkas ini supaya pesanan anda berjalan lancar dan pantas.</p>
+    </div>
+    <div id="tut-video-slot" class="tut-video-wrap"></div>
+    <div class="tut-steps">
+      <div><b>1</b><span><strong>Pilih item</strong><small>Cari game &amp; tekan item yang anda mahu.</small></span></div>
+      <div><b>2</b><span><strong>Bayar &amp; hantar resit</strong><small>Ikut arahan bayaran rasmi &amp; muat naik bukti.</small></span></div>
+      <div><b>3</b><span><strong>Admin sahkan</strong><small>Pesanan diproses mengikut giliran (1–30 minit).</small></span></div>
+      <div><b>4</b><span><strong>Terima pesanan</strong><small>Dapat notifikasi bila pesanan selesai.</small></span></div>
+    </div>
+    <div class="tut-actions">
+      <button type="button" class="is-primary" onclick="closeTutorialModal();document.getElementById('shop-section')?.scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-bag-shopping"></i> Mula Membeli</button>
+      <button type="button" onclick="closeTutorialModal();openSupportForm()"><i class="fa-brands fa-whatsapp"></i> Perlukan Bantuan?</button>
+    </div>
+  </div>
+</div>
+<script>
+/* TAMPAL LINK VIDEO TUTORIAL ANDA DI SINI (YouTube, TikTok atau link .mp4) */
+window.H4SX_TUTORIAL_VIDEO_URL = '';
+function getTutorialYouTubeId(url) {
+  var m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+function renderTutorialVideo() {
+  var slot = document.getElementById('tut-video-slot');
+  if (!slot) return;
+  var url = String(window.H4SX_TUTORIAL_VIDEO_URL || '').trim();
+  if (!url) {
+    slot.innerHTML = '<div class="tut-placeholder"><i class="fa-solid fa-circle-play"></i><strong>Video tutorial akan dimuat naik tidak lama lagi</strong><span>Buat masa ini, rujuk 4 langkah ringkas di bawah atau hubungi admin jika ada soalan.</span></div>';
+    return;
+  }
+  var ytId = getTutorialYouTubeId(url);
+  if (ytId) {
+    slot.innerHTML = '<iframe src="https://www.youtube.com/embed/' + ytId + '?rel=0" title="Tutorial Cara Beli H4SX STORE" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+    return;
+  }
+  if (/tiktok\.com/i.test(url)) {
+    slot.innerHTML = '<div class="tut-placeholder is-link"><i class="fa-brands fa-tiktok"></i><strong>Video tutorial tersedia di TikTok</strong><span>Tekan butang di bawah untuk tonton panduan penuh cara membeli di H4SX STORE.</span><a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Tonton di TikTok</a></div>';
+    return;
+  }
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) {
+    slot.innerHTML = '<video src="' + url.replace(/"/g, '&quot;') + '" controls playsinline preload="metadata"></video>';
+    return;
+  }
+  slot.innerHTML = '<div class="tut-placeholder is-link"><i class="fa-solid fa-circle-play"></i><strong>Video tutorial sedia ditonton</strong><span>Tekan butang di bawah untuk membuka video panduan cara membeli.</span><a href="' + url.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Video Tutorial</a></div>';
+}
+function loadTutorialVideoFromFirebase() {
+  try {
+    if (typeof firebase !== 'undefined' && firebase.database) {
+      return firebase.database().ref('store/config/tutorialVideoUrl').once('value').then(function(snap) {
+        var val = snap && snap.val ? String(snap.val() || '').trim() : '';
+        if (val) window.H4SX_TUTORIAL_VIDEO_URL = val;
+        return val;
+      }).catch(function() { return ''; });
+    }
+  } catch (e) {}
+  return Promise.resolve('');
+}
+function openTutorialModal() {
+  var modal = document.getElementById('tutorial-modal');
+  if (!modal) return;
+  renderTutorialVideo();
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  loadTutorialVideoFromFirebase().then(function(val) {
+    if (val) renderTutorialVideo();
+  });
+}
+function closeTutorialModal() {
+  var modal = document.getElementById('tutorial-modal');
+  if (!modal) return;
+  modal.hidden = true;
+  var slot = document.getElementById('tut-video-slot');
+  if (slot) slot.innerHTML = '';
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    var m = document.getElementById('tutorial-modal');
+    if (m && !m.hidden) closeTutorialModal();
+  }
+});
+</script>
 </body>
 </html>
 
