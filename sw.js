@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v81-review-submit-paid-notice';
+const CACHE_NAME = 'h4sx-pwa-20261222-v82-review-submit-timeout';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -8,7 +8,7 @@ const APP_SHELL = [
   './changelog-loader.js?v=changelog-v68-20261221',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',
-  './review-submit-client.js?v=review-submit-recovery-20261222',
+  './review-submit-client.js?v=review-submit-recovery2-20261222',
   './manifest.webmanifest'
 ];
 
