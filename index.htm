@@ -262,6 +262,7 @@
   <a onclick="openOrderHistory();toggleMenu()"><i class="fa-solid fa-receipt"></i> Histori Transaksi</a>
   <a onclick="openAiHelper();toggleMenu()"><i class="fa-brands fa-whatsapp"></i> H4SX Helper</a>
   <a onclick="openChangelog(true);toggleMenu()"><i class="fa-solid fa-clock-rotate-left"></i> Changelog</a>
+  <a onclick="installH4sxApp();toggleMenu()"><i class="fa-solid fa-download"></i> Install H4SX App</a>
   <a onclick="openAdminProfile();toggleMenu()"><i class="fa-solid fa-user-shield"></i> Admin Profile</a>
   <a class="hard-refresh-menu" onclick="hardRefreshSite()"><i class="fa-solid fa-rotate"></i> Hard Refresh Update</a>
   <a href="https://wa.me/6285178259060" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp Support</a>
@@ -468,10 +469,13 @@
     </section>
     <footer>
       <div class="foot-left">&copy; 2026 H4SX STORE. All rights reserved. <a href="javascript:void(0)" onclick="openChangelog(true)" style="color:var(--primary);font-weight:700;text-decoration:none;">Changelog</a><br><small class="emoji-credit">Emoji animasi: <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">Google Noto Emoji</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small></div>
-      <div class="foot-social">
-        <a href="https://www.tiktok.com/@h4sxshop?lang=en" target="_blank"><i class="fa-brands fa-tiktok"></i></a>
-        <a href="https://wa.me/6285178259060" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
-        <a href="https://www.roblox.com/id/users/3264062884/profile" target="_blank"><i class="fa-solid fa-gamepad"></i></a>
+      <div class="foot-actions">
+        <button type="button" id="pwa-install-btn" class="pwa-install-btn" hidden><i class="fa-solid fa-download"></i><span>Install H4SX App</span></button>
+        <div class="foot-social">
+          <a href="https://www.tiktok.com/@h4sxshop?lang=en" target="_blank"><i class="fa-brands fa-tiktok"></i></a>
+          <a href="https://wa.me/6285178259060" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+          <a href="https://www.roblox.com/id/users/3264062884/profile" target="_blank"><i class="fa-solid fa-gamepad"></i></a>
+        </div>
       </div>
     </footer>
   </div>
@@ -682,7 +686,7 @@
 </div>
 <!-- BUSINESS HOURS DISPLAY -->
 <div class="business-hours-bar">
-  <div class="bh-inner">
+  <div class="bh-inner" role="button" tabindex="0" onclick="openBusinessHoursModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBusinessHoursModal()}" aria-label="Lihat jadual waktu operasi penuh">
     <div class="bh-icon"><i class="fa-solid fa-store"></i></div>
     <div class="bh-text">
       <div class="bh-eyebrow">H4SX STORE <span>•</span> WAKTU MALAYSIA</div>
@@ -693,6 +697,18 @@
       <span class="bh-dot"></span>
       <span id="bh-status-text">SEMAK</span>
     </div>
+  </div>
+</div>
+<!-- BUSINESS HOURS SCHEDULE MODAL -->
+<div id="business-hours-modal" class="bh-schedule-modal" role="dialog" aria-modal="true" aria-labelledby="bh-schedule-title" onclick="if(event.target===this)closeBusinessHoursModal()">
+  <div class="bh-schedule-card">
+    <div class="bh-schedule-head">
+      <div><small>WAKTU MALAYSIA (MYT)</small><h3 id="bh-schedule-title">Jadual Operasi Kedai</h3></div>
+      <button type="button" class="bh-schedule-close" onclick="closeBusinessHoursModal()" aria-label="Tutup jadual operasi"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="bh-schedule-summary" id="bh-schedule-summary"></div>
+    <div class="bh-schedule-days" id="bh-schedule-days"></div>
+    <div class="bh-schedule-note" id="bh-schedule-note"></div>
   </div>
 </div>
 <!-- H4SX HELPER -->
@@ -820,11 +836,9 @@
       </div>
       <div class="product-modal-actions">
         <button class="pm-btn link" id="product-modal-link-btn" onclick="copyModalProductLink()"><i class="fa-solid fa-link"></i><span>Copy Link</span></button>
-        <button class="pm-btn share-wa" id="product-modal-whatsapp-share-btn" onclick="shareModalProductToWhatsApp()"><i class="fa-brands fa-whatsapp"></i><span>Kongsi WhatsApp</span></button>
         <button class="pm-btn poster" id="product-modal-poster-btn" onclick="generateModalProductPoster()"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Poster</span></button>
         <button class="pm-btn cart" id="product-modal-cart-btn" onclick="modalAddToCart()"><i class="fa-solid fa-cart-plus"></i><span>Troli</span></button>
-        <button class="pm-btn order" id="product-modal-order-btn" onclick="openCustomerOrderFromProduct()" hidden><i class="fa-solid fa-file-invoice"></i><span>Order Sendiri</span></button>
-        <button class="pm-btn buy whatsapp-buy" onclick="modalBuyNow()"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span></button>
+        <button class="pm-btn order" id="product-modal-order-btn" onclick="openCustomerOrderFromProduct()"><i class="fa-solid fa-file-invoice"></i><span>Order Sendiri</span></button>
       </div>
     </div>
   </div>
@@ -1047,6 +1061,7 @@
         <button type="button" id="admin-customer-hub-toggle" onclick="toggleCustomerHubFromProfile(this)" aria-pressed="true"><span class="customers"><i class="fa-solid fa-users"></i></span><div><strong>Halaman Pelanggan</strong><small id="admin-customer-hub-status">Menu pelanggan sedang dipaparkan.</small></div><i id="admin-customer-hub-icon" class="fa-solid fa-toggle-on"></i></button>
         <button type="button" id="admin-review-popup-toggle" onclick="toggleReviewShowcaseFromProfile(this)" aria-pressed="false"><span class="showcase"><i class="fa-solid fa-message"></i></span><div><strong>Paparan Ulasan</strong><small id="admin-review-popup-status">Paparan ulasan di tab Ulasan sedang OFF.</small></div><i id="admin-review-popup-icon" class="fa-solid fa-toggle-off"></i></button>
         <button type="button" id="admin-website-intro-toggle" onclick="toggleWebsiteIntroFromProfile(this)" aria-pressed="true"><span class="intro"><i class="fa-solid fa-wand-magic-sparkles"></i></span><div><strong>Intro Website</strong><small id="admin-website-intro-status">Animasi pembukaan sedang ON.</small></div><i id="admin-website-intro-icon" class="fa-solid fa-toggle-on"></i></button>
+        <button type="button" id="admin-image-slider-toggle" onclick="toggleImageSliderFromProfile(this)" aria-pressed="true"><span class="catalog"><i class="fa-solid fa-images"></i></span><div><strong>Image Slider</strong><small id="admin-image-slider-status">Mod slide gambar sedang ON.</small></div><i id="admin-image-slider-icon" class="fa-solid fa-toggle-on"></i></button>
         <button type="button" id="admin-flash-drop-menu" onclick="openFlashDropAdmin()"><span class="flash"><i class="fa-solid fa-bolt"></i></span><div><strong>Flash Drop</strong><small id="admin-flash-drop-status">Tawaran sedang OFF.</small></div><i id="admin-flash-drop-icon" class="fa-solid fa-toggle-off"></i></button>
       </div>
     </div>
@@ -1228,7 +1243,6 @@
     <iframe id="catalog-control-frame" title="Firebase Catalog Control" loading="lazy"></iframe>
   </div>
 </div>
-<button type="button" id="pwa-install-btn" class="pwa-install-btn" hidden><i class="fa-solid fa-download"></i><span>Install H4SX App</span></button>
 <aside id="purchase-popup" class="purchase-popup is-hidden is-collapsed position-bottom-right" aria-live="polite" aria-label="Pembelian terkini">
   <div class="purchase-popup-card">
     <ul class="purchase-popup-list" id="purchase-popup-list"></ul>

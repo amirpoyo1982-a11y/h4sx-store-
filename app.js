@@ -2940,6 +2940,63 @@ function businessHoursLabel(config) {
   return (hasClosedDays ? 'Waktu operasi' : 'Setiap hari') + ': ' + format(start) + ' – ' + format(end);
 }
 
+function formatBusinessMinuteLabel(minutes) {
+  if (minutes === null || !Number.isFinite(minutes)) return 'Belum ditetapkan';
+  const hour = Math.floor(minutes / 60);
+  return (hour % 12 || 12) + ':' + String(minutes % 60).padStart(2, '0') + (hour < 12 ? ' PG' : ' PTG');
+}
+
+function openBusinessHoursModal() {
+  const modal = document.getElementById('business-hours-modal');
+  const summaryEl = document.getElementById('bh-schedule-summary');
+  const daysEl = document.getElementById('bh-schedule-days');
+  const noteEl = document.getElementById('bh-schedule-note');
+  if (!modal) return;
+  const config = (typeof currentStoreConfig === 'object' && currentStoreConfig) ? currentStoreConfig : {};
+  const start = parseBusinessTime(config.buka_jam);
+  const end = parseBusinessTime(config.tutup_jam);
+  const closedDays = Array.isArray(config.tutup_hari) ? config.tutup_hari.map(d => String(d).trim()) : [];
+  const allDays = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
+  const openDays = allDays.filter(day => !closedDays.includes(day));
+  const clock = malaysiaBusinessClock();
+  const malayToday = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'][clock.dayIndex];
+  const openLabel = formatBusinessMinuteLabel(start);
+  const closeLabel = formatBusinessMinuteLabel(end);
+  const isManualClosed = config.tutup_manual === true || config.is_closed === true || config.open === false;
+  const autoCheck = shouldStoreCloseAutomatically(config);
+  const isOpen = !isManualClosed && !autoCheck.closed;
+
+  if (summaryEl) {
+    summaryEl.innerHTML =
+      '<div class="bh-summary-box"><span>Status Semasa</span><strong>' + (isOpen ? '🟢 BUKA' : '🔴 TUTUP') + '</strong></div>' +
+      '<div class="bh-summary-box"><span>Waktu Dibuka</span><strong>' + escapeHtml(openLabel) + '</strong></div>' +
+      '<div class="bh-summary-box"><span>Waktu Ditutup</span><strong>' + escapeHtml(closeLabel) + '</strong></div>' +
+      '<div class="bh-summary-box"><span>Hari Beroperasi</span><strong>' + openDays.length + ' hari / minggu</strong></div>';
+  }
+  if (daysEl) {
+    daysEl.innerHTML = allDays.map(day => {
+      const closed = closedDays.includes(day);
+      const isToday = day === malayToday;
+      const hoursText = closed ? 'Tutup (Tidak Beroperasi)' : (start !== null && end !== null ? openLabel + ' – ' + closeLabel : 'Ikut pengumuman admin');
+      return '<div class="bh-day-row ' + (closed ? 'closed' : 'open') + (isToday ? ' today' : '') + '">' +
+        '<div><strong>' + day + (isToday ? ' (Hari ini)' : '') + '</strong></div>' +
+        '<span class="bh-day-badge">' + escapeHtml(hoursText) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+  if (noteEl) {
+    noteEl.textContent = closedDays.length
+      ? 'Hari tidak beroperasi: ' + closedDays.join(', ') + '. Semua waktu mengikut Zon Masa Malaysia (MYT).'
+      : 'Kedai beroperasi setiap hari (Isnin hingga Ahad) mengikut Zon Masa Malaysia (MYT).';
+  }
+  modal.classList.add('show');
+}
+function closeBusinessHoursModal() {
+  document.getElementById('business-hours-modal')?.classList.remove('show');
+}
+window.openBusinessHoursModal = openBusinessHoursModal;
+window.closeBusinessHoursModal = closeBusinessHoursModal;
+
 function updateBusinessHoursDisplay(config, isOpen, showSchedule = true) {
   const hoursTextEl = document.getElementById('business-hours-text');
   const statusTextEl = document.getElementById('bh-status-text');
@@ -8191,8 +8248,8 @@ function productCardHTML(item) {
   const cartHint = cartQty > 0 ? '<span class="pcart-hint show"><i class="fa-solid fa-check-circle"></i> ' + cartQty + ' in cart</span>' : '<span class="pcart-hint" data-item-id="' + item.id + '"><i class="fa-solid fa-check-circle"></i> in cart</span>';
   const addBtn = buildAddBtnHTML(item, oos);
   const shareBtn = '<button class="pshare" type="button" onclick="event.stopPropagation();event.preventDefault();shareProductItem(' + item.id + ')" title="Kongsi item" aria-label="Kongsi ' + escapeHtml(item.name) + '"><i class="fa-solid fa-share-nodes"></i></button>';
-  const buyAction = productVariants(item).length ? 'openProductImage(' + item.id + ')' : 'buyNowItem(' + item.id + ')';
-  const buyBtn = oos ? '<button class="pbuy whatsapp-buy" disabled><i class="fa-brands fa-whatsapp"></i> Habis</button>' : '<button class="pbuy whatsapp-buy" onclick="event.stopPropagation();event.preventDefault();' + buyAction + '"><i class="fa-brands fa-whatsapp"></i> Beli WhatsApp</button>';
+  const buyAction = productVariants(item).length ? 'openProductImage(' + item.id + ')' : 'openProductImage(' + item.id + ')';
+  const buyBtn = oos ? '<button class="pbuy" disabled><i class="fa-solid fa-box-open"></i> Habis</button>' : '<button class="pbuy" onclick="event.stopPropagation();event.preventDefault();' + buyAction + '"><i class="fa-solid fa-file-invoice"></i> Order Sendiri</button>';
   const copyDescBtn = '<button class="pdesc-copy" type="button" onclick="event.stopPropagation();event.preventDefault();copyProductDescriptionById(' + item.id + ')" title="Copy description"><i class="fa-regular fa-copy"></i> Copy Description</button>';
   const copyLinkBtn = '<button class="pdesc-copy pcard-copy-link" type="button" onclick="event.stopPropagation();event.preventDefault();copyProductLinkById(' + item.id + ')" title="Copy link produk" aria-label="Copy link ' + escapeHtml(item.name) + '"><i class="fa-solid fa-link"></i> Copy Link</button>';
   return '<div class="pc reveal" style="' + (oos?'opacity:0.65':'') + '" id="product-' + item.id + '">' + promo + '<div class="pimg" role="button" tabindex="0" data-product-id="' + item.id + '" onclick="openProductImage(' + item.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openProductImage(' + item.id + ')}">' + renderMediaHTML(item, 'card') + quickPreviewButtonHTML(item) + '</div><div class="pbody">' + pinnedLabel + promotedByHTML + productMiniStatusHTML(item) + '<div class="pname">' + customNameEmojiHTML(item.nameEmoji) + escapeHtml(item.name) + '</div><p class="pdesc">' + escapeHtml(item.desc || '') + '</p><div class="pcard-utility-actions">' + copyDescBtn + copyLinkBtn + '</div><div class="pfoot"><div class="pfoot-top"><div style="display:flex;align-items:baseline;gap:4px;min-width:0">' + pHTML + '</div>' + cartHint + '</div><div class="pactions product-card-actions">' + buyBtn + addBtn + shareBtn + '</div></div>' + itemQRHTML + '</div></div>';
@@ -9523,6 +9580,106 @@ function toggleModalProductDescription() {
     ? '<i class="fa-solid fa-chevron-up"></i> Tutup'
     : '<i class="fa-solid fa-chevron-down"></i> Baca penuh';
 }
+const H4SX_IMAGE_SLIDER_KEY = 'h4sx_image_slider_enabled';
+let h4SliderIndex = 0;
+let h4SliderTotal = 0;
+function isImageSliderEnabled() {
+  if (typeof currentStoreConfig === 'object' && currentStoreConfig && typeof currentStoreConfig.imageSliderEnabled === 'boolean') {
+    return currentStoreConfig.imageSliderEnabled;
+  }
+  try {
+    const saved = localStorage.getItem(H4SX_IMAGE_SLIDER_KEY);
+    return saved === null ? true : saved === '1';
+  } catch (e) { return true; }
+}
+function syncImageSliderAdminUI() {
+  const enabled = isImageSliderEnabled();
+  const btn = document.getElementById('admin-image-slider-toggle');
+  const status = document.getElementById('admin-image-slider-status');
+  const icon = document.getElementById('admin-image-slider-icon');
+  if (btn) btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+  if (status) status.textContent = enabled ? 'Mod slide gambar sedang ON.' : 'Mod slide gambar sedang OFF.';
+  if (icon) icon.className = enabled ? 'fa-solid fa-toggle-on' : 'fa-solid fa-toggle-off';
+}
+async function toggleImageSliderFromProfile() {
+  const next = !isImageSliderEnabled();
+  try { localStorage.setItem(H4SX_IMAGE_SLIDER_KEY, next ? '1' : '0'); } catch (e) {}
+  if (typeof currentStoreConfig === 'object' && currentStoreConfig) currentStoreConfig.imageSliderEnabled = next;
+  syncImageSliderAdminUI();
+  if (realtimeDb && orderAuth?.currentUser) {
+    try { await realtimeDb.ref(REALTIME_STORE_ROOT + '/config/imageSliderEnabled').set(next); } catch (e) {}
+  }
+  toast(next ? 'Image Slider diaktifkan (ON).' : 'Image Slider dinyahaktifkan (OFF).');
+}
+function collectProductSliderImages(item) {
+  const list = [];
+  const push = url => {
+    const clean = String(url || '').trim();
+    if (clean && /^https?:\/\//i.test(clean) && !list.includes(clean)) list.push(clean);
+  };
+  if (item) {
+    push(item.img);
+    push(item.image);
+    if (Array.isArray(item.images)) item.images.forEach(push);
+    productVariants(item).forEach(v => {
+      push(v.img);
+      push(v.image);
+      if (Array.isArray(v.images)) v.images.forEach(push);
+    });
+  }
+  return list;
+}
+function goH4Slider(index) {
+  if (h4SliderTotal <= 1) return;
+  h4SliderIndex = (index + h4SliderTotal) % h4SliderTotal;
+  const track = document.getElementById('h4-slider-track');
+  const counter = document.getElementById('h4-slider-counter');
+  if (track) track.style.transform = 'translateX(-' + (h4SliderIndex * 100) + '%)';
+  if (counter) counter.textContent = (h4SliderIndex + 1) + ' / ' + h4SliderTotal;
+  document.querySelectorAll('#h4-slider-dots .h4-slider-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === h4SliderIndex);
+  });
+}
+function moveH4Slider(delta) {
+  goH4Slider(h4SliderIndex + delta);
+}
+function renderProductModalMediaWithSlider(mediaWrap, item) {
+  if (!mediaWrap) return;
+  const images = collectProductSliderImages(item);
+  if (!isImageSliderEnabled() || images.length <= 1) {
+    mediaWrap.innerHTML = renderMediaHTML(item, 'modal');
+    h4SliderTotal = 0;
+    h4SliderIndex = 0;
+    return;
+  }
+  h4SliderTotal = images.length;
+  h4SliderIndex = 0;
+  mediaWrap.innerHTML =
+    '<div class="h4-slider-wrap" id="h4-slider-wrap">' +
+      '<span class="h4-slider-counter" id="h4-slider-counter">1 / ' + images.length + '</span>' +
+      '<div class="h4-slider-track" id="h4-slider-track">' +
+        images.map((url, idx) => '<div class="h4-slider-slide"><img src="' + escapeHtml(url) + '" alt="' + escapeHtml((item.name || 'Item') + ' #' + (idx + 1)) + '" loading="eager" decoding="async"></div>').join('') +
+      '</div>' +
+      '<button type="button" class="h4-slider-nav h4-slider-prev" onclick="moveH4Slider(-1)" aria-label="Gambar sebelum"><i class="fa-solid fa-chevron-left"></i></button>' +
+      '<button type="button" class="h4-slider-nav h4-slider-next" onclick="moveH4Slider(1)" aria-label="Gambar seterusnya"><i class="fa-solid fa-chevron-right"></i></button>' +
+      '<div class="h4-slider-dots" id="h4-slider-dots">' +
+        images.map((_, idx) => '<button type="button" class="h4-slider-dot' + (idx === 0 ? ' active' : '') + '" onclick="goH4Slider(' + idx + ')" aria-label="Slide ' + (idx + 1) + '"></button>').join('') +
+      '</div>' +
+    '</div>';
+  const wrap = document.getElementById('h4-slider-wrap');
+  let startX = 0;
+  wrap?.addEventListener('touchstart', e => { startX = e.touches[0]?.clientX || 0; }, { passive: true });
+  wrap?.addEventListener('touchend', e => {
+    const endX = e.changedTouches[0]?.clientX || 0;
+    const diff = endX - startX;
+    if (Math.abs(diff) > 36) moveH4Slider(diff < 0 ? 1 : -1);
+  }, { passive: true });
+}
+window.toggleImageSliderFromProfile = toggleImageSliderFromProfile;
+window.moveH4Slider = moveH4Slider;
+window.goH4Slider = goH4Slider;
+setTimeout(syncImageSliderAdminUI, 400);
+
 function openProductImage(id, options = {}) {
   const item = inventory.find(i => String(i.id) === String(id));
   if (!item || !isCustomerProductVisible(item) || isPermanentFruitCatalogItem(item)) return;
@@ -9534,7 +9691,7 @@ function openProductImage(id, options = {}) {
   resetModalProductDescription();
   if (!options.fromUrl) updateProductUrl(item, modalVariantId);
   const mediaWrap = document.getElementById('product-modal-media');
-  if (mediaWrap) mediaWrap.innerHTML = renderMediaHTML(item, 'modal');
+  renderProductModalMediaWithSlider(mediaWrap, item);
   const gameEl = document.getElementById('product-modal-game');
   const nameEl = document.getElementById('product-modal-name');
   const metaEl = document.getElementById('product-modal-meta');
