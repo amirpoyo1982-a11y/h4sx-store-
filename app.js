@@ -851,6 +851,14 @@ function syncCustomerOrderProduct(selectedVariantId = '') {
     select.innerHTML = variants.map(variant => '<option value="' + escapeHtml(variant.id) + '"' + ((variant.stock != null && Number(variant.stock) <= 0) ? ' disabled' : '') + '>' + escapeHtml(variant.name) + ' — ' + formatCustomerOrderMoney(variant.price) + ((variant.stock != null) ? ' • stok ' + Number(variant.stock) : '') + '</option>').join('');
     if (selectedVariantId && variants.some(variant => variant.id === String(selectedVariantId) && Number(variant.stock) !== 0)) select.value = String(selectedVariantId);
   }
+  const usernameWrap = document.getElementById('customer-order-username-wrap');
+  const usernameInput = document.getElementById('customer-order-username');
+  if (usernameWrap) {
+    const game = item ? (typeof configuredGameByName === 'function' ? configuredGameByName(item.game || item.gameGroup || '') : null) : null;
+    const hideRoblox = Boolean(game && (game.showRobloxUsername === false || String(game.showRobloxUsername).toLowerCase() === 'false'));
+    usernameWrap.hidden = hideRoblox;
+    if (hideRoblox && usernameInput) usernameInput.value = '';
+  }
   syncCustomerOrderTotal();
 }
 

@@ -1201,7 +1201,7 @@ function collectEditorPayload() {
   if (nameEmojiChoice === 'custom' && !/^https:\/\/[^\s]+$/i.test(nameEmoji)) throw new Error('Masukkan URL HTTPS emoji yang sah.');
   const badgeEmoji = byId('g-badge-emoji').value.trim();
   if (badgeEmoji && !adminGameEmojiImages(badgeEmoji).length) throw new Error('URL emoji badge game mesti HTTPS.');
-  const item = compact({ ...extra, name, nameEmoji, badgeEmoji, platform:byId('g-platform').value.trim(), badge:byId('g-badge').value.trim(), oos:byId('g-oos').checked, active:byId('g-active').checked, img:byId('g-img').value.trim(), purchaseNoticeEnabled, purchaseNoticeTitle:purchaseNoticeEnabled ? (purchaseNoticeTitle || 'Semak sebelum membuat pesanan') : null, purchaseNoticeBody:purchaseNoticeEnabled ? purchaseNoticeBody : null, consultation:isConsultation, whatsapp:isConsultation ? byId('g-whatsapp').value.trim() : null, consultationButton:isConsultation ? byId('g-consultation-button').value.trim() : null, consultationMessage:isConsultation ? byId('g-consultation-message').value.trim() : null, updatedAt:new Date().toISOString() });
+  const item = compact({ ...extra, name, nameEmoji, badgeEmoji, platform:byId('g-platform').value.trim(), badge:byId('g-badge').value.trim(), oos:byId('g-oos').checked, active:byId('g-active').checked, showRobloxUsername:byId('g-show-roblox-username').checked, img:byId('g-img').value.trim(), purchaseNoticeEnabled, purchaseNoticeTitle:purchaseNoticeEnabled ? (purchaseNoticeTitle || 'Semak sebelum membuat pesanan') : null, purchaseNoticeBody:purchaseNoticeEnabled ? purchaseNoticeBody : null, consultation:isConsultation, whatsapp:isConsultation ? byId('g-whatsapp').value.trim() : null, consultationButton:isConsultation ? byId('g-consultation-button').value.trim() : null, consultationMessage:isConsultation ? byId('g-consultation-message').value.trim() : null, updatedAt:new Date().toISOString() });
   return { mode:'game', item, index:editingKey, targetKey:editingKey === null ? '' : String(games[editingKey]?.name ?? '') };
 }
 
@@ -1506,6 +1506,7 @@ function openGameEditor(item = {}, index = null, draftId = '') {
   byId('g-badge-emoji').value = item.badgeEmoji || '';
   syncBadgeEmojiPreview('game');
   byId('g-active').checked = isAdminCatalogItemVisible(item);
+  byId('g-show-roblox-username').checked = item.showRobloxUsername !== false && String(item.showRobloxUsername).toLowerCase() !== 'false';
   byId('g-img').value = item.img || item.image || item.video || '';
   const hasPurchaseNoticeSetting = Object.prototype.hasOwnProperty.call(item, 'purchaseNoticeEnabled');
   const useBrookhavenDefault = !hasPurchaseNoticeSetting && String(item.name || '').trim().toLowerCase() === 'brookhaven';
@@ -1523,7 +1524,7 @@ function openGameEditor(item = {}, index = null, draftId = '') {
   byId('g-image-file').value = '';
   setImagePreview('game', null, byId('g-img').value);
   byId('g-upload-status').textContent = 'PNG, JPG, WEBP atau GIF.';
-  const known = ['name','nameEmoji','badgeEmoji','platform','badge','badgeTitle','oos','active','hidden','img','image','video','purchaseNoticeEnabled','purchaseNoticeTitle','purchaseNoticeBody','consultation','konsultasi','consult','whatsapp','phone','consultationButton','consultationMessage'];
+  const known = ['name','nameEmoji','badgeEmoji','platform','badge','badgeTitle','oos','active','hidden','showRobloxUsername','img','image','video','purchaseNoticeEnabled','purchaseNoticeTitle','purchaseNoticeBody','consultation','konsultasi','consult','whatsapp','phone','consultationButton','consultationMessage'];
   byId('extra-json').value = JSON.stringify(Object.fromEntries(Object.entries(item).filter(([key]) => !known.includes(key))), null, 2);
   byId('editor-modal').hidden = false;
 }
