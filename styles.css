@@ -12716,3 +12716,63 @@ html.review-submit-direct .h4rf-dialog {
     grid-template-columns: 1fr;
   }
 }
+
+/* Status Bar: diam setempat (tak ikut scroll) + efek ringan bila tutup */
+.business-hours-bar {
+  position: relative !important;
+  top: auto !important;
+  z-index: 2 !important;
+}
+.bh-status.is-closed .bh-dot,
+.bh-status.is-slow .bh-dot,
+.bh-status.is-open .bh-dot {
+  animation: h4sxStatusPulse 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes h4sxStatusPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.28); opacity: .72; }
+}
+
+/* Efek ringan pada notis tutup kedai (#closure-overlay) */
+#closure-overlay .closure-container {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(125, 211, 252, 0.42);
+}
+#closure-overlay .closure-container::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 45%;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #2dd4bf, transparent);
+  animation: h4sxClosureSheen 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+#closure-overlay[data-closure-type="maintenance"] .closure-container::before {
+  background: linear-gradient(90deg, transparent, #fbbf24, #f97316, transparent);
+}
+#closure-overlay .closure-icon {
+  position: relative;
+  animation: h4sxIconFloat 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes h4sxClosureSheen {
+  0% { transform: translateX(-20%); opacity: .15; }
+  50% { opacity: .95; }
+  100% { transform: translateX(340%); opacity: .15; }
+}
+@keyframes h4sxIconFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bh-status .bh-dot,
+  #closure-overlay .closure-container::before,
+  #closure-overlay .closure-icon {
+    animation: none !important;
+  }
+}
