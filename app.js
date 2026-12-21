@@ -862,12 +862,38 @@ function selectedCustomerOrderItem() {
   return effectiveProductItem(product, variantId);
 }
 
+function stepCustomerOrderQty(delta) {
+  const input = document.getElementById('customer-order-qty');
+  if (!input) return;
+  const next = Math.max(1, Math.min(20, (Number(input.value) || 1) + Number(delta || 0)));
+  input.value = String(next);
+  syncCustomerOrderTotal();
+}
+window.stepCustomerOrderQty = stepCustomerOrderQty;
+
 function syncCustomerOrderTotal() {
+  const product = selectedCustomerOrderProduct();
   const item = selectedCustomerOrderItem();
   const quantity = Math.max(1, Math.min(20, Number(document.getElementById('customer-order-qty')?.value || 1)));
-  const total = item ? productPromoResult(item, savedProductPromoCode(item)).final * quantity : 0;
+  const unitPrice = item ? productPromoResult(item, savedProductPromoCode(item)).final : 0;
+  const total = unitPrice * quantity;
   const target = document.getElementById('customer-order-total');
   if (target) target.textContent = formatCustomerOrderMoney(total);
+  const nameEl = document.getElementById('co-summary-name');
+  const varEl = document.getElementById('co-summary-variant');
+  const unitEl = document.getElementById('co-summary-unit');
+  const qtyEl = document.getElementById('co-summary-qty');
+  const thumbEl = document.getElementById('co-summary-thumb');
+  if (nameEl) nameEl.textContent = item ? (product?.name || item.name || 'Produk') : 'Pilih produk';
+  if (varEl) varEl.textContent = item?.variantName ? item.variantName : (item ? (product?.game || 'Stok sedia') : 'Tiada variant dipilih');
+  if (unitEl) unitEl.textContent = formatCustomerOrderMoney(unitPrice);
+  if (qtyEl) qtyEl.textContent = quantity + 'x';
+  if (thumbEl) {
+    const imgUrl = String(item?.img || item?.image || product?.img || product?.image || '').trim();
+    thumbEl.innerHTML = imgUrl && /^https?:\/\//i.test(imgUrl)
+      ? '<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(item?.name || 'Produk') + '">'
+      : '<i class="fa-solid fa-cube"></i>';
+  }
   return total;
 }
 
@@ -1295,6 +1321,7 @@ function startCustomerOrderListener(orderId) {
     renderCustomerOrderStatus();
     loadCustomerOrderDelivery();
     maybeAutoOpenOrderReview(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
+    window.H4SXNotifications?.notifyOrderStatus(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
   });
   customerOrderClaimRef.on('value', snapshot => {
     activeCustomerOrderClaim = snapshot.val();
@@ -2997,28 +3024,48 @@ function closeBusinessHoursModal() {
 window.openBusinessHoursModal = openBusinessHoursModal;
 window.closeBusinessHoursModal = closeBusinessHoursModal;
 
+function effectiveStoreStatusMode(config = currentStoreConfig, isOpenFallback = true) {
+  const raw = String(config?.store_status_mode || 'auto').trim().toLowerCase();
+  if (raw === 'open' || raw === 'slow' || raw === 'closed') return raw;
+  return isOpenFallback ? 'open' : 'closed';
+}
+
 function updateBusinessHoursDisplay(config, isOpen, showSchedule = true) {
   const hoursTextEl = document.getElementById('business-hours-text');
   const statusTextEl = document.getElementById('bh-status-text');
   const statusDotEl = document.querySelector('.bh-dot');
   const statusEl = document.getElementById('bh-status');
   updateBusinessClock();
-  
+  const mode = effectiveStoreStatusMode(config, isOpen);
+
   if (hoursTextEl) {
-    hoursTextEl.hidden = !showSchedule;
-    hoursTextEl.textContent = showSchedule ? businessHoursLabel(config) : '';
+    hoursTextEl.hidden = !showSchedule && mode === 'auto';
+    if (mode === 'slow') {
+      hoursTextEl.hidden = false;
+      hoursTextEl.textContent = 'Kedai masih menerima pesanan, respons admin mungkin lebih lama.';
+    } else if (showSchedule) {
+      hoursTextEl.textContent = businessHoursLabel(config);
+    } else {
+      hoursTextEl.textContent = '';
+    }
   }
-  
+
   if (statusTextEl && statusDotEl && statusEl) {
     statusEl.style.display = '';
-    if (isOpen) {
-      statusTextEl.textContent = "BUKA";
-      statusDotEl.classList.remove('closed');
+    statusDotEl.classList.remove('open', 'slow', 'closed');
+    statusEl.classList.remove('is-open', 'is-slow', 'is-closed');
+    if (mode === 'open') {
+      statusTextEl.textContent = 'OPEN';
       statusDotEl.classList.add('open');
+      statusEl.classList.add('is-open');
+    } else if (mode === 'slow') {
+      statusTextEl.textContent = 'SLOW RESPONSE';
+      statusDotEl.classList.add('slow');
+      statusEl.classList.add('is-slow');
     } else {
-      statusTextEl.textContent = "TUTUP";
-      statusDotEl.classList.remove('open');
+      statusTextEl.textContent = 'CLOSED';
       statusDotEl.classList.add('closed');
+      statusEl.classList.add('is-closed');
     }
   }
 }
@@ -5822,10 +5869,25 @@ function reviewIdentityCheck(data = {}) {
   return '<span class="review-identity-check' + (gif ? ' is-gif' : '') + '" style="--check-color:' + color + ';zoom:' + (Number.isFinite(Number(data.customCheckSize)) && Number(data.customCheckSize) > 0 ? Math.max(70, Math.min(200, Number(data.customCheckSize))) / 100 : 1) + '" title="Disahkan H4SX" aria-label="Disahkan H4SX"><i class="fa-solid fa-check"></i>' + gif + '</span>';
 }
 function reviewIdentityRole(data = {}) {
-  const badge = reviewPresentation().badgeMarkup(data, customNameEmojiHTML(data.badgeEmoji));
+  const isOfficial = reviewPresentation().isOfficialAdmin(data);
+  const customBadge = reviewPresentation().badgeMarkup(data, customNameEmojiHTML(data.badgeEmoji));
+  const defaultRole = !customBadge
+    ? (isOfficial
+        ? '<span class="review-identity-role is-animated" style="background:linear-gradient(120deg,#2fa8e0,#0f2a45,#2fa8e0);background-size:230% 230%;color:#fff;border:none;">ADMIN RASMI</span>'
+        : (data.hideVerifiedBadge === true ? '' : '<span class="rv-verified-role">Verified</span>'))
+    : '';
+  const approvedRoleText = (data.approvedRoleGranted === true && data.approvedRoleRemoved !== true)
+    ? (String(data.approvedRoleText || '').trim().slice(0, 24) || 'DILULUSKAN')
+    : '';
+  const approvedRole = approvedRoleText
+    ? '<span class="rv-approved-role">' + escapeHtml(approvedRoleText) + '</span>'
+    : '';
+  const websiteBadge = data.verifiedOrder === true
+    ? '<span class="rv-website-role"><i class="fa-solid fa-globe" aria-hidden="true"></i> Beli dari Website</span>'
+    : '';
   const medalText = String(data.medalText || '').trim();
   const medal = medalText ? '<span class="review-identity-medal' + (data.medalAnimated !== false || data.medalRainbow === true ? ' is-animated' : '') + '" style="' + reviewIdentityMedalStyle(data) + '">' + customNameEmojiHTML(data.medalEmoji) + escapeHtml(medalText) + '</span>' : '';
-  return badge + medal;
+  return medal + customBadge + defaultRole + approvedRole + websiteBadge;
 }
 
 function toReviewTime(value) {
@@ -6440,6 +6502,12 @@ function reviewCardHTML(item) {
     + '<div class="rv-card-head">'
     + '<span class="rv-avatar' + (officialAdminReview ? ' is-official-admin' : '') + '"' + avatarStyle + '>' + avatar + (officialAdminReview ? '<span class="rv-avatar-shield" aria-label="Admin rasmi"><i class="fa-solid fa-shield-halved"></i></span>' : '') + '</span>'
     + '<div class="rv-card-id">'
+    + ((item.featured === true || (item.pinned === true && item.hidePinLabel !== true))
+        ? '<span class="rv-card-titles">'
+          + (item.featured === true ? '<span class="rv-title-pill is-featured"><i class="fa-solid fa-award" aria-hidden="true"></i> Pilihan H4SX</span>' : '')
+          + (item.pinned === true && item.hidePinLabel !== true ? '<span class="rv-title-pill is-pinned"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Disematkan</span>' : '')
+          + '</span>'
+        : '')
     + (backplate ? '<span class="review-identity-backplate" style="' + reviewIdentityBackplateStyle(item) + '">' : '')
     + '<span class="rv-card-name">' + nameBlock + '</span>'
     + (roleMarkup ? '<span class="rv-card-roles">' + roleMarkup + '</span>' : '')
@@ -10569,6 +10637,213 @@ function startMojibakeRepair() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startMojibakeRepair, { once: true });
 else startMojibakeRepair();
+
+// Interactive Star Rating picker synced with hidden #h4rf-rating select
+(function initH4rfStarRating() {
+  const LABELS = {
+    1: '1 / 5 • Kurang memuaskan',
+    2: '2 / 5 • Perlu penambahbaikan',
+    3: '3 / 5 • Sederhana',
+    4: '4 / 5 • Baik & berbaloi',
+    5: '5 / 5 • Sangat puas hati'
+  };
+  function apply(value, animate) {
+    const score = Math.max(1, Math.min(5, Number(value) || 5));
+    const select = document.getElementById('h4rf-rating');
+    const label = document.getElementById('h4rf-star-label');
+    const buttons = document.querySelectorAll('#h4rf-star-picker .h4rf-star-btn');
+    if (select && select.value !== String(score)) {
+      select.value = String(score);
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (label) label.textContent = LABELS[score] || LABELS[5];
+    buttons.forEach(btn => {
+      const n = Number(btn.dataset.star);
+      const active = n <= score;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', n === score ? 'true' : 'false');
+      if (animate && n === score) {
+        btn.classList.remove('is-pop');
+        void btn.offsetWidth;
+        btn.classList.add('is-pop');
+      }
+    });
+  }
+  function bind() {
+    const picker = document.getElementById('h4rf-star-picker');
+    if (!picker || picker.dataset.bound === '1') return;
+    picker.dataset.bound = '1';
+    const select = document.getElementById('h4rf-rating');
+    apply(select?.value || 5, false);
+    picker.addEventListener('click', e => {
+      const btn = e.target.closest('.h4rf-star-btn');
+      if (btn) apply(btn.dataset.star, true);
+    });
+    picker.addEventListener('mouseover', e => {
+      const btn = e.target.closest('.h4rf-star-btn');
+      if (!btn) return;
+      const hoverVal = Number(btn.dataset.star);
+      picker.querySelectorAll('.h4rf-star-btn').forEach(b => b.classList.toggle('is-hover', Number(b.dataset.star) <= hoverVal));
+    });
+    picker.addEventListener('mouseleave', () => {
+      picker.querySelectorAll('.h4rf-star-btn').forEach(b => b.classList.remove('is-hover'));
+    });
+    select?.addEventListener('change', () => apply(select.value, false));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+
+// Customer Order Push / Web Notifications Manager (opt-in, deduplicated, cross-browser safe)
+window.H4SXNotifications = (function () {
+  const DECIDED_KEY = 'h4sx_notif_prompt_decided_v1';
+  const ENABLED_KEY = 'h4sx_notif_enabled_v1';
+  const SENT_KEY = 'h4sx_notif_sent_events_v1';
+
+  function isSupported() {
+    return typeof window !== 'undefined' && 'Notification' in window;
+  }
+  function isEnabled() {
+    if (!isSupported()) return false;
+    try { return Notification.permission === 'granted' && localStorage.getItem(ENABLED_KEY) !== '0'; }
+    catch (e) { return Notification.permission === 'granted'; }
+  }
+  function readSentMap() {
+    try { return JSON.parse(localStorage.getItem(SENT_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function markSent(key) {
+    const map = readSentMap();
+    map[key] = Date.now();
+    const keys = Object.keys(map);
+    if (keys.length > 80) delete map[keys[0]];
+    try { localStorage.setItem(SENT_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function syncButton() {
+    const btn = document.getElementById('h4sx-notif-btn');
+    const txt = document.getElementById('h4sx-notif-btn-text');
+    if (!btn || !txt) return;
+    if (!isSupported()) {
+      txt.textContent = 'Notifikasi (Tak Disokong)';
+      btn.classList.remove('is-active');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      txt.textContent = 'Notifikasi Disekat';
+      btn.classList.remove('is-active');
+      return;
+    }
+    const active = isEnabled();
+    txt.textContent = active ? 'Notifikasi: Aktif' : 'Notifikasi: Tidak Aktif';
+    btn.classList.toggle('is-active', active);
+  }
+  function hidePrompt() {
+    const prompt = document.getElementById('h4sx-notif-prompt');
+    if (prompt) prompt.hidden = true;
+  }
+  function maybeShowPrompt() {
+    if (!isSupported()) return;
+    if (Notification.permission !== 'default') return;
+    try { if (localStorage.getItem(DECIDED_KEY) === '1') return; } catch (e) {}
+    const prompt = document.getElementById('h4sx-notif-prompt');
+    if (prompt) prompt.hidden = false;
+  }
+  async function allow() {
+    try { localStorage.setItem(DECIDED_KEY, '1'); } catch (e) {}
+    hidePrompt();
+    if (!isSupported()) {
+      toast('Browser ini tidak menyokong notifikasi web. (iOS memerlukan iOS 16.4+ & tambah ke Home Screen).', true);
+      return syncButton();
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        try { localStorage.setItem(ENABLED_KEY, '1'); } catch (e) {}
+        toast('Notifikasi pesanan diaktifkan!');
+      } else if (perm === 'denied') {
+        toast('Notifikasi disekat oleh browser. Boleh aktifkan semula melalui ikon kunci / Site Settings.', true);
+      }
+    } catch (e) {
+      toast('Gagal mengaktifkan notifikasi.', true);
+    }
+    syncButton();
+  }
+  function reject() {
+    try { localStorage.setItem(DECIDED_KEY, '1'); localStorage.setItem(ENABLED_KEY, '0'); } catch (e) {}
+    hidePrompt();
+    syncButton();
+  }
+  async function toggle() {
+    if (!isSupported()) {
+      return toast('Browser ini tidak menyokong Web Notification. Di iPhone/iPad, guna Safari iOS 16.4+ & Add to Home Screen.', true);
+    }
+    if (Notification.permission === 'denied') {
+      return toast('Notifikasi disekat. Buka Site Settings / ikon kunci di bar alamat → benarkan Notifications → refresh.', true);
+    }
+    if (Notification.permission === 'default') {
+      return allow();
+    }
+    const next = !isEnabled();
+    try { localStorage.setItem(ENABLED_KEY, next ? '1' : '0'); } catch (e) {}
+    toast(next ? 'Notifikasi pesanan diaktifkan.' : 'Notifikasi pesanan dimatikan.');
+    syncButton();
+  }
+  async function sendBrowserNotification(title, body, tag, url) {
+    if (!isEnabled()) return;
+    const options = {
+      body: String(body || ''),
+      icon: 'https://i.imgur.com/cLPulXQ.png',
+      badge: 'https://i.imgur.com/cLPulXQ.png',
+      tag: String(tag || 'h4sx-order'),
+      data: { url: String(url || window.location.href) }
+    };
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, options);
+          return;
+        }
+      }
+      new Notification(title, options);
+    } catch (e) {}
+  }
+  function notifyOrderStatus(orderId, newStatus, prevStatus) {
+    const id = String(orderId || '').trim();
+    const status = String(newStatus || '').trim();
+    if (!id || !status || status === prevStatus) return;
+    let title = '';
+    let body = '';
+    let keyPart = '';
+    if (status === 'Menunggu Pembayaran' && !prevStatus) {
+      keyPart = 'created';
+      title = 'Pesanan Diterima • ' + id;
+      body = 'Order anda berjaya diterima. Sila selesaikan pembayaran dan hantar resit.';
+    } else if (status === 'Sudah Dibayar') {
+      keyPart = 'paid';
+      title = 'Bayaran Disahkan • ' + id;
+      body = 'Pembayaran anda telah disahkan oleh admin. Pesanan akan diproses sebentar lagi.';
+    } else if (status === 'Completed') {
+      keyPart = 'completed';
+      title = 'Pesanan Selesai • ' + id;
+      body = 'Pesanan anda telah selesai diproses! Terima kasih membeli di H4SX STORE.';
+    } else {
+      return;
+    }
+    const dedupeKey = id + '::' + keyPart;
+    if (readSentMap()[dedupeKey]) return;
+    markSent(dedupeKey);
+    const url = window.location.origin + window.location.pathname + '?order=' + encodeURIComponent(id);
+    sendBrowserNotification(title, body, dedupeKey, url);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { syncButton(); setTimeout(maybeShowPrompt, 2200); }, { once: true });
+  } else {
+    syncButton();
+    setTimeout(maybeShowPrompt, 2200);
+  }
+  return { isSupported, isEnabled, allow, reject, toggle, syncButton, notifyOrderStatus };
+})();
 
 // Share the current store view without carrying preview or cache-buster parameters.
 async function shareH4sxStore() {

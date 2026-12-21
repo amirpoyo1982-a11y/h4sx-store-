@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261110-review-identity-fix-v8';
+const CACHE_NAME = 'h4sx-pwa-20261221-v68-ui-upgrade';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -55,4 +55,35 @@ self.addEventListener('fetch', event => {
       })
     );
   }
+});
+
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (e) { payload = { body: event.data ? event.data.text() : '' }; }
+  const title = String(payload.title || 'H4SX STORE').slice(0, 100);
+  const options = {
+    body: String(payload.body || 'Status pesanan anda telah dikemas kini.').slice(0, 240),
+    icon: payload.icon || 'https://i.imgur.com/cLPulXQ.png',
+    badge: payload.badge || 'https://i.imgur.com/cLPulXQ.png',
+    tag: String(payload.tag || 'h4sx-order-update'),
+    renotify: false,
+    data: { url: String(payload.url || './') }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if ('focus' in client && client.url.includes(self.location.origin)) {
+          if ('navigate' in client && targetUrl) client.navigate(targetUrl).catch(() => {});
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
 });

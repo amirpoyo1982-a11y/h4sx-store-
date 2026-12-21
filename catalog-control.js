@@ -357,6 +357,89 @@ function clearEditorImage(kind) {
 byId('p-remove-image').addEventListener('click', () => clearEditorImage('product'));
 byId('g-remove-image').addEventListener('click', () => clearEditorImage('game'));
 
+let productExtraImages = [];
+function renderProductExtraImages() {
+  const list = byId('p-extra-img-list');
+  if (!list) return;
+  if (!productExtraImages.length) {
+    list.innerHTML = '<div class="slider-gallery-empty">Belum ada gambar tambahan. Gambar utama di atas digunakan seperti biasa.</div>';
+    return;
+  }
+  list.innerHTML = productExtraImages.map((url, idx) =>
+    '<div class="slider-gallery-item">' +
+      '<img src="' + escapeHtml(url) + '" alt="Slide ' + (idx + 2) + '">' +
+      '<div class="slider-gallery-meta"><strong>Slide #' + (idx + 2) + '</strong><small>' + escapeHtml(url) + '</small></div>' +
+      '<div class="slider-gallery-actions">' +
+        '<button type="button" data-slide-move="-1" data-slide-idx="' + idx + '"' + (idx === 0 ? ' disabled' : '') + ' title="Naikkan urutan"><i class="fa-solid fa-arrow-up"></i></button>' +
+        '<button type="button" data-slide-move="1" data-slide-idx="' + idx + '"' + (idx === productExtraImages.length - 1 ? ' disabled' : '') + ' title="Turunkan urutan"><i class="fa-solid fa-arrow-down"></i></button>' +
+        '<button type="button" class="danger" data-slide-del="' + idx + '" title="Padam gambar"><i class="fa-solid fa-trash"></i></button>' +
+      '</div>' +
+    '</div>'
+  ).join('');
+}
+byId('p-extra-img-add')?.addEventListener('click', () => {
+  const input = byId('p-extra-img-url');
+  const status = byId('p-extra-img-status');
+  const url = String(input?.value || '').trim();
+  if (!/^https?:\/\//i.test(url)) {
+    if (status) status.textContent = 'Masukkan URL gambar yang sah (https://...).';
+    return notify('URL gambar tambahan mesti bermula dengan https://', true);
+  }
+  if (!productExtraImages.includes(url)) productExtraImages.push(url);
+  if (input) input.value = '';
+  if (status) status.textContent = productExtraImages.length + ' gambar tambahan ditambah.';
+  renderProductExtraImages();
+});
+byId('p-extra-img-list')?.addEventListener('click', event => {
+  const delBtn = event.target.closest('[data-slide-del]');
+  if (delBtn) {
+    const idx = Number(delBtn.dataset.slideDel);
+    if (Number.isInteger(idx) && idx >= 0 && idx < productExtraImages.length) {
+      productExtraImages.splice(idx, 1);
+      renderProductExtraImages();
+    }
+    return;
+  }
+  const moveBtn = event.target.closest('[data-slide-move]');
+  if (moveBtn) {
+    const idx = Number(moveBtn.dataset.slideIdx);
+    const delta = Number(moveBtn.dataset.slideMove);
+    const target = idx + delta;
+    if (Number.isInteger(idx) && target >= 0 && target < productExtraImages.length) {
+      const [moved] = productExtraImages.splice(idx, 1);
+      productExtraImages.splice(target, 0, moved);
+      renderProductExtraImages();
+    }
+  }
+});
+byId('p-extra-img-file')?.addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  let savedKey = '';
+  try { savedKey = localStorage.getItem(IMGBB_KEY_STORAGE) || ''; } catch (e) {}
+  const key = byId('imgbb-api-key')?.value?.trim() || savedKey;
+  const status = byId('p-extra-img-status');
+  if (!key) return notify('Simpan API key ImgBB di bahagian Tetapan dahulu.', true);
+  if (status) status.textContent = 'Uploading gambar tambahan ke ImgBB...';
+  try {
+    const form = new FormData();
+    form.append('image', file, file.name);
+    form.append('name', file.name.replace(/\.[^.]+$/, '').slice(0, 100));
+    const response = await fetchWithTimeout('https://api.imgbb.com/1/upload?key=' + encodeURIComponent(key), { method:'POST', body:form }, 45000);
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.data?.url) throw new Error(result?.error?.message || 'ImgBB upload gagal.');
+    const imageUrl = result.data.display_url || result.data.url;
+    if (!productExtraImages.includes(imageUrl)) productExtraImages.push(imageUrl);
+    renderProductExtraImages();
+    if (status) status.textContent = 'Berjaya ditambah • ' + productExtraImages.length + ' gambar tambahan.';
+    notify('Gambar tambahan berjaya diupload!');
+  } catch (error) {
+    if (status) status.textContent = 'Upload gagal. Cuba semula.';
+    notify(error.message || 'Upload gagal.', true);
+  }
+});
+
 document.querySelectorAll('.image-upload-box').forEach(box => {
   const kind = box.dataset.uploadFor;
   const input = byId(kind === 'product' ? 'p-image-file' : 'g-image-file');
@@ -1087,7 +1170,8 @@ function collectEditorPayload() {
     if (nameEmoji && !adminGameEmojiImages(nameEmoji).length) throw new Error('URL emoji nama produk mesti HTTPS.');
     if (subcategoryEmoji && !adminGameEmojiImages(subcategoryEmoji).length) throw new Error('URL emoji subcategory mesti HTTPS.');
     if (Object.values(badgeEmojiValues).some(url => url && !adminGameEmojiImages(url).length)) throw new Error('URL emoji badge mesti HTTPS.');
-    const item = compact({ ...extra, id, name:byId('p-name').value.trim(), nameEmoji, subcategoryEmoji, ...badgeEmojiValues, game:byId('p-game').value.trim(), platform:byId('p-platform').value.trim(), subcategory:byId('p-subcategory').value.trim(), price:isConsultation ? null : numberOrBlank(byId('p-price').value), originalPrice:isConsultation ? null : numberOrBlank(byId('p-original-price').value), stock:numberOrBlank(byId('p-stock').value), sold:numberOrBlank(byId('p-sold').value), promoLabel:byId('p-badge').value.trim(), img:byId('p-img').value.trim(), desc:byId('p-desc').value.trim(), active:byId('p-active').checked, pinned:byId('p-pinned').checked, displayPosition:byId('p-display-position').value, robloxUsernameLookup:byId('p-roblox-lookup').checked, promoted:isPromoted, promotedBy:promotedBy || null, promoterPhone:promoterPhone || null, consultation:isConsultation, whatsapp:isConsultation ? byId('p-whatsapp').value.trim() : null, consultationButton:isConsultation ? byId('p-consultation-button').value.trim() : null, consultationMessage:isConsultation ? byId('p-consultation-message').value.trim() : null, updatedAt:new Date().toISOString() });
+    const cleanExtraImages = productExtraImages.map(u => String(u || '').trim()).filter(u => /^https?:\/\//i.test(u));
+    const item = compact({ ...extra, id, name:byId('p-name').value.trim(), nameEmoji, subcategoryEmoji, ...badgeEmojiValues, game:byId('p-game').value.trim(), platform:byId('p-platform').value.trim(), subcategory:byId('p-subcategory').value.trim(), price:isConsultation ? null : numberOrBlank(byId('p-price').value), originalPrice:isConsultation ? null : numberOrBlank(byId('p-original-price').value), stock:numberOrBlank(byId('p-stock').value), sold:numberOrBlank(byId('p-sold').value), promoLabel:byId('p-badge').value.trim(), img:byId('p-img').value.trim(), images:cleanExtraImages.length ? cleanExtraImages : null, desc:byId('p-desc').value.trim(), active:byId('p-active').checked, pinned:byId('p-pinned').checked, displayPosition:byId('p-display-position').value, robloxUsernameLookup:byId('p-roblox-lookup').checked, promoted:isPromoted, promotedBy:promotedBy || null, promoterPhone:promoterPhone || null, consultation:isConsultation, whatsapp:isConsultation ? byId('p-whatsapp').value.trim() : null, consultationButton:isConsultation ? byId('p-consultation-button').value.trim() : null, consultationMessage:isConsultation ? byId('p-consultation-message').value.trim() : null, updatedAt:new Date().toISOString() });
     if (!item.name || !item.game) throw new Error('Nama produk dan game diperlukan.');
     if (!isConsultation && (!Number.isFinite(item.price) || item.price < 0)) throw new Error('Harga produk tidak sah.');
     return { mode:'product', item, index:editingKey, targetKey:editingKey === null ? '' : String(products[editingKey]?.id ?? '') };
@@ -1386,7 +1470,9 @@ function openProductEditor(item = {}, index = null, draftId = '') {
   byId('p-image-file').value = '';
   setImagePreview('product', null, byId('p-img').value);
   byId('p-upload-status').textContent = 'PNG, JPG, WEBP atau GIF.';
-  const known = ['id','name','nameEmoji','subcategoryEmoji',...ADMIN_PRODUCT_BADGE_EMOJIS,'game','gameGroup','platform','subcategory','promoLabel','badge','price','originalPrice','stock','sold','img','image','video','desc','description','active','hidden','consultation','konsultasi','consult','whatsapp','phone','consultationButton','consultationMessage','robloxUsernameLookup','promoted','promotedBy','promoterPhone','pinned','displayPosition'];
+  productExtraImages = Array.isArray(item.images) ? item.images.map(u => String(u || '').trim()).filter(u => /^https?:\/\//i.test(u)) : [];
+  if (typeof renderProductExtraImages === 'function') renderProductExtraImages();
+  const known = ['id','name','nameEmoji','subcategoryEmoji',...ADMIN_PRODUCT_BADGE_EMOJIS,'game','gameGroup','platform','subcategory','promoLabel','badge','price','originalPrice','stock','sold','img','image','images','video','desc','description','active','hidden','consultation','konsultasi','consult','whatsapp','phone','consultationButton','consultationMessage','robloxUsernameLookup','promoted','promotedBy','promoterPhone','pinned','displayPosition'];
   byId('extra-json').value = JSON.stringify(Object.fromEntries(Object.entries(item).filter(([key]) => !known.includes(key))), null, 2);
   byId('editor-modal').hidden = false;
 }
@@ -1492,6 +1578,11 @@ function writeConfigEditor() {
   byId('quick-open').checked = storeConfig.bukakedai !== false && String(storeConfig.bukakedai).toLowerCase() !== 'false';
   byId('quick-maintenance').checked = storeConfig.maintenance === true || String(storeConfig.maintenance).toLowerCase() === 'true';
   byId('quick-store-closed-notice').checked = storeConfig.store_closed_notice_visible !== false && String(storeConfig.store_closed_notice_visible).toLowerCase() !== 'false';
+  const statusModeEl = byId('quick-status-mode');
+  if (statusModeEl) {
+    const rawMode = String(storeConfig.store_status_mode || 'auto').trim().toLowerCase();
+    statusModeEl.value = ['auto','open','slow','closed'].includes(rawMode) ? rawMode : 'auto';
+  }
   byId('quick-review-maintenance').checked = storeConfig.review_maintenance === true || String(storeConfig.review_maintenance).toLowerCase() === 'true';
   byId('quick-review-closed-notice').checked = storeConfig.review_closed_notice_visible !== false && String(storeConfig.review_closed_notice_visible).toLowerCase() !== 'false';
   byId('quick-reviews-area').checked = storeConfig.reviews_section_visible !== false && String(storeConfig.reviews_section_visible).toLowerCase() !== 'false';
@@ -1656,12 +1747,13 @@ byId('save-announcement').addEventListener('click', async event => {
   finally { setBusy(button, false); }
 });
 
-['quick-open','quick-maintenance','quick-store-closed-notice','quick-review-maintenance','quick-review-closed-notice','quick-reviews-area','quick-banner','quick-spotlight'].forEach(id => byId(id).addEventListener('change', () => {
+['quick-open','quick-maintenance','quick-store-closed-notice','quick-status-mode','quick-review-maintenance','quick-review-closed-notice','quick-reviews-area','quick-banner','quick-spotlight'].forEach(id => byId(id)?.addEventListener('change', () => {
   try {
     const current = JSON.parse(byId('config-editor').value || '{}');
     current.bukakedai = byId('quick-open').checked;
     current.maintenance = byId('quick-maintenance').checked;
     current.store_closed_notice_visible = byId('quick-store-closed-notice').checked;
+    if (byId('quick-status-mode')) current.store_status_mode = byId('quick-status-mode').value || 'auto';
     current.review_maintenance = byId('quick-review-maintenance').checked;
     current.review_closed_notice_visible = byId('quick-review-closed-notice').checked;
     current.reviews_section_visible = byId('quick-reviews-area').checked;

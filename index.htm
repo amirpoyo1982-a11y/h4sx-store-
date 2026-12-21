@@ -172,13 +172,13 @@
 <div id="changelog-modal" onclick="changelogBackdrop(event)">
   <div class="changelog-box" role="dialog" aria-labelledby="changelog-title" aria-modal="true">
     <div class="changelog-head">
-      <div class="changelog-badge"><i class="fa-solid fa-bolt"></i> TERBARU DI H4SX <span id="changelog-version">v6.7</span></div>
-      <div class="changelog-title" id="changelog-title">Order Sendiri + Slider + Notis Resit Discord + T&amp;C Review</div>
+      <div class="changelog-badge"><i class="fa-solid fa-bolt"></i> TERBARU DI H4SX <span id="changelog-version">v6.8</span></div>
+      <div class="changelog-title" id="changelog-title">UI Baru Buy Now, Rating &amp; Notifikasi Pesanan</div>
       <div class="changelog-datetime" id="changelog-datetime">
         <i class="fa-regular fa-calendar"></i>
         <span id="changelog-date-text">21 Disember 2026</span>
         <span class="cl-live-dot"></span>
-        <span id="changelog-time-text">Update besar v6.7</span>
+        <span id="changelog-time-text">Update besar v6.8</span>
       </div>
       <button class="changelog-x" onclick="dismissChangelog()" aria-label="Tutup changelog"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -193,7 +193,7 @@
   </div>
 </div>
 
-<script defer src="changelog-loader.js?v=changelog-v67-20261221"></script>
+<script defer src="changelog-loader.js?v=changelog-v68-20261221"></script>
 <aside id="site-update-notice" class="site-update-notice" role="alertdialog" aria-live="assertive" aria-labelledby="site-update-notice-title" aria-hidden="true">
   <div class="site-update-notice-icon"><i class="fa-solid fa-arrows-rotate"></i><span></span></div>
   <div class="site-update-notice-copy">
@@ -405,8 +405,19 @@
             <div class="h4rf-grid">
               <label class="h4rf-field h4rf-wide" id="h4rf-code-wrap"><span><i class="fa-solid fa-key"></i> Kod Pengesahan Pembelian *</span><input id="h4rf-code" maxlength="30" autocomplete="off" placeholder="Contoh: H4SX-XXXXXX" required></label>
               <div class="h4rf-field h4rf-wide" id="h4rf-order-badge" hidden style="padding:10px 12px;border:1px solid #86efac;border-radius:10px;background:#f0fdf4;color:#166534;font-size:13px;"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <strong id="h4rf-order-badge-text">Pesanan disahkan automatik — tidak perlu kod unik.</strong></div>
-              <div class="h4rf-field"><span><i class="fa-solid fa-user"></i> Nama / Username <span id="h4rf-name-required">*</span></span><div class="h4rf-name-row"><input id="h4rf-name" maxlength="40" autocomplete="off" placeholder="Contoh: H4SX" required><button type="button" id="h4rf-generate"><i class="fa-solid fa-dice"></i><span>Rawak</span></button></div><label class="h4rf-anonymous-choice" for="h4rf-anonymous"><input type="checkbox" id="h4rf-anonymous"><span>Enggan memberitahu nama<small>Nama ulasan dipaparkan sebagai customer has#N.</small></span></label></div>
-              <label class="h4rf-field"><span><i class="fa-solid fa-star"></i> Skor Perkhidmatan</span><select id="h4rf-rating"><option value="5">★★★★★ • Sangat puas hati</option><option value="4">★★★★☆ • Baik</option><option value="3">★★★☆☆ • Sederhana</option><option value="2">★★☆☆☆ • Kurang memuaskan</option><option value="1">★☆☆☆☆ • Lemah</option></select></label>
+              <div class="h4rf-field h4rf-wide"><span><i class="fa-solid fa-user"></i> Nama / Username <span id="h4rf-name-required">*</span></span><div class="h4rf-name-row"><input id="h4rf-name" maxlength="40" autocomplete="off" placeholder="Contoh: H4SX" required><button type="button" id="h4rf-generate"><i class="fa-solid fa-dice"></i><span>Rawak</span></button></div><label class="h4rf-anonymous-choice" for="h4rf-anonymous"><input type="checkbox" id="h4rf-anonymous"><span>Enggan memberitahu nama<small>Nama ulasan dipaparkan sebagai customer has#N.</small></span></label></div>
+              <div class="h4rf-field h4rf-wide h4rf-star-field">
+                <span><i class="fa-solid fa-star"></i> Skor Perkhidmatan</span>
+                <div class="h4rf-star-picker" id="h4rf-star-picker" role="radiogroup" aria-label="Skor bintang">
+                  <button type="button" class="h4rf-star-btn" data-star="1" role="radio" aria-checked="false" aria-label="1 bintang"><i class="fa-solid fa-star"></i></button>
+                  <button type="button" class="h4rf-star-btn" data-star="2" role="radio" aria-checked="false" aria-label="2 bintang"><i class="fa-solid fa-star"></i></button>
+                  <button type="button" class="h4rf-star-btn" data-star="3" role="radio" aria-checked="false" aria-label="3 bintang"><i class="fa-solid fa-star"></i></button>
+                  <button type="button" class="h4rf-star-btn" data-star="4" role="radio" aria-checked="false" aria-label="4 bintang"><i class="fa-solid fa-star"></i></button>
+                  <button type="button" class="h4rf-star-btn" data-star="5" role="radio" aria-checked="true" aria-label="5 bintang"><i class="fa-solid fa-star"></i></button>
+                </div>
+                <div class="h4rf-star-label" id="h4rf-star-label">5 / 5 • Sangat puas hati</div>
+                <select id="h4rf-rating" class="h4rf-rating-native" hidden aria-hidden="true"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
+              </div>
             </div>
           </section>
           <section class="h4rf-section h4rf-profile-section">
@@ -496,6 +507,7 @@
     <footer>
       <div class="foot-left">&copy; 2026 H4SX STORE. All rights reserved. <a href="javascript:void(0)" onclick="openChangelog(true)" style="color:var(--primary);font-weight:700;text-decoration:none;">Changelog</a><br><small class="emoji-credit">Emoji animasi: <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">Google Noto Emoji</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small></div>
       <div class="foot-actions">
+        <button type="button" id="h4sx-notif-btn" class="h4sx-notif-btn" onclick="window.H4SXNotifications?.toggle()" aria-label="Tetapan notifikasi pesanan"><i class="fa-solid fa-bell"></i><span id="h4sx-notif-btn-text">Notifikasi</span></button>
         <button type="button" id="pwa-install-btn" class="pwa-install-btn" hidden><i class="fa-solid fa-download"></i><span>Install H4SX App</span></button>
         <div class="foot-social">
           <a href="https://www.tiktok.com/@h4sxshop?lang=en" target="_blank"><i class="fa-brands fa-tiktok"></i></a>
@@ -992,17 +1004,51 @@
     </div>
 
     <section id="customer-order-form-view" class="customer-order-view">
-      <h2>Buat pesanan baru</h2><p>Isi maklumat dengan betul. Order ID akan dijana secara automatik.</p>
-      <form id="customer-order-form" class="customer-order-form" onsubmit="submitCustomerOrder(event)">
-        <label>Nama pelanggan<input id="customer-order-name" maxlength="60" autocomplete="name" required placeholder="Nama anda"></label>
-        <label>Nombor WhatsApp<input id="customer-order-phone" maxlength="24" inputmode="tel" autocomplete="tel" required placeholder="Contoh: 0123456789"></label>
-        <label class="wide">Pilih produk<select id="customer-order-product" required onchange="syncCustomerOrderProduct()"><option value="">Pilih item...</option></select></label>
-        <label id="customer-order-variant-wrap" class="wide" hidden>Pilihan / variant<select id="customer-order-variant" onchange="syncCustomerOrderTotal()"></select></label>
-        <label>Kuantiti<input id="customer-order-qty" type="number" min="1" max="20" value="1" required oninput="syncCustomerOrderTotal()"></label>
-        <label>Username / ID game <small>(jika berkaitan)</small><input id="customer-order-username" maxlength="80" placeholder="Contoh: username Roblox"></label>
-        <label class="wide">Nota tambahan <small>(pilihan)</small><textarea id="customer-order-note" rows="2" maxlength="300" placeholder="Contoh: server, level atau maklumat penting"></textarea></label>
-        <div class="customer-order-total wide"><span>Jumlah pesanan</span><strong id="customer-order-total">RM0.00</strong></div>
-        <button type="submit" class="customer-order-primary wide" id="customer-order-submit"><i class="fa-solid fa-arrow-right"></i> Jana Order ID & Teruskan</button>
+      <div class="co-head"><h2>Buat pesanan baru</h2><p>Isi maklumat dengan betul. Order ID akan dijana secara automatik.</p></div>
+      <form id="customer-order-form" class="customer-order-form co-premium-grid" onsubmit="submitCustomerOrder(event)">
+        <div class="co-col-form">
+          <div class="co-card-box">
+            <div class="co-card-title"><i class="fa-solid fa-bag-shopping"></i> Produk &amp; pilihan</div>
+            <label class="wide">Pilih produk<select id="customer-order-product" required onchange="syncCustomerOrderProduct()"><option value="">Pilih item...</option></select></label>
+            <label id="customer-order-variant-wrap" class="wide" hidden>Pilihan / variant<select id="customer-order-variant" onchange="syncCustomerOrderTotal()"></select></label>
+            <div class="co-qty-row">
+              <label for="customer-order-qty">Kuantiti</label>
+              <div class="co-qty-stepper">
+                <button type="button" onclick="stepCustomerOrderQty(-1)" aria-label="Kurangkan kuantiti"><i class="fa-solid fa-minus"></i></button>
+                <input id="customer-order-qty" type="number" min="1" max="20" value="1" required oninput="syncCustomerOrderTotal()">
+                <button type="button" onclick="stepCustomerOrderQty(1)" aria-label="Tambah kuantiti"><i class="fa-solid fa-plus"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="co-card-box">
+            <div class="co-card-title"><i class="fa-solid fa-user-check"></i> Maklumat pembeli</div>
+            <div class="co-two-col">
+              <label>Nama pelanggan<input id="customer-order-name" maxlength="60" autocomplete="name" required placeholder="Nama anda"></label>
+              <label>Nombor WhatsApp<input id="customer-order-phone" maxlength="24" inputmode="tel" autocomplete="tel" required placeholder="Contoh: 0123456789"></label>
+            </div>
+            <label>Username / ID game <small>(jika berkaitan)</small><input id="customer-order-username" maxlength="80" placeholder="Contoh: username Roblox"></label>
+            <label>Nota tambahan <small>(pilihan)</small><textarea id="customer-order-note" rows="2" maxlength="300" placeholder="Contoh: server, level atau maklumat penting"></textarea></label>
+          </div>
+        </div>
+        <aside class="co-col-summary">
+          <div class="co-summary-card" id="co-summary-card">
+            <div class="co-summary-kicker">RINGKASAN PESANAN</div>
+            <div class="co-summary-product">
+              <div class="co-summary-thumb" id="co-summary-thumb"><i class="fa-solid fa-cube"></i></div>
+              <div class="co-summary-meta">
+                <strong id="co-summary-name">Pilih produk</strong>
+                <span id="co-summary-variant">Tiada variant dipilih</span>
+              </div>
+            </div>
+            <div class="co-summary-lines">
+              <div><span>Harga seunit</span><strong id="co-summary-unit">RM0.00</strong></div>
+              <div><span>Kuantiti</span><strong id="co-summary-qty">1x</strong></div>
+            </div>
+            <div class="customer-order-total co-summary-total"><span>Jumlah pesanan</span><strong id="co-summary-total-mirror" hidden>RM0.00</strong><strong id="customer-order-total">RM0.00</strong></div>
+            <div class="co-summary-trust"><i class="fa-solid fa-shield-halved"></i> Disahkan manual oleh admin sebelum diproses.</div>
+            <button type="submit" class="customer-order-primary co-submit-btn" id="customer-order-submit"><i class="fa-solid fa-arrow-right"></i> Jana Order ID &amp; Teruskan</button>
+          </div>
+        </aside>
       </form>
     </section>
 
@@ -1286,6 +1332,17 @@
     <span class="rv-coach-message" id="coach-message-text">Semua ulasan pembeli sekarang ada di tab Ulasan. Tekan butang tu untuk tengok.</span>
   </div>
 </div>
+<aside id="h4sx-notif-prompt" class="h4sx-notif-prompt" hidden role="dialog" aria-labelledby="h4sx-notif-prompt-title">
+  <div class="h4sx-notif-prompt-icon"><i class="fa-solid fa-bell"></i></div>
+  <div class="h4sx-notif-prompt-body">
+    <strong id="h4sx-notif-prompt-title">Aktifkan notifikasi pesanan?</strong>
+    <p>Terima makluman automatik bila pesanan diterima, bayaran disahkan, dan pesanan selesai.</p>
+    <div class="h4sx-notif-prompt-actions">
+      <button type="button" class="allow" onclick="window.H4SXNotifications?.allow()">Allow</button>
+      <button type="button" class="reject" onclick="window.H4SXNotifications?.reject()">Reject</button>
+    </div>
+  </div>
+</aside>
 <script src="admin-sessions.js?v=integrated-20261011"></script>
 <script defer src="review-media.js?v=admin-feedback-edit-20261015"></script>
 <script defer src="review-submit-client.js?v=edit-policy-20261016"></script>
