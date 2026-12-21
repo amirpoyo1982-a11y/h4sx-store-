@@ -251,7 +251,7 @@ import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.8.0/fireb
 
   // ── Admin gate ────────────────────────────────────────────────
   const ADMIN_UIDS = ["LWRN6IDv4OV1PZd7Vldgp6F9pdH3"];
-  const H4SX_LOGO_URL = "https://i.imgur.com/cLPulXQ.png";
+  const H4SX_LOGO_URL = "https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png";
   function isOfficialAdminReview(data = {}) {return officialReviewIdentity(data);}
 
   let currentUser = null, adminOriginalNames = new Map();
@@ -2358,7 +2358,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     nama: "Z!xu Official",
     bintang: 5,
     ulasan: DEFAULT_ZIXU_MESSAGE,
-    profileImg: "https://i.imgur.com/cLPulXQ.png",
+    profileImg: "https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png",
     warnaProfil: "#0f2a45",
     badgeText: "ZIXU",
     badgeColor: "#9b5cff",
@@ -4187,7 +4187,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       board.className = "ss-capture-board";
       board.innerHTML = `
         <div class="ss-board-head">
-          <img src="https://i.imgur.com/cLPulXQ.png" alt="H4SX">
+          <img src="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png" alt="H4SX">
           <div>
             <div class="ss-board-title">H4SX STORE Reviews</div>
             <div class="ss-board-sub">Feedback pelanggan terkini</div>

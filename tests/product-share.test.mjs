@@ -397,7 +397,7 @@ test('image endpoint proxies allowlisted WhatsApp media and rejects unsafe redir
     };
     await handler({ method: 'GET', query: { ogImage: 'media-1' } }, unsafeResponse);
     assert.equal(unsafeResponse.statusCode, 302);
-    assert.equal(unsafeResponse.location, 'https://i.imgur.com/cLPulXQ.png');
+    assert.equal(unsafeResponse.location, 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png');
     assert.equal(calls.some(call => call.url === 'https://attacker.example/image.jpg'), false);
   } finally {
     globalThis.fetch = originalFetch;

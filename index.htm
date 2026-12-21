@@ -17,12 +17,12 @@
   <meta property="og:description" content="Semak katalog produk digital, harga dan stok terkini di H4SX STORE Malaysia.">
   <link rel="canonical" href="https://www.h4sxmy.xyz/">
   <meta property="og:url" content="https://www.h4sxmy.xyz/">
-  <meta property="og:image" content="https://i.imgur.com/cLPulXQ.png">
+  <meta property="og:image" content="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png">
   <meta property="og:image:alt" content="Logo rasmi H4SX STORE">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="H4SX STORE | Malaysia Item Roblox">
   <meta name="twitter:description" content="Semak katalog produk digital, harga dan stok terkini di H4SX STORE Malaysia.">
-  <meta name="twitter:image" content="https://i.imgur.com/cLPulXQ.png">
+  <meta name="twitter:image" content="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png">
   <link id="market-favicon" rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/h4sx-app-192.png">
@@ -45,7 +45,7 @@
         "url": "https://www.h4sxmy.xyz/",
         "logo": {
           "@type": "ImageObject",
-          "url": "https://i.imgur.com/cLPulXQ.png"
+          "url": "https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png"
         }
       }
     ]
@@ -211,7 +211,7 @@
 <nav id="main-nav">
   <div class="nav-inner">
     <button class="nav-brand" onclick="showHome()">
-      <div class="nav-logo"><img id="market-logo" src="assets/market-logo.webp" alt="H4SX" decoding="async" fetchpriority="high"></div>
+      <div class="nav-logo"><img id="market-logo" src="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png" alt="H4SX" decoding="async" fetchpriority="high"></div>
       <span class="nav-wordmark">H4SX STORE</span>
     </button>
     <button class="nav-store-search" type="button" onclick="openSearch()" aria-label="Cari game atau item">
@@ -342,7 +342,7 @@
     <section class="custom-vote reveal is-hidden" id="custom-vote-section" aria-live="polite" aria-label="Undian H4SX">
       <div class="custom-vote-card">
         <div class="custom-vote-head">
-          <div class="custom-vote-icon"><img src="assets/market-logo.webp" loading="lazy" alt="H4SX STORE"></div>
+          <div class="custom-vote-icon"><img src="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png" loading="lazy" alt="H4SX STORE"></div>
           <div><span id="custom-vote-status">UNDIAN H4SX</span><h2 id="custom-vote-title">Vote H4SX</h2><p id="custom-vote-description">Pilih cadangan anda.</p></div>
           <div class="custom-vote-total"><strong id="custom-vote-total">0</strong><span>undi</span></div>
         </div>
@@ -399,8 +399,14 @@
           <div class="h4rf-head-main"><div class="h4rf-head-icon"><i class="fa-solid fa-star"></i></div><div><span id="h4rf-head-eyebrow">H4SX STORE • CUSTOMER REVIEW</span><span class="h4rf-website-title" id="h4rf-website-title" hidden><i class="fa-solid fa-globe" aria-hidden="true"></i> Beli dari Website</span><h2 id="h4rf-title">Kongsi pengalaman anda</h2><p id="h4rf-head-desc">Masukkan kod pembelian dan ceritakan pengalaman anda bersama kami.</p></div></div>
           <div class="h4rf-head-actions"><button type="button" class="h4rf-back" onclick="returnToH4sxHome()"><i class="fa-solid fa-arrow-left"></i><span>Website H4SX</span></button><button type="button" onclick="closeH4ReviewForm()" aria-label="Tutup">&times;</button></div>
         </header>
-        <form class="h4rf-form" id="h4rf-form">
-          <section class="h4rf-section h4rf-identity-section">
+        <div class="h4rf-wizard-tabs" id="h4rf-wizard-tabs" role="tablist" aria-label="Langkah ulasan">
+          <button type="button" class="is-active" data-h4rf-go="1" role="tab" aria-selected="true"><span>1</span><b>Rating &amp; Info</b></button>
+          <button type="button" data-h4rf-go="2" role="tab" aria-selected="false"><span>2</span><b>Ulasan &amp; Media</b></button>
+          <button type="button" data-h4rf-go="3" role="tab" aria-selected="false"><span>3</span><b>Profil &amp; Hantar</b></button>
+        </div>
+        <div class="h4rf-wizard-progress" aria-hidden="true"><span id="h4rf-wizard-bar"></span></div>
+        <form class="h4rf-form h4rf-wizard-form" id="h4rf-form">
+          <section class="h4rf-section h4rf-identity-section is-step-active" data-h4rf-step="1">
             <div class="h4rf-section-title"><b>1</b><div><strong>Sahkan pembelian</strong><small>Kod ini memastikan ulasan datang daripada pembeli sebenar.</small></div></div>
             <div class="h4rf-grid">
               <label class="h4rf-field h4rf-wide" id="h4rf-code-wrap"><span><i class="fa-solid fa-key"></i> Kod Pengesahan Pembelian *</span><input id="h4rf-code" maxlength="30" autocomplete="off" placeholder="Contoh: H4SX-XXXXXX" required></label>
@@ -420,7 +426,7 @@
               </div>
             </div>
           </section>
-          <section class="h4rf-section h4rf-profile-section">
+          <section class="h4rf-section h4rf-profile-section" data-h4rf-step="3">
             <p class="profile-privacy-notice" style="margin:10px 0;padding:10px 12px;border:1px solid #bce8ff;border-radius:10px;font-size:12px;line-height:1.6"><strong><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Jaga privasi anda</strong><br>Untuk menjaga privasi, elakkan menggunakan foto wajah sebenar sebagai gambar profil. Gunakan avatar, ilustrasi atau gambar lain yang sesuai.</p>
             <div class="h4rf-section-title"><b>2</b><div><strong>Profil ulasan</strong><small>Pilih warna, emoji atau gambar yang anda suka.</small></div></div>
             <div class="h4rf-profile">
@@ -435,7 +441,7 @@
               <button type="button" class="h4rf-clear-image" id="h4rf-clear-profile" hidden><i class="fa-solid fa-trash"></i> Buang gambar profil</button>
             </div>
           </section>
-          <section class="h4rf-section h4rf-review-section">
+          <section class="h4rf-section h4rf-review-section" data-h4rf-step="2">
             <div class="h4rf-section-title"><b>3</b><div><strong>Ceritakan pengalaman</strong><small>Teks dan gambar feedback adalah pilihan.</small></div></div>
             <label class="h4rf-field h4rf-wide"><span><i class="fa-solid fa-comment-dots"></i> Ulasan anda <em>(pilihan)</em></span><textarea id="h4rf-review" rows="4" maxlength="500" placeholder="Contoh: Servis cepat, urusan mudah dan seller sangat membantu."></textarea><div class="h4rf-review-tools"><button type="button" id="h4rf-suggest"><i class="fa-solid fa-wand-magic-sparkles"></i> Cadangan ayat</button><small id="h4rf-count">0 / 500</small></div></label>
             <details class="h4rf-story-builder">
@@ -450,7 +456,7 @@
             </details>
             <div class="h4rf-feedback"><span><i class="fa-solid fa-image"></i> Gambar / video feedback <em>(pilihan)</em></span><input id="h4rf-feedback-file" type="file" accept="image/*" hidden><input id="h4rf-feedback-camera-file" type="file" accept="image/*" capture="environment" hidden><button type="button" id="h4rf-feedback-camera"><i class="fa-solid fa-camera"></i> Ambil gambar</button><button type="button" id="h4rf-feedback-pick"><i class="fa-solid fa-images"></i> Pilih galeri</button><button type="button" id="h4rf-feedback-clear" hidden><i class="fa-solid fa-trash"></i> Buang</button><small id="h4rf-feedback-status"></small></div>
           </section>
-          <div class="h4rf-submit-wrap" style="flex-wrap:wrap;gap:10px;">
+          <div class="h4rf-submit-wrap" data-h4rf-step="3" style="flex-wrap:wrap;gap:10px;">
             <div style="flex:1 1 100%;display:grid;gap:6px;">
               <details style="border:1px solid #bae6fd;border-radius:12px;background:#f8fcff;overflow:hidden;">
                 <summary style="padding:8px 11px;font-size:12px;font-weight:800;color:#0f3a5c;cursor:pointer;">
@@ -476,6 +482,11 @@
               </label>
             </div>
             <span><i class="fa-solid fa-shield-heart"></i> Ulasan anda akan disemak sebelum dipaparkan.</span><button type="button" data-customer-review-edit>Edit ulasan saya</button><button class="h4rf-submit" id="h4rf-submit" type="submit"><i class="fa-solid fa-paper-plane"></i> Hantar Ulasan</button>
+          </div>
+          <div class="h4rf-wizard-nav" id="h4rf-wizard-nav">
+            <button type="button" class="h4rf-wiz-back" id="h4rf-wiz-back" hidden><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+            <span class="h4rf-wiz-indicator" id="h4rf-wiz-indicator">Langkah 1 / 3</span>
+            <button type="button" class="h4rf-wiz-next" id="h4rf-wiz-next">Seterusnya <i class="fa-solid fa-arrow-right"></i></button>
           </div>
         </form>
       </section>
@@ -1106,7 +1117,7 @@
   <div class="order-modal-card admin-profile-card">
     <button class="order-modal-close" onclick="closeAdminProfile()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
     <div class="admin-profile-hero">
-      <div class="admin-profile-avatar"><img src="https://i.imgur.com/cLPulXQ.png" alt="H4SX Admin"><span><i class="fa-solid fa-shield-halved"></i></span></div>
+      <div class="admin-profile-avatar"><img src="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png" alt="H4SX Admin"><span><i class="fa-solid fa-shield-halved"></i></span></div>
       <div><small>H4SX STORE</small><h2>Admin Profile</h2><p>Ruang pengurusan khas—asing daripada bahagian pelanggan.</p></div>
     </div>
     <div id="admin-profile-login" class="admin-profile-login">

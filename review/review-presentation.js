@@ -1,6 +1,6 @@
 (function (root) {
   const OFFICIAL_ADMIN_UID = 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3';
-  const H4SX_LOGO_URL = 'https://i.imgur.com/cLPulXQ.png';
+  const H4SX_LOGO_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
   const RAINBOW = 'linear-gradient(90deg,#ff3158,#ff9f1c,#ffe600,#20d67b,#19bfff,#6558ff,#d946ef,#ff3158)';
 
   function warnaHexSah(value, fallback) {

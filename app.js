@@ -639,8 +639,8 @@ let storeConfig = {
   }
 };
 
-const DEFAULT_MARKET_LOGO = 'https://i.imgur.com/cLPulXQ.png';
-const DEFAULT_MARKET_LOGO_DISPLAY = 'assets/market-logo.webp';
+const DEFAULT_MARKET_LOGO = 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
+const DEFAULT_MARKET_LOGO_DISPLAY = 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
 const DEFAULT_MARKET_FAVICON = 'assets/favicon.png';
 const DEFAULT_MARKET_COLORS = { primaryColor:'#0ea5e9', secondaryColor:'#7c3aed', accentColor:'#10b981' };
 function applyWebsiteTheme(config = storeConfig) {
@@ -3554,7 +3554,7 @@ function productPosterUrl(item = {}) {
     const imgur = clean.match(/^https?:\/\/i\.imgur\.com\/([a-z0-9]+)(?:\.[a-z0-9]+)?([?#].*)?$/i)
       || clean.match(/^https?:\/\/(?:www\.)?imgur\.com\/([a-z0-9]+)([?#].*)?$/i);
     if (imgur) return `https://i.imgur.com/${imgur[1]}.jpg`;
-    return 'https://i.imgur.com/cLPulXQ.png';
+    return 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
   }
   return normalizeImgurUrl(raw, false);
 }
@@ -8410,7 +8410,7 @@ function gameConsultationSectionHTML(config) {
   if (!config || !config.active) return '';
   const label = escapeHtml(String(config.label || 'Konsultasi'));
   const title = escapeHtml(String(config.title || 'Konsultasi'));
-  const image = escapeHtml(String(config.image || 'https://i.imgur.com/cLPulXQ.png'));
+  const image = escapeHtml(String(config.image || 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png'));
   const description = escapeHtml(String(config.description || 'Chat admin untuk maklumat lanjut.'));
   const buttonText = escapeHtml(String(config.buttonText || 'Chat WhatsApp'));
   return '<section class="product-subsection game-consult-section reveal">' +
@@ -8948,7 +8948,7 @@ async function takeScreenshot() {
     board.style.setProperty('--ss-board-width', `${ssBoardWidth}px`);
     board.innerHTML = `
       <div class="product-ss-head">
-        <img src="https://i.imgur.com/cLPulXQ.png" alt="H4SX">
+        <img src="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png" alt="H4SX">
         <div>
           <div class="product-ss-brand">H4SX STORE</div>
           <div class="product-ss-title">${escapeForHtml(currentGame || 'Produk')}${currentProductFilter !== 'all' ? ' — ' + escapeForHtml(activeFilter.label) : ''}</div>
@@ -9044,7 +9044,7 @@ function getStockLabelForScreenshot(item) {
 }
 function getProductScreenshotFallback() {
   const game = catalogGames(true).find(g => g.name === currentGame);
-  return cleanUrl(game?.img || 'https://i.imgur.com/cLPulXQ.png');
+  return cleanUrl(game?.img || 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png');
 }
 function waitForBoardImages(root) {
   const imgs = [...root.querySelectorAll('img')];
@@ -10694,6 +10694,63 @@ else startMojibakeRepair();
   else bind();
 })();
 
+// H4SX Rating Studio v2 — 3-Step Wizard controller
+(function initH4rfWizard() {
+  let currentStep = 1;
+  function setStep(step) {
+    const next = Math.max(1, Math.min(3, Number(step) || 1));
+    currentStep = next;
+    const form = document.getElementById('h4rf-form');
+    if (!form) return;
+    form.querySelectorAll('[data-h4rf-step]').forEach(el => {
+      el.classList.toggle('is-step-active', Number(el.dataset.h4rfStep) === next);
+    });
+    document.querySelectorAll('#h4rf-wizard-tabs [data-h4rf-go]').forEach(btn => {
+      const n = Number(btn.dataset.h4rfGo);
+      btn.classList.toggle('is-active', n === next);
+      btn.classList.toggle('is-done', n < next);
+      btn.setAttribute('aria-selected', n === next ? 'true' : 'false');
+    });
+    const bar = document.getElementById('h4rf-wizard-bar');
+    if (bar) bar.style.width = (next * 33.3333) + '%';
+    const back = document.getElementById('h4rf-wiz-back');
+    const nextBtn = document.getElementById('h4rf-wiz-next');
+    const indicator = document.getElementById('h4rf-wiz-indicator');
+    if (back) back.hidden = next === 1;
+    if (nextBtn) nextBtn.hidden = next === 3;
+    if (indicator) indicator.textContent = 'Langkah ' + next + ' / 3';
+    form.scrollTop = 0;
+  }
+  window.setH4rfStep = setStep;
+  function bind() {
+    const tabs = document.getElementById('h4rf-wizard-tabs');
+    const back = document.getElementById('h4rf-wiz-back');
+    const nextBtn = document.getElementById('h4rf-wiz-next');
+    const form = document.getElementById('h4rf-form');
+    if (!tabs || tabs.dataset.bound === '1') return;
+    tabs.dataset.bound = '1';
+    tabs.addEventListener('click', e => {
+      const btn = e.target.closest('[data-h4rf-go]');
+      if (btn) setStep(btn.dataset.h4rfGo);
+    });
+    back?.addEventListener('click', () => setStep(currentStep - 1));
+    nextBtn?.addEventListener('click', () => setStep(currentStep + 1));
+    form?.addEventListener('invalid', e => {
+      const stepWrap = e.target?.closest?.('[data-h4rf-step]');
+      if (stepWrap) setStep(stepWrap.dataset.h4rfStep);
+    }, true);
+    const modal = document.getElementById('h4rf-modal');
+    if (modal) {
+      new MutationObserver(() => {
+        if (modal.classList.contains('show')) setStep(1);
+      }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    }
+    setStep(1);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+
 // Customer Order Push / Web Notifications Manager (opt-in, deduplicated, cross-browser safe)
 window.H4SXNotifications = (function () {
   const DECIDED_KEY = 'h4sx_notif_prompt_decided_v1';
@@ -10792,8 +10849,8 @@ window.H4SXNotifications = (function () {
     if (!isEnabled()) return;
     const options = {
       body: String(body || ''),
-      icon: 'https://i.imgur.com/cLPulXQ.png',
-      badge: 'https://i.imgur.com/cLPulXQ.png',
+      icon: 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png',
+      badge: 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png',
       tag: String(tag || 'h4sx-order'),
       data: { url: String(url || window.location.href) }
     };

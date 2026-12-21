@@ -1629,8 +1629,8 @@ byId('announcement-new-id').addEventListener('click', () => {
 function showMarketLogoPreview() {
   const preview = byId('market-logo-preview');
   const logoUrl = byId('market-logo-image').value.trim();
-  preview.onerror = () => { preview.onerror = null; preview.src = 'https://i.imgur.com/cLPulXQ.png'; };
-  preview.src = /^https:\/\//i.test(logoUrl) ? logoUrl : 'https://i.imgur.com/cLPulXQ.png';
+  preview.onerror = () => { preview.onerror = null; preview.src = 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png'; };
+  preview.src = /^https:\/\//i.test(logoUrl) ? logoUrl : 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
 }
 function syncMarketLogoScale() {
   const scale = Math.min(300, Math.max(100, Number(byId('market-logo-scale').value) || 100));
@@ -1650,7 +1650,7 @@ function openThemePreview(mode = 'desktop') {
   screen.style.setProperty('--preview-primary', byId('market-primary-color').value);
   screen.style.setProperty('--preview-secondary', byId('market-secondary-color').value);
   screen.style.setProperty('--preview-accent', byId('market-accent-color').value);
-  logo.src = /^https:\/\//i.test(logoUrl) ? logoUrl : 'https://i.imgur.com/cLPulXQ.png';
+  logo.src = /^https:\/\//i.test(logoUrl) ? logoUrl : 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
   logo.style.transform = 'scale(' + (Math.min(300, Math.max(100, Number(byId('market-logo-scale').value) || 100)) / 100) + ')';
   const hasImage = /^https:\/\//i.test(imageUrl);
   if (hasImage) image.src = imageUrl;

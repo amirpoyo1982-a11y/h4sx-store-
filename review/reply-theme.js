@@ -1,4 +1,4 @@
-export const DEFAULT_REPLY_APPEARANCE={enabled:false,logoUrl:'https://i.imgur.com/cLPulXQ.png',badgeUrl:'',backgroundType:'none',backgroundUrl:'',overlay:80,backgroundColor:'#f0fbff',textColor:'#173d56',borderColor:'#bae7ee',badgeSize:20};
+export const DEFAULT_REPLY_APPEARANCE={enabled:false,logoUrl:'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png',badgeUrl:'',backgroundType:'none',backgroundUrl:'',overlay:80,backgroundColor:'#f0fbff',textColor:'#173d56',borderColor:'#bae7ee',badgeSize:20};
 export function replyMediaUrl(value,video=false){
   if(typeof value!=='string'||value.length>600000)return '';
   if(!video&&/^data:image\/(?:gif|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value))return value;

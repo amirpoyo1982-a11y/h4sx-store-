@@ -63,8 +63,8 @@ self.addEventListener('push', event => {
   const title = String(payload.title || 'H4SX STORE').slice(0, 100);
   const options = {
     body: String(payload.body || 'Status pesanan anda telah dikemas kini.').slice(0, 240),
-    icon: payload.icon || 'https://i.imgur.com/cLPulXQ.png',
-    badge: payload.badge || 'https://i.imgur.com/cLPulXQ.png',
+    icon: payload.icon || 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png',
+    badge: payload.badge || 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png',
     tag: String(payload.tag || 'h4sx-order-update'),
     renotify: false,
     data: { url: String(payload.url || './') }
