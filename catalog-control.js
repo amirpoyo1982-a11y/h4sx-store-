@@ -2039,6 +2039,21 @@ async function updateCustomerOrderStatus(orderId, status, button) {
     if (status === 'Menunggu Pembayaran') updates[ROOT + '/customer_payment_proofs/' + orderId] = null;
     if (status === 'Menunggu Pembayaran') delete customerPaymentProofCache[orderId];
     await withTimeout(database.ref().update(updates), 'Kemaskini status order');
+    if (['Sudah Dibayar', 'Sedang Diproses', 'Completed'].includes(status)) {
+      try {
+        const idToken = await firebase.auth().currentUser?.getIdToken();
+        if (idToken) {
+          fetch('/api/review-submit?notifyOrder=1', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + idToken
+            },
+            body: JSON.stringify({ action: 'push-send', orderId, status })
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
     notify('Status ' + orderId + ' ditukar kepada ' + status + '.');
   } catch (error) { notify(error.message, true); }
   finally { setBusy(button, false); }

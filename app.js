@@ -1330,6 +1330,7 @@ function startCustomerOrderListener(orderId) {
     loadCustomerOrderDelivery();
     maybeAutoOpenOrderReview(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
     window.H4SXNotifications?.notifyOrderStatus(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
+    window.H4SXNotifications?.syncPushSubscription(activeCustomerOrderId, activeCustomerOrderAccessToken);
   });
   customerOrderClaimRef.on('value', snapshot => {
     activeCustomerOrderClaim = snapshot.val();
@@ -10821,6 +10822,60 @@ window.H4SXNotifications = (function () {
     const prompt = document.getElementById('h4sx-notif-prompt');
     if (prompt) prompt.hidden = false;
   }
+  const VAPID_PUBLIC_KEY = 'BJRR_FSYHvTWIVO_9ZDoQLcUMCoN7VW7VQ_MBsdXl0dR33V3Pg09gXxr1LxmJaqKnA8iShSUvVOEZZGp7GZ5wK8';
+  const PUSH_SYNCED_KEY = 'h4sx_push_synced_orders_v1';
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  async function syncPushSubscription(orderId, accessToken) {
+    const id = String(orderId || '').trim().toUpperCase();
+    const token = String(accessToken || '').trim().toLowerCase();
+    if (!id || !/^[a-f0-9]{64}$/.test(token)) return false;
+    if (!isEnabled()) return false;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg?.pushManager) return false;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      if (!sub) return false;
+      const syncTag = id + '::' + sub.endpoint;
+      let synced = {};
+      try { synced = JSON.parse(localStorage.getItem(PUSH_SYNCED_KEY) || '{}') || {}; } catch (e) {}
+      if (synced[syncTag]) return true;
+      const res = await fetch('/api/review-submit?notifyOrder=1', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'push-subscribe',
+          orderId: id,
+          accessToken: token,
+          subscription: sub.toJSON()
+        })
+      });
+      if (res.ok) {
+        synced[syncTag] = Date.now();
+        const keys = Object.keys(synced);
+        if (keys.length > 40) delete synced[keys[0]];
+        try { localStorage.setItem(PUSH_SYNCED_KEY, JSON.stringify(synced)); } catch (e) {}
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   async function allow() {
     try { localStorage.setItem(DECIDED_KEY, '1'); } catch (e) {}
     hidePrompt();
@@ -10833,6 +10888,9 @@ window.H4SXNotifications = (function () {
       if (perm === 'granted') {
         try { localStorage.setItem(ENABLED_KEY, '1'); } catch (e) {}
         toast('Notifikasi pesanan diaktifkan!');
+        if (typeof activeCustomerOrderId === 'string' && activeCustomerOrderId) {
+          syncPushSubscription(activeCustomerOrderId, activeCustomerOrderAccessToken);
+        }
       } else if (perm === 'denied') {
         toast('Notifikasi disekat oleh browser. Boleh aktifkan semula melalui ikon kunci / Site Settings.', true);
       }
@@ -10859,6 +10917,9 @@ window.H4SXNotifications = (function () {
     const next = !isEnabled();
     try { localStorage.setItem(ENABLED_KEY, next ? '1' : '0'); } catch (e) {}
     toast(next ? 'Notifikasi pesanan diaktifkan.' : 'Notifikasi pesanan dimatikan.');
+    if (next && typeof activeCustomerOrderId === 'string' && activeCustomerOrderId) {
+      syncPushSubscription(activeCustomerOrderId, activeCustomerOrderAccessToken);
+    }
     syncButton();
   }
   async function sendBrowserNotification(title, body, tag, url) {
@@ -10915,7 +10976,7 @@ window.H4SXNotifications = (function () {
     syncButton();
     setTimeout(maybeShowPrompt, 2200);
   }
-  return { isSupported, isEnabled, allow, reject, toggle, syncButton, notifyOrderStatus };
+  return { isSupported, isEnabled, allow, reject, toggle, syncButton, notifyOrderStatus, syncPushSubscription };
 })();
 
 // Share the current store view without carrying preview or cache-buster parameters.
