@@ -1,10 +1,10 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v77-hide-time';
+const CACHE_NAME = 'h4sx-pwa-20261222-v79-date-only';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
   './styles.css?v=20261222-grid-order-fix',
-  './app.js?v=20261222-hide-time',
+  './app.js?v=20261222-date-only',
   './changelog-loader.js?v=changelog-v68-20261221',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',

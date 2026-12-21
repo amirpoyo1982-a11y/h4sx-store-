@@ -5900,9 +5900,12 @@ function reviewIdentityRole(data = {}) {
 }
 
 function toReviewTime(value) {
-  if (!value) return 'Baru sahaja';
+  if (!value) return flagOn(currentStoreConfig?.hide_review_times) ? '' : 'Baru sahaja';
   const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Baru sahaja';
+  if (Number.isNaN(date.getTime())) return flagOn(currentStoreConfig?.hide_review_times) ? '' : 'Baru sahaja';
+  if (flagOn(currentStoreConfig?.hide_review_times)) {
+    return date.toLocaleDateString('ms-MY', { day:'numeric', month:'short', year:'numeric' });
+  }
   const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   if (seconds < 60) return 'Baru sahaja';
   if (seconds < 3600) return Math.floor(seconds / 60) + ' minit yang lalu';
@@ -5955,8 +5958,8 @@ function isReviewMaintenanceActive(config = currentStoreConfig) {
     || flagOn(config.ulasan_maintenance)
     || flagOn(config.reviews_maintenance);
 }
-function shouldHideReviewTime(item = {}, config = currentStoreConfig) {
-  return item?.hideReviewTime === true || flagOn(config?.hide_review_times);
+function shouldHideReviewTime(item = {}) {
+  return item?.hideReviewTime === true;
 }
 function isReviewAreaVisible(config = currentStoreConfig) {
   const value = config.reviews_section_visible ?? config.review_section_visible ?? config.show_reviews_section;
@@ -11023,6 +11026,10 @@ window.H4SXNotifications = (function () {
       keyPart = 'paid';
       title = 'Bayaran Disahkan • ' + id;
       body = 'Pembayaran anda telah disahkan oleh admin. Pesanan akan diproses sebentar lagi.';
+    } else if (status === 'Sedang Diproses') {
+      keyPart = 'processing';
+      title = 'Pesanan Sedang Diproses • ' + id;
+      body = 'Admin sedang memproses pesanan anda. Sila tunggu sebentar.';
     } else if (status === 'Completed') {
       keyPart = 'completed';
       title = 'Pesanan Selesai • ' + id;

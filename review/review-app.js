@@ -3568,6 +3568,9 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const time = reviewRecordTime(value);
     if (!time) return 'Baru sahaja';
     const date = new Date(time);
+    if (reviewAdminSettings?.hideAllReviewTimes === true) {
+      return date.toLocaleDateString('ms-MY', { day:'numeric', month:'short', year:'numeric' });
+    }
     const absolute = date.toLocaleString('ms-MY', includeTime
       ? { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }
       : { day:'numeric', month:'short', year:'numeric' });
@@ -3877,7 +3880,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
             </div>
             <div class="review-header-extras">${data.hideRating===true ? "" : `<div class="star-display">${starHtml}</div>`}${data.announcementGifEnabled!==false && data.announcementGif ? `<span class="review-announcement-gif" style="--announcement-gif-size:${announcementGifSize(data.announcementGifSize) * 0.48}px" aria-label="GIF pengumuman">${announcementGifMarkup(data.announcementGif)}</span>` : ""}</div>
           </div>
-          ${(data.hideReviewTime===true || reviewAdminSettings?.hideAllReviewTimes===true) ? "" : `<div class="buyer-time" data-review-time="${reviewTime}">${masa}</div>`}
+          ${data.hideReviewTime===true ? "" : `<div class="buyer-time" data-review-time="${reviewTime}">${masa}</div>`}
           ${adaUlasan
             ?`${reviewChatBackgroundMarkup(data, `<p class="buyer-feedback${gunaTextToggle && !textMulaBuka ? " is-collapsed" : ""}" style="--review-lines:${textLines};">${formatMessageText(ulasanPaparan)}</p>`)}
               ${gunaTextToggle ? `<button class="review-text-toggle" type="button" style="--toggle-color:${toggleColor};" data-open="${textMulaBuka ? "1" : "0"}" data-expand="${escapeHtml(expandLabel)}" data-collapse="${escapeHtml(collapseLabel)}">${escapeHtml(textMulaBuka ? collapseLabel : expandLabel)}</button>` : ""}`
@@ -3921,7 +3924,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
             <p class="admin-reply-text">${formatMessageText(data.balasanAdmin)}</p>
             ${replyDirectLinkMarkup(replyLink)}
             <div class="admin-reply-footer">
-              ${(data.hideReviewTime===true || reviewAdminSettings?.hideAllReviewTimes===true) ? "" : `<p class="admin-reply-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${masaBalasan || "Balasan H4SX"}</p>`}
+              ${data.hideReviewTime===true ? "" : `<p class="admin-reply-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${masaBalasan || "Balasan H4SX"}</p>`}
               <button class="admin-reply-copy" type="button" aria-label="Salin balasan H4SX"><i class="fa-regular fa-copy" aria-hidden="true"></i> Salin</button>
             </div>
           </div>`:""}
@@ -4134,7 +4137,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
           <div class="ss-avatar${data.profileImg || officialAdminReview ? " has-profile-image" : ""}" style="background:${warna}">${avatar}</div>
           <div class="ss-review-meta">
             <div class="ss-review-name">${escapeHtml(rawNama)}</div>
-            ${(data.hideReviewTime===true || reviewAdminSettings?.hideAllReviewTimes===true) ? "" : `<div class="ss-review-date">${reviewDateText(data)}</div>`}
+            ${data.hideReviewTime===true ? "" : `<div class="ss-review-date">${reviewDateText(data)}</div>`}
           </div>
           <span class="ss-badge">${escapeHtml(badge)}</span>
         </div>
@@ -4561,7 +4564,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     try{const data=await moderationRequest({action:'list'});if(!adminOk()){queuedReviews=[];adminOriginalNames.clear();return;}queuedReviews=data.records||[];adminOriginalNames=new Map(Object.entries(data.nameCensors||{}).filter(([,name])=>typeof name==='string'));if(!editDurationDirty&&!editDurationSaving)document.getElementById('adminEditMinutes').value=String(data.editMinutes??10);document.getElementById('adminPendingShortcutCount').textContent=adminReviewRecords().filter(r=>r.moderationStatus==='pending'||(r.moderationStatus==='hidden'&&r.autoHiddenByReports===true)).length;document.getElementById('adminModerationEnabled').checked=data.enabled;document.getElementById('adminModerationBackendStatus').textContent=queuedReviews.filter(r=>r.moderationStatus==='pending').length+' ulasan menunggu · '+(data.cronConfigured?'Secret cron sudah tersedia. Pastikan jadual cron-job.org diaktifkan.':'Auto-lulus belum dijadualkan: tambah REVIEW_CRON_SECRET dan aktifkan cron-job.org.');renderAdminModeration();renderAdminDashboard();}
     catch(error){document.getElementById('adminModerationBackendStatus').textContent=error.message;}finally{queueLoading=false;}
   }
-  document.getElementById('adminHideAllReviewTimes')?.addEventListener('change',async event=>{const control=event.target;if(!mintaAdmin()){control.checked=!control.checked;return;}control.disabled=true;try{await setDoc(doc(db,'config','review_admin'),{hideAllReviewTimes:control.checked},{merge:true});reviewAdminSettings.hideAllReviewTimes=control.checked;renderReviews();showToast(control.checked?'Semua masa ulasan disorok di halaman Review.':'Masa ulasan ditunjukkan semula.');}catch(e){control.checked=!control.checked;showToast(e?.message||'Gagal simpan tetapan masa ulasan.',true);}finally{control.disabled=false;}});
+  document.getElementById('adminHideAllReviewTimes')?.addEventListener('change',async event=>{const control=event.target;if(!mintaAdmin()){control.checked=!control.checked;return;}control.disabled=true;try{await setDoc(doc(db,'config','review_admin'),{hideAllReviewTimes:control.checked},{merge:true});reviewAdminSettings.hideAllReviewTimes=control.checked;renderReviews();showToast(control.checked?'Masa ulasan disorok — tarikh sahaja dipaparkan.':'Masa & tarikh penuh ditunjukkan semula.');}catch(e){control.checked=!control.checked;showToast(e?.message||'Gagal simpan tetapan masa ulasan.',true);}finally{control.disabled=false;}});
   document.getElementById('adminModerationEnabled').addEventListener('change',async event=>{const control=event.target;control.disabled=true;try{await moderationRequest({action:'configure',enabled:control.checked});showToast('Tetapan moderasi disimpan.','success');}catch(error){control.checked=!control.checked;showToast(error.message,'error');}finally{control.disabled=false;}});
   document.getElementById('adminEditMinutes').addEventListener('input',()=>{editDurationDirty=true;document.getElementById('adminEditMinutesStatus').textContent='Belum disimpan.';});
   document.getElementById('btnSaveAdminEditMinutes').addEventListener('click',async event=>{
