@@ -1012,11 +1012,6 @@ async function submitCustomerOrder(event) {
     updates[REALTIME_STORE_ROOT + '/customer_orders/' + orderId] = publicOrder;
     updates['customer_order_private/' + orderId] = privateOrder;
     await realtimeDb.ref().update(updates);
-    fetch('/api/notify-order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderId, accessToken: deliveryToken })
-    }).catch(() => {});
     activeCustomerOrderId = orderId;
     activeCustomerOrder = { ...publicOrder, createdAt:Date.now(), updatedAt:Date.now() };
     activeCustomerOrderPrivate = { customerName, phone, username, note };
@@ -1163,6 +1158,11 @@ async function markCustomerOrderPaid() {
     updates[REALTIME_STORE_ROOT + '/customer_payment_proofs/' + activeCustomerOrderId] = { orderId:activeCustomerOrderId, image:proofImage, submittedAt:firebase.database.ServerValue.TIMESTAMP };
     updates[REALTIME_STORE_ROOT + '/customer_payment_claims/' + activeCustomerOrderId] = { orderId:activeCustomerOrderId, claimedAt:firebase.database.ServerValue.TIMESTAMP, hasProof:true };
     await realtimeDb.ref().update(updates);
+    fetch('/api/notify-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: activeCustomerOrderId, accessToken: activeCustomerOrderAccessToken })
+    }).catch(() => {});
     activeCustomerOrderClaim = { orderId:activeCustomerOrderId, claimedAt:Date.now(), hasProof:true };
     clearPaymentProof();
     setCustomerOrderView('status');
@@ -10115,6 +10115,8 @@ function syncH4ReviewCodeMode(prefilledCode = '') {
   const codeInput = document.getElementById('h4rf-code');
   const orderBadge = document.getElementById('h4rf-order-badge');
   const orderBadgeText = document.getElementById('h4rf-order-badge-text');
+  const webTitle = document.getElementById('h4rf-website-title');
+  const headDesc = document.getElementById('h4rf-head-desc');
   const isOrder = Boolean(activeH4ReviewOrder?.orderId && activeH4ReviewOrder?.accessToken);
   const hasPrefill = !isOrder && Boolean(prefilledCode);
   if (codeWrap) codeWrap.hidden = isOrder;
@@ -10123,8 +10125,14 @@ function syncH4ReviewCodeMode(prefilledCode = '') {
     codeInput.readOnly = hasPrefill;
     if (hasPrefill) codeInput.value = prefilledCode;
   }
+  if (webTitle) webTitle.hidden = !isOrder;
+  if (headDesc) {
+    headDesc.textContent = isOrder
+      ? 'Terima kasih kerana membeli dari website H4SX STORE — ceritakan pengalaman anda.'
+      : 'Masukkan kod pembelian dan ceritakan pengalaman anda bersama kami.';
+  }
   if (orderBadge) orderBadge.hidden = !(isOrder || hasPrefill);
-  if (orderBadgeText && isOrder) orderBadgeText.textContent = 'Pesanan ' + activeH4ReviewOrder.orderId + ' disahkan automatik — tidak perlu kod unik.';
+  if (orderBadgeText && isOrder) orderBadgeText.textContent = 'Pesanan ' + activeH4ReviewOrder.orderId + ' • Beli dari Website (Disahkan automatik)';
   else if (orderBadgeText && hasPrefill) orderBadgeText.textContent = 'Kod ' + prefilledCode + ' diisi automatik dari link — sila lengkapkan nama & ulasan.';
 }
 
@@ -10469,6 +10477,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const customerName = isAnonymous ? 'customer has#N' : name.value.trim();
     let reviewText = review.value.trim();
     const blocked = /^(anjing|babi|sial|bodoh|bangang|bangsat|celaka|laknat)$/i.test(customerName) || /(pukimak|kimak|puki|butoh|butuh|kontol|memek|lancau|lanjiao|cibai|jibai|pundek|fuck|shit|bitch|asshole|nigger|nigga|keling)/i.test(customerName);
+    const tncBox = document.getElementById('h4rf-tnc');
+    if (tncBox && !tncBox.checked) {
+      tncBox.focus();
+      return message('Sila bersetuju dengan Terma & Syarat ulasan dahulu.', true);
+    }
     if (!orderAuthCtx && !reviewCode) return message('Sila masukkan kod pengesahan.', true);
     if (!isAnonymous && !customerName) return message('Sila isi nama atau username.', true);
     if(!isAnonymous && customerName.toUpperCase()===reviewCode)return message('Jangan gunakan kod review sebagai nama. Masukkan nama atau username sendiri.',true);

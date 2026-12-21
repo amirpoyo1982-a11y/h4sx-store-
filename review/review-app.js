@@ -3871,6 +3871,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
               ${data.hideRating!==true && (rawBintang<0||rawBintang>5)?`<span style="background:linear-gradient(90deg,#f0a500,#e05252);color:#fff;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:10px;letter-spacing:.3px;">${rawBintang} Bintang</span>`:""}
               ${verifiedTag}
               ${approvedRoleMarkup(data)}
+              ${data.verifiedOrder===true ? `<span style="display:inline-flex;align-items:center;gap:4px;background:linear-gradient(90deg,#0ea5e9,#14b8a6);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.25px;"><i class="fa-solid fa-globe" aria-hidden="true"></i> Beli dari Website</span>` : ""}
               ${customCheckMarkup(data)}
               ${data.identityBackplateEnabled===true ? "</span>" : ""}
             </div>

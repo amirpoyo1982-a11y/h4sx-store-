@@ -396,7 +396,7 @@
         <div class="h4rf-modal" id="h4rf-modal" aria-hidden="true">
       <section class="h4rf-dialog" role="dialog" aria-modal="true" aria-labelledby="h4rf-title">
         <header class="h4rf-head">
-          <div class="h4rf-head-main"><div class="h4rf-head-icon"><i class="fa-solid fa-star"></i></div><div><span>H4SX STORE • CUSTOMER REVIEW</span><h2 id="h4rf-title">Kongsi pengalaman anda</h2><p>Masukkan kod pembelian dan ceritakan pengalaman anda bersama kami.</p></div></div>
+          <div class="h4rf-head-main"><div class="h4rf-head-icon"><i class="fa-solid fa-star"></i></div><div><span id="h4rf-head-eyebrow">H4SX STORE • CUSTOMER REVIEW</span><span class="h4rf-website-title" id="h4rf-website-title" hidden><i class="fa-solid fa-globe" aria-hidden="true"></i> Beli dari Website</span><h2 id="h4rf-title">Kongsi pengalaman anda</h2><p id="h4rf-head-desc">Masukkan kod pembelian dan ceritakan pengalaman anda bersama kami.</p></div></div>
           <div class="h4rf-head-actions"><button type="button" class="h4rf-back" onclick="returnToH4sxHome()"><i class="fa-solid fa-arrow-left"></i><span>Website H4SX</span></button><button type="button" onclick="closeH4ReviewForm()" aria-label="Tutup">&times;</button></div>
         </header>
         <form class="h4rf-form" id="h4rf-form">
@@ -439,7 +439,33 @@
             </details>
             <div class="h4rf-feedback"><span><i class="fa-solid fa-image"></i> Gambar / video feedback <em>(pilihan)</em></span><input id="h4rf-feedback-file" type="file" accept="image/*" hidden><input id="h4rf-feedback-camera-file" type="file" accept="image/*" capture="environment" hidden><button type="button" id="h4rf-feedback-camera"><i class="fa-solid fa-camera"></i> Ambil gambar</button><button type="button" id="h4rf-feedback-pick"><i class="fa-solid fa-images"></i> Pilih galeri</button><button type="button" id="h4rf-feedback-clear" hidden><i class="fa-solid fa-trash"></i> Buang</button><small id="h4rf-feedback-status"></small></div>
           </section>
-          <div class="h4rf-submit-wrap"><span><i class="fa-solid fa-shield-heart"></i> Ulasan anda akan disemak sebelum dipaparkan.</span><button type="button" data-customer-review-edit>Edit ulasan saya</button><button class="h4rf-submit" id="h4rf-submit" type="submit"><i class="fa-solid fa-paper-plane"></i> Hantar Ulasan</button></div>
+          <div class="h4rf-submit-wrap" style="flex-wrap:wrap;gap:10px;">
+            <div style="flex:1 1 100%;display:grid;gap:6px;">
+              <details style="border:1px solid #bae6fd;border-radius:12px;background:#f8fcff;overflow:hidden;">
+                <summary style="padding:8px 11px;font-size:12px;font-weight:800;color:#0f3a5c;cursor:pointer;">
+                  <i class="fa-solid fa-file-shield" aria-hidden="true"></i> Terma &amp; Syarat Review H4SX STORE (tekan untuk baca)
+                </summary>
+                <div style="max-height:190px;overflow-y:auto;padding:10px 12px;border-top:1px solid #dbeafe;font-size:11.5px;line-height:1.5;color:#1e3a5f;display:grid;gap:8px;">
+                  <div><strong>1. Syarat menghantar review</strong><br>• Pelanggan perlu mendapatkan kod review daripada admin selepas pesanan selesai.<br>• Kod review diperlukan untuk menghantar ulasan.<br>• Kod hanya untuk kegunaan sendiri dan tidak boleh dikongsi.<br>• Tanpa kod yang sah, pelanggan tidak boleh menghantar review.</div>
+                  <div><strong>2. Proses menghantar review</strong><br>1. Pastikan pesanan telah selesai diproses.<br>2. Hubungi admin melalui WhatsApp untuk mendapatkan kod.<br>3. Masukkan kod di halaman review.<br>4. Tulis dan hantar review.<br>5. Review boleh dipaparkan secara automatik sementara menunggu semakan moderator.</div>
+                  <div><strong>3. Semakan moderator</strong><br>• Moderator boleh menyemak review selepas ia dihantar.<br>• Review yang belum disemak masih mempunyai butang Lapor.<br>• Moderator boleh mengedit atau memadam kandungan yang melanggar peraturan.<br>• Bahagian review yang jujur dan baik akan dikekalkan.</div>
+                  <div><strong>4. Larangan berkongsi pautan</strong><br>Tidak dibenarkan berkongsi: WhatsApp, Telegram, Discord, Facebook, Instagram, TikTok, atau mana-mana laman web lain. Pautan yang melanggar peraturan akan dibuang moderator.</div>
+                  <div><strong>5. Larangan promosi akaun game</strong><br>Tidak dibenarkan menjual akaun game, trade akaun game, mempromosikan servis joki, atau mengiklankan akaun game. Promosi lebih daripada dua kali oleh orang yang sama boleh menyebabkan ban review.</div>
+                  <div><strong>6. Larangan berkongsi maklumat peribadi</strong><br>Tidak dibenarkan berkongsi nombor telefon, alamat rumah, nombor IC, maklumat bank, alamat e-mel, password, OTP, atau ID game. Maklumat tersebut boleh dibuang atau diedit moderator.</div>
+                  <div><strong>7. Larangan kandungan 18+</strong><br>• Gambar dan video berunsur 18+ dilarang sama sekali.<br>• Kandungan tersebut boleh dipadam secara kekal tanpa notis.<br>• Moderator mempunyai hak untuk memadam kandungan yang melanggar peraturan.</div>
+                  <div><strong>8. Peraturan gambar dan video</strong><br>• Gambar dan video dibenarkan jika berkaitan pengalaman pembelian.<br>• Gambar yang memaparkan maklumat peribadi atau pautan boleh dipadam.<br>• Kandungan 18+ tidak dibenarkan.</div>
+                  <div><strong>9. Review negatif</strong><br>Review negatif tidak akan dipadam semata-mata kerana memberikan kritikan. Kritikan yang jujur dan sopan diterima. Review boleh diedit atau dipadam jika mengandungi pautan, promosi, maklumat peribadi, kata kesat, fitnah, spam, atau kandungan 18+.</div>
+                  <div><strong>10. Sistem laporan review</strong><br>1. Buka halaman Review → 2. Cari review yang melanggar → 3. Tekan butang Lapor → 4. Tulis sebab laporan → 5. Hantar laporan. Butang Lapor tersedia untuk review yang belum disemak.</div>
+                  <div><strong>11. Tindakan jika melanggar peraturan</strong><br>• Peringkat 1: Review diedit/dipadam dan amaran diberikan.<br>• Peringkat 2: Amaran terakhir.<br>• Peringkat 3: Ban daripada ruang review.<br>• Peringkat 4: Sekatan kekal (boleh dikenakan untuk pelanggaran serius atau berulang, termasuk kandungan 18+).</div>
+                </div>
+              </details>
+              <label class="h4rf-tnc-check" for="h4rf-tnc" style="display:flex;align-items:flex-start;gap:8px;padding:8px 11px;border:1px solid #bae6fd;border-radius:12px;background:#f0f9ff;color:#0f3a5c;font-size:12px;line-height:1.4;cursor:pointer;">
+                <input type="checkbox" id="h4rf-tnc" required style="margin-top:2px;width:16px;height:16px;flex:0 0 16px;accent-color:#0ea5e9;">
+                <span><strong>Saya sudah membacanya</strong> dan bersetuju dengan Terma &amp; Syarat Review H4SX STORE di atas.</span>
+              </label>
+            </div>
+            <span><i class="fa-solid fa-shield-heart"></i> Ulasan anda akan disemak sebelum dipaparkan.</span><button type="button" data-customer-review-edit>Edit ulasan saya</button><button class="h4rf-submit" id="h4rf-submit" type="submit"><i class="fa-solid fa-paper-plane"></i> Hantar Ulasan</button>
+          </div>
         </form>
       </section>
       <div class="h4rf-success-overlay" id="h4rf-success" hidden>
