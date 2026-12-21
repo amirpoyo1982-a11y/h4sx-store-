@@ -6519,7 +6519,7 @@ function reviewCardHTML(item) {
     + (backplate ? '<span class="review-identity-backplate" style="' + reviewIdentityBackplateStyle(item) + '">' : '')
     + '<span class="rv-card-name">' + nameBlock + '</span>'
     + (roleMarkup ? '<span class="rv-card-roles">' + roleMarkup + '</span>' : '')
-    + (itemBought ? '<span class="rv-card-bought"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> ' + escapeHtml(itemBought) + '</span>' : '')
+    + (item.verifiedOrder === true && itemBought ? '<span class="rv-card-bought"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> ' + escapeHtml(itemBought) + '</span>' : '')
     + (backplate ? '</span>' : '')
     + '</div></div>'
     + reviewAnnouncementLabel(announcement)
