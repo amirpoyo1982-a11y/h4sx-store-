@@ -12781,3 +12781,27 @@ body {
     animation: none !important;
   }
 }
+
+/* Susunan & lebar penuh semua seksyen dalam .market-layout-v2 #home-view */
+.market-layout-v2 #home-view > #why-h4sx,
+.market-layout-v2 #home-view > #home-top-reviews,
+.market-layout-v2 #home-view > #home-cta-band,
+.market-layout-v2 #home-view > #flash-drop,
+.market-layout-v2 #home-view > #price-drop-alert {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.market-layout-v2 #home-view > .promo-hero { order: 1 !important; }
+.market-layout-v2 #home-view > .hero { order: 2 !important; }
+.market-layout-v2 #home-view > #shop-section { order: 3 !important; }
+.market-layout-v2 #home-view > #flash-drop { order: 4 !important; }
+.market-layout-v2 #home-view > #price-drop-alert { order: 5 !important; }
+.market-layout-v2 #home-view > .custom-vote { order: 6 !important; }
+.market-layout-v2 #home-view > #guide { order: 7 !important; }
+.market-layout-v2 #home-view > #why-h4sx { order: 8 !important; }
+.market-layout-v2 #home-view > #reviews { order: 9 !important; }
+.market-layout-v2 #home-view > #home-top-reviews { order: 10 !important; }
+.market-layout-v2 #home-view > #faq { order: 11 !important; }
+.market-layout-v2 #home-view > #home-cta-band { order: 12 !important; }
+.market-layout-v2 #home-view > footer { order: 13 !important; }
