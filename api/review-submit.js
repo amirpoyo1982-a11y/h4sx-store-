@@ -29,6 +29,6 @@ export function createSubmitHandler(getServices=firebaseServices,captcha=verifyT
       :await stageSubmission(services.firestore,submission,isAdmin,Date.now(),{grantId:editGrantId(editToken,refCode)});
     if(result.editExpiresAt)res.setHeader('Set-Cookie',`${EDIT_COOKIE}=${editToken}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=${MAX_EDIT_MINUTES*60}`);
     return res.status(200).json(result);
-  }catch(error){const setup=error.code==='sessions/setup-required';const msg=String(error.message);const conflict=msg.includes('Kod pengesahan')||msg.includes('sudah dihantar');console.error('Review submit failed',error.code||error.message);return res.status(setup?503:conflict?409:error.code?500:400).json({error:setup?'Backend belum dikonfigurasi.':error.code?'Gagal simpan ulasan. Cuba lagi.':error.message});}
+  }catch(error){const code=String(error.code||'').toLowerCase();const setup=code==='sessions/setup-required';const msg=String(error.message||'');const conflict=msg.includes('Kod pengesahan')||msg.includes('sudah dihantar');const exhausted=code==='8'||code==='resource-exhausted';console.error('Review submit failed',{code:error.code||null,message:msg,details:error.details||null});return res.status(setup||exhausted?503:conflict?409:error.code?500:400).json({error:setup?'Backend belum dikonfigurasi.':exhausted?'Database review sedang hadkan permintaan atau kuota telah habis. Semak Firestore Usage dan Quotas.':error.code?'Gagal simpan ulasan. Cuba lagi.':msg});}
 };}
 export default createSubmitHandler();

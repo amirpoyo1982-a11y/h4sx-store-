@@ -26,6 +26,6 @@ export function createModerationHandler(getServices=firebaseServices){return asy
     if(action==='detail'){if(!/^review_[A-Z0-9-]{4,40}$/.test(String(id)))return res.status(400).json({error:'ID tidak sah.'});const snap=await firestore.doc('review_pending/'+id).get();return res.status(200).json({success:true,review:snap.data()?.review||null,feedbackImg:snap.data()?.review?.feedbackImg||null,feedbackVideo:snap.data()?.review?.feedbackVideo||null});}
     if(action==='delete'){const result=await decideSubmission(firestore,String(id||''),action);await database.ref('review_private_names/'+String(id||'')).remove();return res.status(200).json({success:true,result});}
     return res.status(200).json({success:true,result:await decideSubmission(firestore,String(id||''),action)});
-  }catch(error){console.error('Review moderation failed',error.code||error.message);return res.status(error.status||400).json({error:error.code?'Gagal memuatkan moderasi. Semak backend.':error.message});}
+  }catch(error){const code=String(error.code||'').toLowerCase();const exhausted=code==='8'||code==='resource-exhausted';console.error('Review moderation failed',{code:error.code||null,message:error.message||'',details:error.details||null});return res.status(error.status||(exhausted?503:400)).json({error:exhausted?'Database review sedang hadkan permintaan atau kuota telah habis. Semak Firestore Usage dan Quotas.':error.code?'Gagal memuatkan moderasi. Semak backend.':error.message});}
 };}
 export default createModerationHandler();
