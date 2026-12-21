@@ -72,7 +72,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261222-closure-fx">
+  <link rel="stylesheet" href="styles.css?v=20261222-top-status-fix">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
 </head>
@@ -205,6 +205,21 @@
     <button type="button" class="site-update-later" onclick="closeSiteUpdateNotice()">Lanjut Shopping</button>
   </div>
 </aside>
+<!-- BUSINESS HOURS DISPLAY (diam setempat di atas) -->
+<div class="business-hours-bar">
+  <div class="bh-inner" role="button" tabindex="0" onclick="openBusinessHoursModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBusinessHoursModal()}" aria-label="Lihat jadual waktu operasi penuh">
+    <div class="bh-icon"><i class="fa-solid fa-store"></i></div>
+    <div class="bh-text">
+      <div class="bh-eyebrow">H4SX STORE <span>•</span> WAKTU MALAYSIA</div>
+      <div class="bh-title-row"><div class="bh-title">Status Kedai</div><span class="bh-live-time" id="bh-live-time">--:--</span></div>
+      <div class="bh-desc" id="business-hours-text">Menyemak waktu operasi...</div>
+    </div>
+    <div class="bh-status" id="bh-status">
+      <span class="bh-dot"></span>
+      <span id="bh-status-text">SEMAK</span>
+    </div>
+  </div>
+</div>
 <div class="site-header-nav-wrap">
 <!-- NAV -->
 <nav id="main-nav">
@@ -783,23 +798,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
     <button class="bn-item active" onclick="showHome()"><span class="tab-emoji"><picture><img src="assets/animated-nav/home.webp" alt="" width="24" height="24" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-house" hidden></i></span>Home</button>
     <button class="bn-item" onclick="openSearch()"><span class="tab-emoji"><picture><img src="assets/animated-nav/search.webp" alt="" width="24" height="24" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-magnifying-glass" hidden></i></span>Search</button>
     <button class="bn-item bn-cart" onclick="toggleCart()"><span class="tab-emoji"><picture><img src="assets/animated-nav/cart.webp" alt="" width="24" height="24" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-bag-shopping" hidden></i></span>Cart<span id="bn-badge" class="bn-badge"></span></button>
-    <button class="bn-item" onclick="openOrderHistory()"><span class="tab-emoji"><picture><img src="assets/animated-nav/orders.webp" alt="" width="24" height="24" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-receipt" hidden></i></span>Histori</button>
+    <button class="bn-item" onclick="openOrderHistory()"><span class="tab-emoji"><picture><img src="assets/animated-nav/orders.webp" alt="" width="24" height="24" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-receipt" hidden></i></span>Sejarah</button>
     <button class="bn-item" onclick="openSupportForm()"><span class="tab-emoji"><picture><img src="assets/animated-nav/support.webp" alt="" width="24" height="24" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-brands fa-whatsapp" hidden></i></span>Support</button>
-  </div>
-</div>
-<!-- BUSINESS HOURS DISPLAY -->
-<div class="business-hours-bar">
-  <div class="bh-inner" role="button" tabindex="0" onclick="openBusinessHoursModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBusinessHoursModal()}" aria-label="Lihat jadual waktu operasi penuh">
-    <div class="bh-icon"><i class="fa-solid fa-store"></i></div>
-    <div class="bh-text">
-      <div class="bh-eyebrow">H4SX STORE <span>•</span> WAKTU MALAYSIA</div>
-      <div class="bh-title-row"><div class="bh-title">Status Kedai</div><span class="bh-live-time" id="bh-live-time">--:--</span></div>
-      <div class="bh-desc" id="business-hours-text">Menyemak waktu operasi...</div>
-    </div>
-    <div class="bh-status" id="bh-status">
-      <span class="bh-dot"></span>
-      <span id="bh-status-text">SEMAK</span>
-    </div>
   </div>
 </div>
 <!-- BUSINESS HOURS SCHEDULE MODAL -->

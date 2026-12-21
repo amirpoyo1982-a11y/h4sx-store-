@@ -1,9 +1,9 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v74-closure-fx';
+const CACHE_NAME = 'h4sx-pwa-20261222-v75-top-status-fix';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
-  './styles.css?v=20261222-closure-fx',
+  './styles.css?v=20261222-top-status-fix',
   './app.js?v=20261222-fix-reviews',
   './changelog-loader.js?v=changelog-v68-20261221',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',

@@ -12717,11 +12717,16 @@ html.review-submit-direct .h4rf-dialog {
   }
 }
 
-/* Status Bar: diam setempat (tak ikut scroll) + efek ringan bila tutup */
+/* Status Bar: diam setempat (tak ikut scroll) di paling atas + efek ringan bila tutup */
+body {
+  padding-top: 0 !important;
+}
 .business-hours-bar {
   position: relative !important;
+  inset: auto !important;
   top: auto !important;
   z-index: 2 !important;
+  padding: 8px 12px 4px !important;
 }
 .bh-status.is-closed .bh-dot,
 .bh-status.is-slow .bh-dot,
