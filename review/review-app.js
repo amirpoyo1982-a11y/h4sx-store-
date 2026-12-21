@@ -2740,9 +2740,21 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       adminCodeList.textContent = "Tiada kod tersedia.";
       return;
     }
-    adminCodeList.innerHTML = codes.map(code => `<button class="admin-code-pill" type="button" data-code="${escapeHtml(code)}">${escapeHtml(code)}</button>`).join("");
+    adminCodeList.innerHTML = codes.map(code => `<span class="admin-code-item" style="display:inline-flex;align-items:center;gap:4px;"><button class="admin-code-pill" type="button" data-code="${escapeHtml(code)}" title="Salin kod sahaja">${escapeHtml(code)}</button><button class="admin-code-pill" type="button" data-copy-link="${escapeHtml(code)}" title="Salin link review auto-isi kod" style="padding-inline:8px;">Link</button></span>`).join("");
     adminCodeList.querySelectorAll("[data-code]").forEach(btn => {
       btn.addEventListener("click", () => copyText(btn.dataset.code));
+    });
+    adminCodeList.querySelectorAll("[data-copy-link]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const code = btn.dataset.copyLink;
+        const link = `${window.location.origin}/?review=submit&code=${encodeURIComponent(code)}`;
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast(`Link review untuk ${code} dicopy.`, "success");
+        } catch(e) {
+          showToast(`Link: ${link}`, "success");
+        }
+      });
     });
   }
   let stopReviewCodesListener = null;
@@ -3381,6 +3393,14 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
 
   feedbackDraft=window.H4ReviewMedia.createDraft({key:'h4sx-review-draft-v1',container:document.querySelector('.form-col'),fields:['kodVerification','namaPelanggan','pilihBintang','ulasanPelanggan','reviewStoryItem','reviewStoryTime','reviewStoryExperience'],isOpen:()=>true,getExtra:()=>({anonymousReviewName:anonymousReviewName.checked,selectedColor:pilihanWarna,selectedEmoji:pilihanEmoji,profileImage:profileImgB64,profileZoom:formProfileZoom.get(),profileOffsetY:formProfileZoom.getOffset(),feedbackImage:feedbackImgB64,feedbackVideoLink:window.H4ReviewMedia.getFeedbackLink(document.querySelector('.form-col')),suggestionUsed:reviewSuggestionUsed}),restoreExtra:extra=>{anonymousReviewName.checked=extra.anonymousReviewName===true;syncAnonymousName();pilihanWarna=WARNA.includes(extra.selectedColor)?extra.selectedColor:null;pilihanEmoji=EMOJI.includes(extra.selectedEmoji)?extra.selectedEmoji:null;profileImgB64=window.H4ReviewMedia.safeImage(extra.profileImage);formProfileZoom.set(extra.profileZoom ?? 100);formProfileZoom.setOffset(extra.profileOffsetY ?? 0);feedbackImgB64=window.H4ReviewMedia.safeImage(extra.feedbackImage);window.H4ReviewMedia.restoreFeedbackLink(document.querySelector('.form-col'),extra.feedbackVideoLink);reviewSuggestionUsed=extra.suggestionUsed===true;updatePreview();btnClearImg.classList.toggle('show',!!profileImgB64);btnClearFeedbackImage.classList.toggle('show',!!feedbackImgB64);feedbackImagePreview.textContent=feedbackImgB64?'Gambar feedback sudah dipilih.':'';charCounter.textContent=ulasanPelanggan.value.length+' / 500';},onRestore:()=>showToast('Draf dipulihkan. Jika gambar kamera belum masuk, pilih gambar semula.','info')});
   feedbackDraft.restore();
+  const reviewUrlParams = new URLSearchParams(window.location.search);
+  const urlPrefillCode = String(reviewUrlParams.get("code") || reviewUrlParams.get("token") || "").trim().toUpperCase();
+  if (/^[A-Z0-9-]{4,40}$/.test(urlPrefillCode) && kodVerification) {
+    kodVerification.value = urlPrefillCode;
+    kodVerification.readOnly = true;
+    setTimeout(() => namaPelanggan?.focus(), 150);
+    showToast(`Kod ${urlPrefillCode} diisi automatik.`, "success");
+  }
   // ── Submit ────────────────────────────────────────────────────
   butangHantar.addEventListener("click", async () => {
     const kod    = kodVerification.value.trim().toUpperCase();

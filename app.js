@@ -1012,6 +1012,11 @@ async function submitCustomerOrder(event) {
     updates[REALTIME_STORE_ROOT + '/customer_orders/' + orderId] = publicOrder;
     updates['customer_order_private/' + orderId] = privateOrder;
     await realtimeDb.ref().update(updates);
+    fetch('/api/notify-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId, accessToken: deliveryToken })
+    }).catch(() => {});
     activeCustomerOrderId = orderId;
     activeCustomerOrder = { ...publicOrder, createdAt:Date.now(), updatedAt:Date.now() };
     activeCustomerOrderPrivate = { customerName, phone, username, note };
@@ -1269,18 +1274,27 @@ function showCustomerOrderStatus() {
   renderCustomerOrderStatus();
 }
 
+let lastCustomerOrderObservedStatus = '';
+let lastCustomerOrderObservedId = '';
 function startCustomerOrderListener(orderId) {
   stopCustomerOrderListener();
   activeCustomerOrderId = String(orderId || '').trim();
+  if (lastCustomerOrderObservedId !== activeCustomerOrderId) {
+    lastCustomerOrderObservedId = activeCustomerOrderId;
+    lastCustomerOrderObservedStatus = '';
+  }
   if (!realtimeDb || !activeCustomerOrderId) return;
   customerOrderRef = realtimeDb.ref(REALTIME_STORE_ROOT + '/customer_orders/' + activeCustomerOrderId);
   customerOrderClaimRef = realtimeDb.ref(REALTIME_STORE_ROOT + '/customer_payment_claims/' + activeCustomerOrderId);
   customerOrderRef.on('value', snapshot => {
+    const previousStatus = lastCustomerOrderObservedStatus;
     activeCustomerOrder = snapshot.val();
     if (!activeCustomerOrder) return renderMissingCustomerOrder();
+    lastCustomerOrderObservedStatus = String(activeCustomerOrder.status || '');
     renderCustomerOrderPayment();
     renderCustomerOrderStatus();
     loadCustomerOrderDelivery();
+    maybeAutoOpenOrderReview(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
   });
   customerOrderClaimRef.on('value', snapshot => {
     activeCustomerOrderClaim = snapshot.val();
@@ -1374,6 +1388,8 @@ function renderCustomerOrderStatus() {
   if (summary) summary.innerHTML = '<div><span>Item</span><strong>' + escapeHtml((activeCustomerOrder.items || []).map(item => item.name + ' ×' + item.qty).join(', ')) + '</strong></div><div><span>Jumlah</span><strong>' + formatCustomerOrderMoney(activeCustomerOrder.total) + '</strong></div><div><span>WhatsApp</span><strong>' + escapeHtml(activeCustomerOrder.phoneMasked || '-') + '</strong></div>';
   const receipt = document.getElementById('customer-order-receipt');
   if (receipt) receipt.hidden = status !== 'Completed';
+  const rateBtn = document.getElementById('customer-order-rate-btn');
+  if (rateBtn) rateBtn.hidden = !(status === 'Completed' && activeCustomerOrderAccessToken && !isCustomerOrderRated(activeCustomerOrderId));
   renderCustomerOrderDelivery();
 }
 
@@ -5680,24 +5696,25 @@ if (orderAuth) orderAuth.onAuthStateChanged(() => {
 function fixMojibakeText(value) {
   let text = String(value ?? '');
   if (!text) return '';
-  if (/[ÃƒÃ‚Ã¢Ã°]/.test(text)) {
+  if (/[\u00c3\u00c2\u00e2\u00f0]/.test(text)) {
     try {
       const bytes = Uint8Array.from([...text].map(ch => ch.charCodeAt(0) & 255));
       const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-      const oldBad = (text.match(/[ÃƒÃ‚Ã¢Ã°ï¿½]/g) || []).length;
-      const newBad = (decoded.match(/[ÃƒÃ‚Ã¢Ã°ï¿½]/g) || []).length;
+      const oldBad = (text.match(/[\u00c3\u00c2\u00e2\u00f0\ufffd]/g) || []).length;
+      const newBad = (decoded.match(/[\u00c3\u00c2\u00e2\u00f0\ufffd]/g) || []).length;
       if (decoded && newBad < oldBad) text = decoded;
     } catch(e) {}
   }
   return text
-    .replace(/Ã¢â‚¬â€/g, '-')
-    .replace(/Ã¢â‚¬â€œ/g, '-')
-    .replace(/Ã¢â‚¬Ëœ|Ã¢â‚¬â„¢/g, "'")
-    .replace(/Ã¢â‚¬Å“|Ã¢â‚¬Â/g, '"')
-    .replace(/Ã¢â‚¬Â¦/g, '...')
-    .replace(/Ã‚ /g, ' ')
-    .replace(/Ã‚/g, '')
-    .replace(/Ã¯Â¿Â½/g, '');
+    .replace(/\u00e2\u20ac\u201d/g, '-')
+    .replace(/\u00e2\u20ac\u201c/g, '-')
+    .replace(/\u00e2\u20ac\u02dc|\u00e2\u20ac\u2122/g, "'")
+    .replace(/\u00e2\u20ac\u0153|\u00e2\u20ac\u009d/g, '"')
+    .replace(/\u00e2\u20ac\u00a6/g, '...')
+    .replace(/\u00c2\u00a0/g, ' ')
+    .replace(/\u00c2 /g, ' ')
+    .replace(/\u00c2/g, '')
+    .replace(/\u00ef\u00bf\u00bd/g, '');
 }
 function escapeHtml(str) {
   const d = document.createElement('div');
@@ -9916,14 +9933,94 @@ async function copyReviewsTabLink() {
 window.copyReviewsTabLink = copyReviewsTabLink;
 window.reviewsTabLink = reviewsTabLink;
 
-function openH4ReviewForm() {
+let activeH4ReviewOrder = null;
+const H4SX_RATED_ORDER_PREFIX = 'h4sx_rated_order_';
+const H4SX_RATE_PROMPTED_PREFIX = 'h4sx_rate_prompted_';
+
+function isCustomerOrderRated(orderId) {
+  if (!orderId) return false;
+  try { return localStorage.getItem(H4SX_RATED_ORDER_PREFIX + orderId) === '1'; } catch (e) { return false; }
+}
+function markCustomerOrderRated(orderId) {
+  if (!orderId) return;
+  try { localStorage.setItem(H4SX_RATED_ORDER_PREFIX + orderId, '1'); } catch (e) {}
+}
+function wasCustomerOrderRatePrompted(orderId) {
+  if (!orderId) return false;
+  try { return localStorage.getItem(H4SX_RATE_PROMPTED_PREFIX + orderId) === '1'; } catch (e) { return false; }
+}
+function markCustomerOrderRatePrompted(orderId) {
+  if (!orderId) return;
+  try { localStorage.setItem(H4SX_RATE_PROMPTED_PREFIX + orderId, '1'); } catch (e) {}
+}
+function syncH4ReviewCodeMode(prefilledCode = '') {
+  const codeWrap = document.getElementById('h4rf-code-wrap');
+  const codeInput = document.getElementById('h4rf-code');
+  const orderBadge = document.getElementById('h4rf-order-badge');
+  const orderBadgeText = document.getElementById('h4rf-order-badge-text');
+  const isOrder = Boolean(activeH4ReviewOrder?.orderId && activeH4ReviewOrder?.accessToken);
+  const hasPrefill = !isOrder && Boolean(prefilledCode);
+  if (codeWrap) codeWrap.hidden = isOrder;
+  if (codeInput) {
+    codeInput.required = !isOrder;
+    codeInput.readOnly = hasPrefill;
+    if (hasPrefill) codeInput.value = prefilledCode;
+  }
+  if (orderBadge) orderBadge.hidden = !(isOrder || hasPrefill);
+  if (orderBadgeText && isOrder) orderBadgeText.textContent = 'Pesanan ' + activeH4ReviewOrder.orderId + ' disahkan automatik — tidak perlu kod unik.';
+  else if (orderBadgeText && hasPrefill) orderBadgeText.textContent = 'Kod ' + prefilledCode + ' diisi automatik dari link — sila lengkapkan nama & ulasan.';
+}
+
+function openH4ReviewForm(prefilledCode = '') {
+  activeH4ReviewOrder = null;
+  const cleanCode = String(prefilledCode || '').trim().toUpperCase();
+  const validPrefill = /^[A-Z0-9-]{4,40}$/.test(cleanCode) ? cleanCode : '';
+  syncH4ReviewCodeMode(validPrefill);
   const modal = document.getElementById('h4rf-modal');
   if (!modal) return;
   document.body.classList.add('h4rf-open');
   modal.classList.add('show');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
-  setTimeout(() => document.getElementById('h4rf-code')?.focus(), 100);
+  setTimeout(() => document.getElementById(validPrefill ? 'h4rf-name' : 'h4rf-code')?.focus(), 100);
+}
+
+function openH4ReviewFormForOrder(orderId, accessToken) {
+  const id = String(orderId || '').trim().toUpperCase();
+  const token = String(accessToken || '').trim().toLowerCase();
+  if (!id || !/^[a-f0-9]{64}$/.test(token)) return openH4ReviewForm();
+  activeH4ReviewOrder = { orderId: id, accessToken: token };
+  syncH4ReviewCodeMode();
+  const modal = document.getElementById('h4rf-modal');
+  if (!modal) return;
+  document.getElementById('customer-order-modal')?.classList.remove('show');
+  document.body.classList.add('h4rf-open');
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => document.getElementById('h4rf-name')?.focus(), 120);
+}
+
+function openH4ReviewFormForCurrentOrder() {
+  if (!activeCustomerOrderId || !activeCustomerOrderAccessToken) return toast('Pesanan ini tidak dapat disahkan automatik. Sila guna kod unik.', true);
+  if (isCustomerOrderRated(activeCustomerOrderId)) return toast('Anda sudah menghantar ulasan untuk pesanan ini.');
+  openH4ReviewFormForOrder(activeCustomerOrderId, activeCustomerOrderAccessToken);
+}
+
+function maybeAutoOpenOrderReview(orderId, currentStatus, previousStatus) {
+  if (currentStatus !== 'Completed') return;
+  if (!orderId || !activeCustomerOrderAccessToken || isCustomerOrderRated(orderId)) return;
+  const justCompleted = Boolean(previousStatus && previousStatus !== 'Completed');
+  if (!justCompleted && wasCustomerOrderRatePrompted(orderId)) return;
+  const modal = document.getElementById('h4rf-modal');
+  if (modal?.classList.contains('show')) return;
+  markCustomerOrderRatePrompted(orderId);
+  setTimeout(() => {
+    if (activeCustomerOrderId === orderId && activeCustomerOrder?.status === 'Completed' && !isCustomerOrderRated(orderId)) {
+      openH4ReviewFormForOrder(orderId, activeCustomerOrderAccessToken);
+      toast('Pesanan selesai! Jemput beri rating & ulasan anda.');
+    }
+  }, 350);
 }
 
 function returnToH4sxHome() {
@@ -9947,6 +10044,8 @@ function closeH4ReviewForm() {
 }
 
 window.openH4ReviewForm = openH4ReviewForm;
+window.openH4ReviewFormForOrder = openH4ReviewFormForOrder;
+window.openH4ReviewFormForCurrentOrder = openH4ReviewFormForCurrentOrder;
 window.closeH4ReviewForm = closeH4ReviewForm;
 window.returnToH4sxHome = returnToH4sxHome;
 
@@ -10207,12 +10306,13 @@ document.addEventListener('DOMContentLoaded', () => {
   feedbackDraft.restore();
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const reviewCode = code.value.trim().toUpperCase();
+    const orderAuthCtx = activeH4ReviewOrder?.orderId && activeH4ReviewOrder?.accessToken ? activeH4ReviewOrder : null;
+    const reviewCode = orderAuthCtx ? orderAuthCtx.orderId : code.value.trim().toUpperCase();
     const isAnonymous = anonymousName.checked;
     const customerName = isAnonymous ? 'customer has#N' : name.value.trim();
     let reviewText = review.value.trim();
     const blocked = /^(anjing|babi|sial|bodoh|bangang|bangsat|celaka|laknat)$/i.test(customerName) || /(pukimak|kimak|puki|butoh|butuh|kontol|memek|lancau|lanjiao|cibai|jibai|pundek|fuck|shit|bitch|asshole|nigger|nigga|keling)/i.test(customerName);
-    if (!reviewCode) return message('Sila masukkan kod pengesahan.', true);
+    if (!orderAuthCtx && !reviewCode) return message('Sila masukkan kod pengesahan.', true);
     if (!isAnonymous && !customerName) return message('Sila isi nama atau username.', true);
     if(!isAnonymous && customerName.toUpperCase()===reviewCode)return message('Jangan gunakan kod review sebagai nama. Masukkan nama atau username sendiri.',true);
     const officialReviewAdmin=orderAuth?.currentUser?.uid==='LWRN6IDv4OV1PZd7Vldgp6F9pdH3';
@@ -10224,7 +10324,9 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const payload={nama:customerName,anonymous:isAnonymous,bintang:Number(rating.value),ulasan:reviewText||'Tiada ulasan ditinggalkan.',cadanganDigunakan:suggestionUsed};
       if(selectedColor)payload.warnaProfil=selectedColor;if(selectedEmoji)payload.emojiProfil=selectedEmoji;if(profileImage){payload.profileImg=profileImage;payload.profileZoom=storeProfileZoom.get();payload.profileOffsetY=storeProfileZoom.getOffset();}if(feedbackImage)payload.feedbackImg=feedbackImage;
-      const submissionResult=await window.H4ReviewSubmit.submit({code:reviewCode,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')},{anchor:submit,adminToken:officialReviewAdmin?await orderAuth.currentUser.getIdToken():null});
+      const submitBody=orderAuthCtx?{orderId:orderAuthCtx.orderId,accessToken:orderAuthCtx.accessToken,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')}:{code:reviewCode,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')};
+      const submissionResult=await window.H4ReviewSubmit.submit(submitBody,{anchor:submit,adminToken:officialReviewAdmin?await orderAuth.currentUser.getIdToken():null});
+      if(orderAuthCtx){markCustomerOrderRated(orderAuthCtx.orderId);activeH4ReviewOrder=null;syncH4ReviewCodeMode();renderCustomerOrderStatus();}
       feedbackDraft?.clear();
       form.reset();
       syncNamePreference();
@@ -10238,7 +10340,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) {
       console.error('H4SX review submit gagal:', error?.code, error?.message, error);
       if (error.message === 'review-code-invalid'||error.code==='review-code-invalid') {
-        message('Kod pengesahan tidak sah atau telah digunakan.', true);
+        message(orderAuthCtx?'Ulasan untuk pesanan ini sudah dihantar.':'Kod pengesahan tidak sah atau telah digunakan.', true);
       } else if (String(error?.code || '').includes('permission-denied')) {
         message('Firebase Rules menolak ulasan. Semak rules ratings dan cuba lagi.', true);
       } else {
@@ -10250,7 +10352,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   updateAvatar();
-  if (new URLSearchParams(window.location.search).get('review') === 'submit') setTimeout(openH4ReviewForm, 400);
+  const reviewParams = new URLSearchParams(window.location.search);
+  const urlReviewCode = String(reviewParams.get('code') || reviewParams.get('token') || '').trim().toUpperCase();
+  const validUrlReviewCode = /^[A-Z0-9-]{4,40}$/.test(urlReviewCode) ? urlReviewCode : '';
+  if (reviewParams.get('review') === 'submit' || validUrlReviewCode) {
+    setTimeout(() => openH4ReviewForm(validUrlReviewCode), 400);
+  }
 }, { once: true });
 
 function cleanUiMojibakeText(value) {

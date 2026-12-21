@@ -1,43 +1,34 @@
 const CHANGELOG_DATA = {
-  title: 'WhatsApp Support Form + Pembelian Terkini Lebih Kemas',
-  subtitle: 'Pesan support WhatsApp kini berteks lebih cantik dengan formatting bold yang betul, serta popup pembelian terapung dan berpusing satu demi satu.',
-  date: '17 November 2026',
-  releasedAt: '2026-11-17T00:00:00+08:00',
-  time: 'Update pelanggan & sokongan',
-  version: 'v6.5',
+  title: 'Auto-Rating Pesanan + Notis Discord + Teks Lebih Bersih',
+  subtitle: 'Menu rating kini terbuka automatik apabila pesanan website selesai tanpa perlu kod unik, notifikasi order baharu terus masuk ke Discord, dan semua teks/simbol rosak telah dibaiki.',
+  date: '21 Disember 2026',
+  releasedAt: '2026-12-21T15:55:00+08:00',
+  time: 'Update sistem & pelanggan',
+  version: 'v6.6',
   sections: [
     {
       type: 'added',
-      title: 'Borang sokongan WhatsApp',
+      title: 'Rating automatik pesanan website',
       items: [
-        { icon: 'fa-whatsapp', text: '<strong>Pesan support dengan formatting cantik</strong><br>Keseluruhan baris label dan nilai kini dibold sekaligus untuk paparan lebih jelas di WhatsApp.' },
-        { icon: 'fa-mobile-screen', text: '<strong>Jarak baris lebih bersih</strong><br>Setiap medan sokongan dipisah dengan ruang yang cukup untuk mudah dibaca dalam perbualan WhatsApp.' },
-        { icon: 'fa-lock', text: '<strong>Pengesahan pelanggan terintegrasi</strong><br>Nombor telefon pelanggan disertakan dalam setiap pesan untuk pengesahan identiti pasukan sokongan.' }
+        { icon: 'fa-star', text: '<strong>Buka menu rating secara automatik</strong><br>Apabila admin menandakan pesanan website sebagai <em>Completed</em>, borang rating terus dipaparkan kepada pelanggan secara langsung.' },
+        { icon: 'fa-circle-check', text: '<strong>Disahkan tanpa kod unik</strong><br>Pesanan website disahkan secara selamat di pelayan menggunakan Order ID dan token akses pelanggan — tiada lagi keperluan menaip kod unik secara manual.' },
+        { icon: 'fa-hand-pointer', text: '<strong>Butang Beri Rating & Ulasan</strong><br>Jika pelanggan menutup popup untuk menyemak resit, mereka masih boleh membuka semula borang rating melalui butang dalam paparan status pesanan.' }
       ]
     },
     {
       type: 'added',
-      title: 'Popup pembelian',
+      title: 'Notifikasi order baharu ke Discord',
       items: [
-        { icon: 'fa-bag-shopping', text: '<strong>Satu pembelian pada satu masa</strong><br>Popup Pembelian Terkini berpusing satu demi satu dan mula semula dari awal selepas pembelian terakhir.' },
-        { icon: 'fa-eye', text: '<strong>Latar lut sinar yang jelas dibaca</strong><br>Kad lebih ringan dan tidak menutup kandungan, dengan teks yang kekal terang.' },
-        { icon: 'fa-mobile-screen', text: '<strong>Sesuai di phone dan PC</strong><br>Popup duduk di atas bar navigasi bawah dan memberi ruang kepada butang Helper.' }
+        { icon: 'fa-brands fa-discord', text: '<strong>Notis automatik & tag admin</strong><br>Setiap pesanan baharu di website kini menghantar embed lengkap (Order ID, item, jumlah RM, nama, WhatsApp dan nota) terus ke Discord serta tag akaun admin.' },
+        { icon: 'fa-shield-halved', text: '<strong>Selamat melalui API pelayan</strong><br>Webhook Discord disimpan sebagai pemboleh ubah persekitaran di Vercel dan disahkan dengan token pesanan bagi mengelakkan spam atau notis berganda.' }
       ]
     },
     {
       type: 'fixed',
-      title: 'Mesej dan prestasi admin',
+      title: 'Pembetulan teks dan simbol rosak',
       items: [
-        { icon: 'fa-message', text: '<strong>Format pesan WhatsApp lebih konsisten</strong><br>Asterisk kini membungkus keseluruhan baris (label + nilai) untuk rendering bold yang betul dalam WhatsApp.' },
-        { icon: 'fa-gauge-high', text: '<strong>Panel admin lebih lancar di PC</strong><br>Kesan blur skrin penuh dibuang dan animasi halaman dijeda semasa panel admin dibuka.' },
-        { icon: 'fa-magnifying-glass', text: '<strong>Carian produk dan game lebih pantas</strong><br>Senarai dikemas kini selepas anda berhenti menaip, bukan pada setiap huruf.' }
-      ]
-    },
-    {
-      type: 'removed',
-      title: 'Paparan popup',
-      items: [
-        { icon: 'fa-list', text: '<strong>Senarai berlipat dibuang</strong><br>Lencana jumlah dan butang buka atau lipat dibuang supaya popup lebih ringkas.' }
+        { icon: 'fa-font', text: '<strong>Simbol & teks mojibake diperbaiki</strong><br>Semua aksara rosak seperti bintang rating, tanda pangkah, sengkang (—), titik tengah (·) dan tanda petik di halaman utama serta komen CSS telah dikembalikan kepada simbol yang betul.' },
+        { icon: 'fa-code', text: '<strong>Fungsi pembersih teks dikemas kini</strong><br>Corak regex dalam <code>fixMojibakeText</code> kini menggunakan escape Unicode (<code>\\uXXXX</code>) supaya tahan ralat pengekodan pada masa hadapan.' }
       ]
     }
   ]
