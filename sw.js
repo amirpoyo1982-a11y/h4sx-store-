@@ -1,14 +1,14 @@
-const CACHE_NAME = 'h4sx-pwa-20261221-v68-ui-upgrade';
+const CACHE_NAME = 'h4sx-pwa-20261222-v69-ui-cleanup';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
-  './styles.css?v=review-identity-fix-20261110',
-  './app.js?v=review-identity-fix-20261110',
-  './changelog-loader.js?v=price-drop-v62-20261008',
-  './h4sx-intro.html?v=hs-intro-v8-20261008',
+  './styles.css?v=20261222-ui-cleanup',
+  './app.js?v=changelog-v67-20261221',
+  './changelog-loader.js?v=changelog-v68-20261221',
+  './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',
-  './review-submit-client.js?v=video-links-20261015',
+  './review-submit-client.js?v=edit-policy-20261016',
   './manifest.webmanifest'
 ];
 
@@ -31,7 +31,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin || url.pathname.includes('/api/') || /^\/item(?:\/|$)/.test(url.pathname)) return;
 
   if (request.mode === 'navigate') {
-    const navigationCacheKey = /^\/review(?:\/|$)/.test(url.pathname) ? '/review' : url.pathname.endsWith('/h4sx-intro.html') ? './h4sx-intro.html?v=hs-intro-v8-20261008' : './index.htm';
+    const navigationCacheKey = /^\/review(?:\/|$)/.test(url.pathname) ? '/review' : url.pathname.endsWith('/h4sx-intro.html') ? './h4sx-intro.html?v=hs-intro-v10-smooth-20261221' : './index.htm';
     event.respondWith(
       fetch(request)
         .then(response => {

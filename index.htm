@@ -2,8 +2,8 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=0.9, maximum-scale=0.9, minimum-scale=0.9, user-scalable=no, viewport-fit=cover"/>
-  <meta name="h4sx-build" content="2026-10-09-store-closure-v3"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="h4sx-build" content="2026-12-22-ui-polish-v1"/>
   <title>H4SX STORE | MALAYSIA ITEM ROBLOX</title>
   <meta name="description" content="Katalog rasmi H4SX STORE Malaysia untuk item digital, akaun dan servis permainan. Semak produk, harga, stok dan hubungi admin melalui WhatsApp.">
   <meta name="theme-color" content="#0ea5e9">
@@ -72,10 +72,9 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=admin-smooth-20261115">
+  <link rel="stylesheet" href="styles.css?v=20261222-ui-cleanup">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
-  <link rel="stylesheet" href="support-form.css?v=initial-launch-20261117">
 </head>
 <body class="market-layout-v2">
 <div id="h4sx-intro-host" class="h4sx-intro-host" role="dialog" aria-modal="true" aria-label="Selamat datang ke H4SX Store">
@@ -226,19 +225,31 @@
       <a onclick="openOrderHistory()">Histori</a>
     </div>
     <div class="nav-right">
-      <button class="search-btn ai-helper-btn" onclick="openAiHelper()" title="H4SX Helper"><i class="fa-brands fa-whatsapp"></i><span>Helper</span></button>
-      <button class="search-btn changelog-btn" onclick="openChangelog(true)" title="Changelog"><i class="fa-solid fa-clock-rotate-left"></i><span class="cl-txt">Changelog</span></button>
-      <button class="search-btn hard-refresh-btn" onclick="hardRefreshSite()" title="Hard refresh update"><i class="fa-solid fa-rotate"></i><span>Hard Refresh</span></button>
-      <button class="search-btn admin-profile-btn" onclick="openAdminProfile()" title="Admin Profile"><i class="fa-solid fa-user-shield"></i></button>
-      <button class="search-btn" id="nav-search-btn" onclick="openSearch()"><i class="fa-solid fa-magnifying-glass"></i></button>
-      <button class="cart-btn" id="nav-cart-btn" onclick="toggleCart()">
+      <button class="search-btn" id="nav-search-btn" onclick="openSearch()" aria-label="Cari"><i class="fa-solid fa-magnifying-glass"></i></button>
+      <button class="cart-btn" id="nav-cart-btn" onclick="toggleCart()" aria-label="Troli">
         <i class="fa-solid fa-bag-shopping"></i>
         <span id="cart-badge" class="cart-badge">0</span>
       </button>
       <button class="btn-wa" id="nav-support-btn" onclick="openSupportForm()">
         <i class="fa-brands fa-whatsapp"></i><span class="btn-txt"> Support</span>
       </button>
-      <button class="nav-ham" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+      <div class="nav-more-wrap" id="nav-more-wrap">
+        <button type="button" class="nav-more-btn" id="nav-more-btn" onclick="toggleNavMore(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-more-menu" title="Menu lain">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+        </button>
+        <div class="nav-more-menu" id="nav-more-menu" role="menu" hidden>
+          <div class="nav-more-kicker">Menu Pantas</div>
+          <button type="button" role="menuitem" onclick="openAiHelper();closeNavMore()"><i class="fa-brands fa-whatsapp"></i><span><strong>H4SX Helper</strong><small>Tanya &amp; bantu pilih item</small></span></button>
+          <button type="button" role="menuitem" onclick="openChangelog(true);closeNavMore()"><i class="fa-solid fa-clock-rotate-left"></i><span><strong>Changelog</strong><small>Lihat update terbaru</small></span></button>
+          <button type="button" role="menuitem" onclick="window.H4SXNotifications?.toggle();closeNavMore()"><i class="fa-solid fa-bell"></i><span><strong>Notifikasi Pesanan</strong><small>Hidup/matikan alert status</small></span></button>
+          <button type="button" role="menuitem" onclick="shareH4sxStore();closeNavMore()"><i class="fa-solid fa-share-nodes"></i><span><strong>Ajak Kawan</strong><small>Kongsi link H4SX Store</small></span></button>
+          <button type="button" role="menuitem" onclick="installH4sxApp();closeNavMore()"><i class="fa-solid fa-download"></i><span><strong>Install H4SX App</strong><small>Akses pantas dari skrin utama</small></span></button>
+          <button type="button" role="menuitem" onclick="hardRefreshSite();closeNavMore()"><i class="fa-solid fa-rotate"></i><span><strong>Hard Refresh</strong><small>Muat semula versi terkini</small></span></button>
+          <div class="nav-more-sep" role="separator"></div>
+          <button type="button" role="menuitem" class="is-admin" onclick="openAdminProfile();closeNavMore()"><i class="fa-solid fa-user-shield"></i><span><strong>Admin Profile</strong><small>Akses khas pentadbir</small></span></button>
+        </div>
+      </div>
+      <button class="nav-ham" onclick="toggleMenu()" aria-label="Menu telefon"><span></span><span></span><span></span></button>
     </div>
   </div>
 </nav>
@@ -269,6 +280,12 @@
 </div>
 </div>
 </header>
+<script>
+function toggleNavMore(e){if(e)e.stopPropagation();var w=document.getElementById('nav-more-wrap'),m=document.getElementById('nav-more-menu'),b=document.getElementById('nav-more-btn');if(!w||!m||!b)return;var open=!w.classList.contains('is-open');w.classList.toggle('is-open',open);m.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');}
+function closeNavMore(){var w=document.getElementById('nav-more-wrap'),m=document.getElementById('nav-more-menu'),b=document.getElementById('nav-more-btn');if(!w||!m||!b)return;w.classList.remove('is-open');m.hidden=true;b.setAttribute('aria-expanded','false');}
+document.addEventListener('click',function(e){var w=document.getElementById('nav-more-wrap');if(w&&w.classList.contains('is-open')&&!w.contains(e.target))closeNavMore();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore();});
+</script>
 <!-- SEARCH -->
 <div id="search-overlay">
   <div class="search-box-wrap">
@@ -332,10 +349,10 @@
         <div class="hero-vid-wrap">
           <div class="hero-float-1"><div class="float-ic"><i class="fa-solid fa-receipt"></i></div>Maklumat pembayaran jelas</div>
           <div class="hero-vid">
-            <video src="https://files.catbox.moe/tncj1x.mp4" autoplay loop muted playsinline></video>
+            <video src="https://files.catbox.moe/tncj1x.mp4" preload="metadata" autoplay loop muted playsinline></video>
             <div class="vid-tag"><span class="vdot"></span> H4SX Official</div>
           </div>
-          <div class="hero-float-2"><div class="float-ic">?</div>Respon admin 1-30 minit</div>
+          <div class="hero-float-2"><div class="float-ic"><i class="fa-solid fa-bolt"></i></div>Respon admin 1-30 minit</div>
         </div>
       </div>
     </section>
@@ -372,6 +389,15 @@
         <div class="step reveal reveal-delay-2"><div class="step-icon"><i class="fa-brands fa-whatsapp"></i></div><div class="step-num-label">Langkah 02</div><div class="step-title">Chat WhatsApp</div><p class="step-desc">Tekan Beli WhatsApp supaya admin boleh semak item dulu.</p><div class="step-bg-num">2</div></div>
         <div class="step reveal reveal-delay-3"><div class="step-icon"><i class="fa-solid fa-receipt"></i></div><div class="step-num-label">Langkah 03</div><div class="step-title">Sahkan Pesanan</div><p class="step-desc">Ikut arahan bayaran rasmi daripada admin dan hantar resit.</p><div class="step-bg-num">3</div></div>
         <div class="step reveal reveal-delay-3"><div class="step-icon"><i class="fa-solid fa-circle-check"></i></div><div class="step-num-label">Langkah 04</div><div class="step-title">Terima Pesanan</div><p class="step-desc">Admin proses item dan maklumkan apabila pesanan telah siap.</p><div class="step-bg-num">4</div></div>
+      </div>
+    </section>
+    <section id="why-h4sx" class="section-panel trust-section reveal" aria-label="Kenapa pilih H4SX Store">
+      <div class="sh"><div><div class="sh-tag">Kelebihan Kami</div><div class="sh-title">Kenapa pilih H4SX STORE?</div></div></div>
+      <div class="trust-grid-v2">
+        <div class="trust-card-v2"><span class="trust-card-icon"><i class="fa-solid fa-bolt"></i></span><strong>Proses Pantas 1–30 Minit</strong><p>Pesanan diproses terus selepas bayaran disahkan oleh admin mengikut giliran.</p></div>
+        <div class="trust-card-v2"><span class="trust-card-icon"><i class="fa-solid fa-shield-halved"></i></span><strong>Telus &amp; Selamat</strong><p>Order ID unik, resit digital dan arahan bayaran rasmi tanpa caj tersembunyi.</p></div>
+        <div class="trust-card-v2"><span class="trust-card-icon"><i class="fa-solid fa-bell"></i></span><strong>Notifikasi Masa Nyata</strong><p>Dapat makluman terus bila bayaran disahkan dan pesanan selesai diproses.</p></div>
+        <div class="trust-card-v2"><span class="trust-card-icon"><i class="fa-solid fa-star"></i></span><strong>Ulasan Pembeli Sebenar</strong><p>Rekod ulasan disahkan daripada pelanggan yang benar-benar membeli di H4SX.</p></div>
       </div>
     </section>
     <section id="flash-drop" class="flash-drop is-hidden" aria-live="polite" aria-label="Flash Drop H4SX">
@@ -513,6 +539,18 @@
         <details class="faq reveal"><summary>Apa kaedah pembayaran yang diterima? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Tekan Beli WhatsApp dahulu. Admin akan semak item dan beri arahan bayaran rasmi melalui DuitNow QR atau TNG eWallet.</div></details>
         <details class="faq reveal"><summary>Boleh beli beberapa item sekali gus? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Boleh! Tambah pelbagai item ke cart dan bayar sekali. Nota: Tier Gamepass hanya boleh dibeli 1x dalam satu akaun.</div></details>
         <details class="faq reveal"><summary>Bagaimana jika ada masalah selepas bayar? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Hubungi admin terus melalui WhatsApp bersama resit anda. Balasan dibuat mengikut waktu operasi dan giliran semasa.</div></details>
+      </div>
+    </section>
+    <section id="home-cta-band" class="home-cta-band reveal" aria-label="Mula membeli">
+      <div class="home-cta-copy">
+        <small>H4SX DIGITAL STORE</small>
+        <h2>Sedia untuk mula membeli?</h2>
+        <p>Pilih game kegemaran anda, semak stok terkini dan buat pesanan dengan pantas.</p>
+      </div>
+      <div class="home-cta-actions">
+        <button type="button" class="is-primary" onclick="document.getElementById('shop-section').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-bag-shopping"></i> Terokai Katalog</button>
+        <button type="button" onclick="openOrderHistory()"><i class="fa-solid fa-receipt"></i> Semak Pesanan</button>
+        <button type="button" onclick="openReviewsView()"><i class="fa-solid fa-star"></i> Lihat Ulasan</button>
       </div>
     </section>
     <footer>
