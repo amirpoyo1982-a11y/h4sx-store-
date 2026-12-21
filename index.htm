@@ -72,7 +72,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261222-ui-cleanup">
+  <link rel="stylesheet" href="styles.css?v=20261222-bm-reviews">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
 </head>
@@ -222,7 +222,7 @@
       <a onclick="goSection('faq')">FAQ</a>
       <a id="nav-reviews-link" onclick="openReviewsView()">Reviews</a>
       <a onclick="openH4ReviewForm()">Hantar Ulasan</a>
-      <a onclick="openOrderHistory()">Histori</a>
+      <a onclick="openOrderHistory()">Sejarah</a>
     </div>
     <div class="nav-right">
       <button class="search-btn" id="nav-search-btn" onclick="openSearch()" aria-label="Cari"><i class="fa-solid fa-magnifying-glass"></i></button>
@@ -270,7 +270,7 @@
   <a onclick="goSection('faq');toggleMenu()"><i class="fa-solid fa-circle-question"></i> FAQ</a>
   <a id="menu-reviews-link" onclick="openReviewsView();toggleMenu()"><i class="fa-solid fa-star"></i> Reviews</a>
   <a onclick="openH4ReviewForm();toggleMenu()"><i class="fa-solid fa-pen-to-square"></i> Hantar Ulasan</a>
-  <a onclick="openOrderHistory();toggleMenu()"><i class="fa-solid fa-receipt"></i> Histori Transaksi</a>
+  <a onclick="openOrderHistory();toggleMenu()"><i class="fa-solid fa-receipt"></i> Sejarah Transaksi</a>
   <a onclick="openAiHelper();toggleMenu()"><i class="fa-brands fa-whatsapp"></i> H4SX Helper</a>
   <a onclick="openChangelog(true);toggleMenu()"><i class="fa-solid fa-clock-rotate-left"></i> Changelog</a>
   <a onclick="installH4sxApp();toggleMenu()"><i class="fa-solid fa-download"></i> Install H4SX App</a>
@@ -364,7 +364,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
           <div class="custom-vote-total"><strong id="custom-vote-total">0</strong><span>undi</span></div>
         </div>
         <div class="custom-vote-options" id="custom-vote-options"></div>
-        <div class="custom-vote-note"><i class="fa-solid fa-shield-halved"></i><span id="custom-vote-note-text">Satu undi untuk satu perangkat. Keputusan dikemas kini secara langsung.</span></div>
+        <div class="custom-vote-note"><i class="fa-solid fa-shield-halved"></i><span id="custom-vote-note-text">Satu undi untuk satu peranti. Keputusan dikemas kini secara langsung.</span></div>
       </div>
     </section>
     <div class="div"></div>
@@ -534,12 +534,25 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
     <section id="faq" class="section-panel" style="margin-bottom:48px">
       <div class="sh reveal"><div><div class="sh-tag">Support</div><div class="sh-title">Soalan lazim</div></div></div>
       <div class="faq-list">
-        <details class="faq reveal"><summary>Berapa lama masa penghantaran? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Biasanya antara 1 hingga 30 minit jika ramai boleh lebih lama selepas pembayaran disahkan.</div></details>
+        <details class="faq reveal"><summary>Berapa lama masa penghantaran? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Biasanya antara 1 hingga 30 minit; jika ramai, boleh mengambil masa lebih lama selepas pembayaran disahkan.</div></details>
         <details class="faq reveal"><summary>Adakah akaun selamat daripada hackback? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Kami utamakan proses yang telus. Semak maklumat pesanan dan hubungi admin jika perlukan pengesahan tambahan.</div></details>
         <details class="faq reveal"><summary>Apa kaedah pembayaran yang diterima? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Tekan Beli WhatsApp dahulu. Admin akan semak item dan beri arahan bayaran rasmi melalui DuitNow QR atau TNG eWallet.</div></details>
         <details class="faq reveal"><summary>Boleh beli beberapa item sekali gus? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Boleh! Tambah pelbagai item ke cart dan bayar sekali. Nota: Tier Gamepass hanya boleh dibeli 1x dalam satu akaun.</div></details>
         <details class="faq reveal"><summary>Bagaimana jika ada masalah selepas bayar? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Hubungi admin terus melalui WhatsApp bersama resit anda. Balasan dibuat mengikut waktu operasi dan giliran semasa.</div></details>
       </div>
+    </section>
+    <section id="home-top-reviews" class="section-panel home-top-reviews reveal" aria-label="Ulasan pilihan pembeli" hidden>
+      <div class="sh">
+        <div>
+          <div class="sh-tag">Bukti Sebenar</div>
+          <div class="sh-title">Ulasan pilihan pembeli</div>
+        </div>
+        <div class="home-tr-head-actions">
+          <div id="home-tr-summary" class="home-tr-summary" hidden></div>
+          <button type="button" class="home-tr-all" onclick="openReviewsView()">Lihat semua ulasan <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+      <div id="home-tr-grid" class="home-tr-grid"></div>
     </section>
     <section id="home-cta-band" class="home-cta-band reveal" aria-label="Mula membeli">
       <div class="home-cta-copy">
@@ -1010,7 +1023,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
   <div class="order-modal-card">
     <button class="order-modal-close" onclick="closeOrderHistory()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
     <div class="order-modal-kicker"><i class="fa-solid fa-receipt"></i> H4SX STORE</div>
-    <h2>Histori Transaksi</h2>
+    <h2>Sejarah Transaksi</h2>
     <p>Masukkan nombor transaksi, username atau nombor WhatsApp semasa membuat order.</p>
     <button type="button" id="customer-order-launch" class="customer-order-launch" onclick="openCustomerOrder()" hidden><i class="fa-solid fa-bag-shopping"></i><span><strong>Buat Pesanan Sendiri</strong><small>Pilih item, dapatkan Order ID dan bayar melalui QR.</small></span><i class="fa-solid fa-arrow-right"></i></button>
     <div id="customer-order-recovery" class="customer-order-recovery" hidden>
@@ -1165,7 +1178,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
     <div id="admin-profile-home" hidden>
       <div class="admin-profile-account"><span><i class="fa-solid fa-circle-check"></i><b id="admin-profile-email-display">Admin</b></span><button type="button" onclick="adminOrderLogout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log keluar</button></div>
       <div class="admin-profile-menu">
-        <button type="button" onclick="H4SXAdminSessions.open()"><span class="review"><i class="fa-solid fa-laptop"></i></span><div><strong>Perangkat & Sesi Admin</strong><small>Senarai login dan logout semua perangkat.</small></div><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" onclick="H4SXAdminSessions.open()"><span class="review"><i class="fa-solid fa-laptop"></i></span><div><strong>Peranti & Sesi Admin</strong><small>Senarai login dan logout semua perangkat.</small></div><i class="fa-solid fa-chevron-right"></i></button>
         <button type="button" onclick="openAdminHistoryFromProfile()"><span class="history"><i class="fa-solid fa-clock-rotate-left"></i></span><div><strong>Add History</strong><small>Tambah dan urus sejarah transaksi manual.</small></div><i class="fa-solid fa-chevron-right"></i></button>
         <div class="admin-profile-menu-item-with-toggle">
           <button type="button" id="admin-purchase-popup-menu" onclick="openPurchasePopupAdmin()">
@@ -1398,7 +1411,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=review-identity-fix-20261110"></script>
-<script defer src="app.js?v=changelog-v67-20261221"></script>
+<script defer src="app.js?v=20261222-bm-reviews"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>

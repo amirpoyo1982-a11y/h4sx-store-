@@ -1,10 +1,10 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v69-ui-cleanup';
+const CACHE_NAME = 'h4sx-pwa-20261222-v71-bm-reviews';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
-  './styles.css?v=20261222-ui-cleanup',
-  './app.js?v=changelog-v67-20261221',
+  './styles.css?v=20261222-bm-reviews',
+  './app.js?v=20261222-bm-reviews',
   './changelog-loader.js?v=changelog-v68-20261221',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',

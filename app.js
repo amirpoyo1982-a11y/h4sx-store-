@@ -3426,7 +3426,7 @@ function renderPlatformFilters() {
     if (!covers[platform]) covers[platform] = productPosterUrl(g) || g.img || g.image || '';
   });
   const labels = {
-    Roblox: { title: 'Roblox', sub: 'Game, item, akun', icon: 'fa-cube' }
+    Roblox: { title: 'Roblox', sub: 'Game, item, akaun', icon: 'fa-cube' }
   };
   bar.innerHTML = platforms.map(p =>
     '<button type="button" aria-pressed="' + (activePlatform === p ? 'true' : 'false') + '" class="platform-chip platform-card' + (activePlatform === p ? ' active' : '') + '" onclick="setPlatform(\'' + p.replace(/'/g,"\\'") + '\')">' +
@@ -4138,8 +4138,8 @@ function renderCustomVote() {
   }).join('');
   if (note) {
     if (endTime && !voteOpen) note.textContent = 'Vote telah tamat. Keputusan terakhir masih dipaparkan.';
-    else if (endTime) note.textContent = 'Undian tamat pada ' + formatCustomVoteEnd(config.endAt) + '. Satu undi untuk satu perangkat.';
-    else note.textContent = 'Satu undi untuk satu perangkat. Keputusan dikemas kini secara langsung.';
+    else if (endTime) note.textContent = 'Undian tamat pada ' + formatCustomVoteEnd(config.endAt) + '. Satu undi untuk satu peranti.';
+    else note.textContent = 'Satu undi untuk satu peranti. Keputusan dikemas kini secara langsung.';
   }
   if (customVoteEndTimer) { clearTimeout(customVoteEndTimer); customVoteEndTimer = null; }
   if (voteOpen && endTime) {
@@ -6067,6 +6067,7 @@ async function loadReviews() {
           return;
         }
         renderReviews(data);
+        renderHomeTopReviews(data);
         setTimeout(initScrollReveal, 100);
       }, error => {
         console.error("Firebase review listener error:", error);
@@ -6450,6 +6451,66 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) document.querySelectorAll('#reviews-list video[data-rv-video-src]').forEach(video => video.pause());
   else bindReviewChatVideos();
 });
+
+function renderHomeTopReviews(rawList = []) {
+  const section = document.getElementById('home-top-reviews');
+  const grid = document.getElementById('home-tr-grid');
+  const summary = document.getElementById('home-tr-summary');
+  if (!section || !grid) return;
+  const list = Array.isArray(rawList) ? rawList.filter(item => item && item.hideRating !== true && !reviewPresentation().isOfficialAdmin(item)) : [];
+  if (!list.length) {
+    section.hidden = true;
+    return;
+  }
+  const scored = list.filter(item => {
+    const txt = String(item.ulasan || item.komen || item.comment || item.feedback || '').trim();
+    return txt.length >= 6;
+  });
+  const pool = scored.length >= 3 ? scored : list;
+  const top3 = [...pool].sort((a, b) => {
+    const av = a.verifiedOrder === true ? 1 : 0;
+    const bv = b.verifiedOrder === true ? 1 : 0;
+    if (bv !== av) return bv - av;
+    const ar = clampRating(a.bintang ?? a.rating);
+    const br = clampRating(b.bintang ?? b.rating);
+    if (br !== ar) return br - ar;
+    return reviewSortTime(b) - reviewSortTime(a);
+  }).slice(0, 3);
+  if (!top3.length) {
+    section.hidden = true;
+    return;
+  }
+  const rated = list.map(item => clampRating(item.bintang ?? item.rating)).filter(n => n >= 1 && n <= 5);
+  if (summary && rated.length) {
+    const avg = (rated.reduce((s, n) => s + n, 0) / rated.length).toFixed(1);
+    summary.innerHTML = '<i class="fa-solid fa-star" aria-hidden="true"></i> ' + avg + '/5 <span>(' + rated.length + ' ulasan)</span>';
+    summary.hidden = false;
+  }
+  grid.innerHTML = top3.map(item => {
+    const name = String(item.nama || item.name || 'Pelanggan');
+    const rating = clampRating(item.bintang ?? item.rating);
+    const text = String(item.ulasan || item.komen || item.comment || item.feedback || 'Memberikan rating kepada H4SX STORE.')
+      .replace(/^cdg\s*[-:]\s*/i, '').trim();
+    const stars = Array(5).fill(0).map((_, i) =>
+      '<i class="fa-solid fa-star" style="color:' + (i < rating ? '#f59e0b' : '#cbd5e1') + '"></i>'
+    ).join('');
+    const verified = item.verifiedOrder === true
+      ? '<span class="home-tr-verified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Pembeli Disahkan</span>'
+      : '';
+    const itemBought = String(item.itemDibeli || '').replace(/\s+/g, ' ').trim();
+    const bought = (item.verifiedOrder === true && itemBought)
+      ? '<span class="home-tr-bought"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> ' + escapeHtml(itemBought) + '</span>'
+      : '';
+    const time = item.hideReviewTime === true ? '' : '<span class="home-tr-time">' + escapeHtml(toReviewTime(item.diciptaPada || item.timestamp || item.date)) + '</span>';
+    return '<article class="home-tr-card">'
+      + '<div class="home-tr-top"><span class="home-tr-stars" aria-label="' + rating + ' daripada 5 bintang">' + stars + '</span>' + verified + '</div>'
+      + '<p class="home-tr-quote">"' + escapeHtml(text) + '"</p>'
+      + bought
+      + '<div class="home-tr-foot"><span class="home-tr-name">' + escapeHtml(name) + '</span>' + time + '</div>'
+      + '</article>';
+  }).join('');
+  section.hidden = false;
+}
 
 function reviewCardHTML(item) {
   const name = String(item.nama || item.name || 'Pelanggan');
