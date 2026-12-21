@@ -1,34 +1,42 @@
 const CHANGELOG_DATA = {
-  title: 'Auto-Rating Pesanan + Notis Discord + Teks Lebih Bersih',
-  subtitle: 'Menu rating kini terbuka automatik apabila pesanan website selesai tanpa perlu kod unik, notifikasi order baharu terus masuk ke Discord, dan semua teks/simbol rosak telah dibaiki.',
+  title: 'Order Sendiri + Slider + Notis Resit Discord + T&C Review',
+  subtitle: 'Pembelian kini fokus kepada Order Sendiri, notis Discord dihantar bersama gambar resit selepas bayar, menu rating lebih padat di PC dengan badge Beli dari Website dan Terma & Syarat terbina dalam.',
   date: '21 Disember 2026',
-  releasedAt: '2026-12-21T15:55:00+08:00',
-  time: 'Update sistem & pelanggan',
-  version: 'v6.6',
+  releasedAt: '2026-12-21T16:45:00+08:00',
+  time: 'Update besar v6.7',
+  version: 'v6.7',
   sections: [
     {
       type: 'added',
-      title: 'Rating automatik pesanan website',
+      title: 'Rating, T&C dan link ulasan',
       items: [
-        { icon: 'fa-star', text: '<strong>Buka menu rating secara automatik</strong><br>Apabila admin menandakan pesanan website sebagai <em>Completed</em>, borang rating terus dipaparkan kepada pelanggan secara langsung.' },
-        { icon: 'fa-circle-check', text: '<strong>Disahkan tanpa kod unik</strong><br>Pesanan website disahkan secara selamat di pelayan menggunakan Order ID dan token akses pelanggan — tiada lagi keperluan menaip kod unik secara manual.' },
-        { icon: 'fa-hand-pointer', text: '<strong>Butang Beri Rating & Ulasan</strong><br>Jika pelanggan menutup popup untuk menyemak resit, mereka masih boleh membuka semula borang rating melalui butang dalam paparan status pesanan.' }
+        { icon: 'fa-link', text: '<strong>Link review auto-isi kod</strong><br>Admin kini boleh salin link khas dari senarai kod supaya pembeli luar tidak perlu menaip kod secara manual.' },
+        { icon: 'fa-globe', text: '<strong>Badge Beli dari Website & susunan PC 2 lajur</strong><br>Modal rating kini lebih kemas pada desktop tanpa perlu scroll, serta memaparkan badge khas <em>Beli dari Website</em> pada borang dan kad ulasan.' },
+        { icon: 'fa-file-shield', text: '<strong>Terma & Syarat Review terbina dalam</strong><br>11 perkara Terma & Syarat H4SX STORE dipaparkan dalam panel boleh buka bersama kotak wajib <em>Saya sudah membacanya</em> sebelum ulasan boleh dihantar.' }
       ]
     },
     {
       type: 'added',
-      title: 'Notifikasi order baharu ke Discord',
+      title: 'Notifikasi Discord dengan resit',
       items: [
-        { icon: 'fa-brands fa-discord', text: '<strong>Notis automatik & tag admin</strong><br>Setiap pesanan baharu di website kini menghantar embed lengkap (Order ID, item, jumlah RM, nama, WhatsApp dan nota) terus ke Discord serta tag akaun admin.' },
-        { icon: 'fa-shield-halved', text: '<strong>Selamat melalui API pelayan</strong><br>Webhook Discord disimpan sebagai pemboleh ubah persekitaran di Vercel dan disahkan dengan token pesanan bagi mengelakkan spam atau notis berganda.' }
+        { icon: 'fa-receipt', text: '<strong>Resit dihantar selepas tekan Saya Dah Bayar</strong><br>Notis Discord kini hanya masuk selepas pelanggan menghantar bukti bayaran berserta gambar resit terus di dalam embed.' },
+        { icon: 'fa-brands fa-whatsapp', text: '<strong>Embed premium & pautan pantas</strong><br>Lengkap dengan masa pesanan waktu Malaysia (MYT), nombor telefon boleh tekan terus ke WhatsApp, dan pautan <em>Lihat Pesanan di H4SX STORE</em>.' }
+      ]
+    },
+    {
+      type: 'added',
+      title: 'Slider gambar & jadual operasi',
+      items: [
+        { icon: 'fa-images', text: '<strong>Image Slider produk dengan suis ON/OFF</strong><br>Gambar produk dalam modal kini boleh digerakkan kiri/kanan atau swipe, dan boleh diaktifkan atau dinyahaktifkan melalui Admin Profile.' },
+        { icon: 'fa-clock', text: '<strong>Jadual operasi penuh boleh ditekan</strong><br>Bar Status Kedai kini boleh ditekan untuk melihat waktu dibuka, waktu ditutup, hari beroperasi dan hari tidak beroperasi (MYT).' }
       ]
     },
     {
       type: 'fixed',
-      title: 'Pembetulan teks dan simbol rosak',
+      title: 'Bahagian Buy & susunan antaramuka',
       items: [
-        { icon: 'fa-font', text: '<strong>Simbol & teks mojibake diperbaiki</strong><br>Semua aksara rosak seperti bintang rating, tanda pangkah, sengkang (—), titik tengah (·) dan tanda petik di halaman utama serta komen CSS telah dikembalikan kepada simbol yang betul.' },
-        { icon: 'fa-code', text: '<strong>Fungsi pembersih teks dikemas kini</strong><br>Corak regex dalam <code>fixMojibakeText</code> kini menggunakan escape Unicode (<code>\\uXXXX</code>) supaya tahan ralat pengekodan pada masa hadapan.' }
+        { icon: 'fa-file-invoice', text: '<strong>Fokus kepada Order Sendiri</strong><br>Pilihan <em>Kongsi WhatsApp</em> dan <em>WhatsApp Buy</em> dibuang supaya aliran pembelian lebih ringkas dan jelas.' },
+        { icon: 'fa-download', text: '<strong>Posisi Install H4SX App lebih kemas</strong><br>Butang terapung dipindahkan ke dalam footer dan menu telefon supaya tidak menghalang paparan produk.' }
       ]
     }
   ]
