@@ -10204,12 +10204,20 @@ function syncH4ReviewCodeMode(prefilledCode = '') {
   else if (orderBadgeText && hasPrefill) orderBadgeText.textContent = 'Kod ' + prefilledCode + ' diisi automatik dari link — sila lengkapkan nama & ulasan.';
 }
 
+function ensureH4ReviewModalMounted() {
+  const modal = document.getElementById('h4rf-modal');
+  if (modal && modal.parentElement !== document.body) {
+    document.body.appendChild(modal);
+  }
+  return modal;
+}
+
 function openH4ReviewForm(prefilledCode = '') {
   activeH4ReviewOrder = null;
   const cleanCode = String(prefilledCode || '').trim().toUpperCase();
   const validPrefill = /^[A-Z0-9-]{4,40}$/.test(cleanCode) ? cleanCode : '';
   syncH4ReviewCodeMode(validPrefill);
-  const modal = document.getElementById('h4rf-modal');
+  const modal = ensureH4ReviewModalMounted();
   if (!modal) return;
   document.body.classList.add('h4rf-open');
   modal.classList.add('show');
@@ -10224,7 +10232,7 @@ function openH4ReviewFormForOrder(orderId, accessToken) {
   if (!id || !/^[a-f0-9]{64}$/.test(token)) return openH4ReviewForm();
   activeH4ReviewOrder = { orderId: id, accessToken: token };
   syncH4ReviewCodeMode();
-  const modal = document.getElementById('h4rf-modal');
+  const modal = ensureH4ReviewModalMounted();
   if (!modal) return;
   document.getElementById('customer-order-modal')?.classList.remove('show');
   document.body.classList.add('h4rf-open');

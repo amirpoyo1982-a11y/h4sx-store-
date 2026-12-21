@@ -38,7 +38,9 @@ let leaderboardConfig = { active:false, title:'Top Pelanggan H4SX', subtitle:'Te
 let leaderboardEntries = [];
 let leaderboardAdminPeriod = 'daily';
 let knownCustomerOrderIds = new Set();
+let knownCustomerClaimIds = new Set();
 let customerOrdersReady = false;
+let customerClaimsReady = false;
 let orderQrFile = null;
 let editorMode = 'product';
 let editingKey = null;
@@ -220,17 +222,24 @@ function startListeners() {
     const value = snapshot.val() || {};
     const nextOrders = Object.entries(value).map(([key, order]) => ({...(order || {}), id:order?.id || key}));
     const nextIds = new Set(nextOrders.map(order => String(order.id)));
-    const newOrders = customerOrdersReady ? nextOrders.filter(order => !knownCustomerOrderIds.has(String(order.id))) : [];
     customerOrders = nextOrders;
     knownCustomerOrderIds = nextIds;
     if (!customerOrdersReady) customerOrdersReady = true;
     scheduleCustomerOrdersRender();
     markSynced();
-    if (newOrders.length) announceNewCustomerOrders(newOrders);
   }, realtimeError);
   database.ref(ROOT + '/customer_payment_claims').on('value', snapshot => {
-    customerOrderClaims = snapshot.val() || {};
+    const nextClaims = snapshot.val() || {};
+    const nextClaimIds = new Set(Object.keys(nextClaims));
+    const newlyPaidIds = customerClaimsReady ? [...nextClaimIds].filter(id => !knownCustomerClaimIds.has(id)) : [];
+    customerOrderClaims = nextClaims;
+    knownCustomerClaimIds = nextClaimIds;
+    if (!customerClaimsReady) customerClaimsReady = true;
     scheduleCustomerOrdersRender();
+    if (newlyPaidIds.length) {
+      const paidOrders = newlyPaidIds.map(id => customerOrders.find(order => String(order.id) === String(id))).filter(Boolean);
+      if (paidOrders.length) announceNewCustomerOrders(paidOrders);
+    }
   }, realtimeError);
   database.ref('customer_order_private').on('value', snapshot => {
     customerOrderPrivate = snapshot.val() || {};
@@ -248,7 +257,9 @@ function stopListeners() {
   database.ref('customer_order_private').off();
   listenersStarted = false;
   customerOrdersReady = false;
+  customerClaimsReady = false;
   knownCustomerOrderIds = new Set();
+  knownCustomerClaimIds = new Set();
 }
 
 function realtimeError(error) {
