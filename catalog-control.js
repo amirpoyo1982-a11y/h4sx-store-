@@ -1935,8 +1935,23 @@ function speakNewCustomerOrder(count = 1, force = false) {
 
 function announceNewCustomerOrders(orders) {
   const count = orders.length;
-  speakNewCustomerOrder(count);
-  notify(count > 1 ? count + ' order baru masuk!' : 'Order baru masuk: ' + orders[0].id);
+  if (!customerOrderSoundEnabled()) return notify(count > 1 ? count + ' pelanggan dah bayar!' : 'Pelanggan dah bayar: ' + orders[0].id);
+  speakCustomerPayment(count);
+  notify(count > 1 ? count + ' pelanggan dah bayar!' : 'Pelanggan dah bayar: ' + orders[0].id);
+}
+
+function speakCustomerPayment(count = 1) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+  const utterance = new SpeechSynthesisUtterance(count > 1 ? count + ' pelanggan dah bayar' : 'Pelanggan dah bayar');
+  utterance.lang = 'ms-MY';
+  utterance.rate = 0.92;
+  utterance.pitch = 1.05;
+  utterance.volume = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const voice = voices.find(item => /^ms[-_]/i.test(item.lang)) || voices.find(item => /^id[-_]/i.test(item.lang)) || voices.find(item => /^en[-_]/i.test(item.lang));
+  if (voice) utterance.voice = voice;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
 }
 
 function effectiveAdminOrderStatus(order) {

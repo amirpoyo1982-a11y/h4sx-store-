@@ -12,7 +12,7 @@
     return new Promise((resolve,reject)=>{
       let settled=false;
       const finish=(error,token)=>{if(settled)return;settled=true;clearTimeout(timer);error?reject(error):resolve(token);};
-      const timer=setTimeout(()=>finish(Error('Pengesahan belum selesai. Jika kotak Cloudflare muncul, lengkapkan pengesahan dan cuba lagi.')),60000);
+      const timer=setTimeout(()=>finish(Error('Pengesahan Cloudflare mengambil masa terlalu lama. Cuba lagi atau semak sambungan internet.')),20000);
       try{widget=root.turnstile.render(box,{sitekey:'0x4AAAAAAECCSulruVRqWTEI',size:root.innerWidth<380?'compact':'normal',appearance:'always',execution:'render',action,retry:'never',callback:token=>finish(null,token),'error-callback':code=>{finish(Error('Pengesahan Cloudflare gagal ('+String(code||'unknown')+'). Cuba lagi atau semak sambungan internet.'));return true;},'expired-callback':()=>finish(Error('Pengesahan tamat. Cuba lagi.')),'timeout-callback':()=>finish(Error('Masa pengesahan Cloudflare tamat. Cuba lagi.'))});}
       catch(error){finish(error);}
     });
