@@ -1600,6 +1600,7 @@ function writeConfigEditor() {
   byId('quick-reviews-area').checked = storeConfig.reviews_section_visible !== false && String(storeConfig.reviews_section_visible).toLowerCase() !== 'false';
   byId('quick-banner').checked = storeConfig.promo_banner_active === true || String(storeConfig.promo_banner_active).toLowerCase() === 'true';
   byId('quick-spotlight').checked = storeConfig.product_spotlight_enabled !== false && String(storeConfig.product_spotlight_enabled).toLowerCase() !== 'false';
+  if (byId('quick-hide-review-times')) byId('quick-hide-review-times').checked = storeConfig.hide_review_times === true || String(storeConfig.hide_review_times).toLowerCase() === 'true';
   if (byId('tutorial-video-url')) byId('tutorial-video-url').value = storeConfig.tutorialVideoUrl || '';
   const websiteTheme = storeConfig.websiteTheme && typeof storeConfig.websiteTheme === 'object' ? storeConfig.websiteTheme : {};
   byId('market-logo-image').value = websiteTheme.logoImage || '';
@@ -1760,7 +1761,7 @@ byId('save-announcement').addEventListener('click', async event => {
   finally { setBusy(button, false); }
 });
 
-['quick-open','quick-maintenance','quick-store-closed-notice','quick-status-mode','quick-review-maintenance','quick-review-closed-notice','quick-reviews-area','quick-banner','quick-spotlight'].forEach(id => byId(id)?.addEventListener('change', () => {
+['quick-open','quick-maintenance','quick-store-closed-notice','quick-status-mode','quick-review-maintenance','quick-review-closed-notice','quick-reviews-area','quick-banner','quick-spotlight','quick-hide-review-times'].forEach(id => byId(id)?.addEventListener('change', () => {
   try {
     const current = JSON.parse(byId('config-editor').value || '{}');
     current.bukakedai = byId('quick-open').checked;
@@ -1772,6 +1773,7 @@ byId('save-announcement').addEventListener('click', async event => {
     current.reviews_section_visible = byId('quick-reviews-area').checked;
     current.promo_banner_active = byId('quick-banner').checked;
     current.product_spotlight_enabled = byId('quick-spotlight').checked;
+    if (byId('quick-hide-review-times')) current.hide_review_times = byId('quick-hide-review-times').checked;
     byId('config-editor').value = JSON.stringify(current, null, 2);
   } catch (error) { notify('Betulkan JSON dahulu sebelum guna quick toggle.', true); }
 }));

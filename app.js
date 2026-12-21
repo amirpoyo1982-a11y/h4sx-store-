@@ -5955,6 +5955,9 @@ function isReviewMaintenanceActive(config = currentStoreConfig) {
     || flagOn(config.ulasan_maintenance)
     || flagOn(config.reviews_maintenance);
 }
+function shouldHideReviewTime(item = {}, config = currentStoreConfig) {
+  return item?.hideReviewTime === true || flagOn(config?.hide_review_times);
+}
 function isReviewAreaVisible(config = currentStoreConfig) {
   const value = config.reviews_section_visible ?? config.review_section_visible ?? config.show_reviews_section;
   return value === undefined ? true : !flagOff(value);
@@ -6276,7 +6279,7 @@ function showReviewShowcasePopup(item, total) {
     '<span class="review-popup-avatar' + (officialAdminReview ? ' is-official-admin' : '') + '"' + avatarStyle + '>' + avatar + (officialAdminReview ? '<span class="rv-avatar-shield" aria-label="Admin rasmi"><i class="fa-solid fa-shield-halved"></i></span>' : '') + '</span>' +
     '<span class="review-popup-copy">' +
     reviewAnnouncementLabel(announcementConfig) + (item.identityBackplateEnabled === true ? '<span class="review-identity-backplate" style="' + reviewIdentityBackplateStyle(item) + '">' : '') + '<span class="review-popup-name">' + customNameEmojiHTML(item.nameEmoji) + reviewPresentation().nameMarkup(item, name, officialAdminReview) + reviewIdentityCheck(item) + '</span>' + (roleMarkup ? '<span class="review-popup-roles">' + roleMarkup + '</span>' : '') + (itemBought ? '<span class="review-popup-item-bought"><i class="fa-solid fa-bag-shopping"></i> ' + escapeHtml(itemBought) + '</span>' : '') + (item.identityBackplateEnabled === true ? '</span>' : '') + (item.hideRating === true ? '' : '<span class="review-popup-stars">' + stars + '</span>') + (item.announcementGifEnabled !== false && item.announcementGif ? '<span class="review-popup-announcement" style="--announcement-gif-size:' + reviewAnnouncementGifSize(item.announcementGifSize) * 0.32 + 'px" aria-label="GIF pengumuman">' + reviewAnnouncementGifHTML(item.announcementGif) + '</span>' : '') +
-    '<span class="review-popup-text">' + formatReviewMessageText(text) + '</span>' + readMore + (item.hideReviewTime === true ? '' : '<small>' + toReviewTime(item.diciptaPada || item.timestamp || item.date) + '</small>') + reviewAnnouncementAction(announcementConfig) + '</span></div>' +
+    '<span class="review-popup-text">' + formatReviewMessageText(text) + '</span>' + readMore + (shouldHideReviewTime(item) ? '' : '<small>' + toReviewTime(item.diciptaPada || item.timestamp || item.date) + '</small>') + reviewAnnouncementAction(announcementConfig) + '</span></div>' +
     '<span class="review-popup-controls">' + imageButton + videoButton +
     '<button class="review-popup-open" type="button" onclick="openReviewShowcaseWebsite()" title="Buka H4SX Review" aria-label="Buka H4SX Review"><i class="fa-solid fa-arrow-up-right-from-square"></i><span>Review</span></button>' +
     (total > 1 ? '<button type="button" onclick="toggleReviewShowcasePause()" title="' + pauseLabel + '" aria-label="' + pauseLabel + '"><i class="fa-solid ' + pauseIcon + '"></i></button>' : '') +
@@ -6503,7 +6506,7 @@ function renderHomeTopReviews(rawList = []) {
     const bought = (item.verifiedOrder === true && itemBought)
       ? '<span class="home-tr-bought"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> ' + escapeHtml(itemBought) + '</span>'
       : '';
-    const time = item.hideReviewTime === true ? '' : '<span class="home-tr-time">' + escapeHtml(toReviewTime(item.diciptaPada || item.timestamp || item.date)) + '</span>';
+    const time = shouldHideReviewTime(item) ? '' : '<span class="home-tr-time">' + escapeHtml(toReviewTime(item.diciptaPada || item.timestamp || item.date)) + '</span>';
     return '<article class="home-tr-card">'
       + '<div class="home-tr-top"><span class="home-tr-stars" aria-label="' + rating + ' daripada 5 bintang">' + stars + '</span>' + verified + '</div>'
       + '<p class="home-tr-quote">"' + escapeHtml(text) + '"</p>'
@@ -6562,7 +6565,7 @@ function reviewCardHTML(item) {
   const gif = item.announcementGifEnabled !== false && item.announcementGif
     ? '<span class="rv-announcement-gif" style="--announcement-gif-size:' + reviewAnnouncementGifSize(item.announcementGifSize) * 0.3 + 'px" aria-label="GIF pengumuman">' + reviewAnnouncementGifHTML(item.announcementGif) + '</span>'
     : '';
-  const time = item.hideReviewTime === true ? '' : '<time>' + escapeHtml(toReviewTime(item.diciptaPada || item.timestamp || item.date)) + '</time>';
+  const time = shouldHideReviewTime(item) ? '' : '<time>' + escapeHtml(toReviewTime(item.diciptaPada || item.timestamp || item.date)) + '</time>';
   const action = reviewAnnouncementAction(announcement);
   const reportLink = item.reportDisabled === true || !item.id ? ''
     : '<a class="rv-report-link" href="/review?reviewId=' + encodeURIComponent(String(item.id)) + '&report=1"><i class="fa-regular fa-flag" aria-hidden="true"></i> Lapor</a>';
