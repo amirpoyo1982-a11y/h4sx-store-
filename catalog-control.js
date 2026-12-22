@@ -2525,3 +2525,148 @@ byId('restore-file').addEventListener('change', async event => {
   } catch (error) { notify(error.message, true); }
   event.target.value = '';
 });
+
+/* ── Keselamatan, Anti-Abuse, Warning, Ban & Appeal ────────────────────── */
+async function antiAbuseApi(body) {
+  const user = auth?.currentUser;
+  if (!user) throw new Error('Sila log masuk sebagai admin dahulu.');
+  const token = await user.getIdToken(false);
+  const res = await fetch('/api/anti-abuse', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Permintaan keselamatan gagal.');
+  return data;
+}
+
+function fmtSecTime(ts) {
+  const d = new Date(Number(ts || 0));
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('ms-MY', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+function escSec(val) {
+  return String(val ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+}
+
+async function loadSecurityPanel() {
+  if (!byId('sec-stat-flags')) return;
+  try {
+    const data = await antiAbuseApi({ action: 'admin-list' });
+    const openFlags = (data.flags || []).filter(f => f.status === 'open');
+    const activeBans = (data.moderations || []).filter(m => m.status === 'temp_ban' || m.status === 'perm_ban');
+    const pendingAppeals = (data.appeals || []).filter(a => a.status === 'pending');
+    byId('sec-stat-flags').textContent = String(openFlags.length);
+    byId('sec-stat-bans').textContent = String(activeBans.length);
+    byId('sec-stat-appeals').textContent = String(pendingAppeals.length);
+    byId('sec-stat-warnings').textContent = String((data.warnings || []).length);
+    const badge = byId('security-alert-count');
+    if (badge) {
+      const total = openFlags.length + pendingAppeals.length;
+      badge.hidden = total === 0;
+      badge.textContent = String(total);
+    }
+
+    byId('sec-appeals-list').innerHTML = (data.appeals || []).length
+      ? data.appeals.map(a => `<div class="sec-item"><div class="sec-item-head"><strong>${escSec(a.customerId)}</strong><span class="sec-badge ${escSec(a.status)}">${escSec(a.status)}</span></div><div><b>Rayuan:</b> ${escSec(a.reason)}</div><div style="color:#64748b;font-size:11.5px;">Jenis: ${escSec(a.banType)} • ${fmtSecTime(a.createdAt)}</div>${a.decisionReason ? `<div><b>Keputusan:</b> ${escSec(a.decisionReason)}</div>` : ''}${a.status === 'pending' ? `<div class="sec-item-actions"><button type="button" class="primary" data-sec-action="approve-appeal" data-id="${escSec(a.id)}">Approve Appeal</button><button type="button" class="ghost" data-sec-action="reject-appeal" data-id="${escSec(a.id)}">Reject Appeal</button></div>` : ''}</div>`).join('')
+      : '<div class="empty">Tiada rayuan pelanggan.</div>';
+
+    byId('sec-flags-list').innerHTML = (data.flags || []).length
+      ? data.flags.map(f => `<div class="sec-item"><div class="sec-item-head"><strong>${escSec(f.customerId)} ${f.orderId ? '• ' + escSec(f.orderId) : ''}</strong><span class="sec-badge ${escSec(f.status === 'reviewed' ? 'reviewed' : f.severity)}">${escSec(f.status === 'reviewed' ? 'reviewed' : f.severity)}</span></div><div>${escSec(f.detail)}</div><div style="color:#64748b;font-size:11.5px;">${escSec(f.type)} • ${fmtSecTime(f.createdAt)}</div>${f.status === 'open' ? `<div class="sec-item-actions"><button type="button" class="ghost" data-sec-action="dismiss-flag" data-id="${escSec(f.id)}">Tanda Disemak</button><button type="button" class="ghost" data-sec-action="prefill-target" data-id="${escSec(f.customerId)}">Guna Customer ID</button></div>` : ''}</div>`).join('')
+      : '<div class="empty">Tiada flag mencurigakan.</div>';
+
+    byId('sec-bans-list').innerHTML = (data.moderations || []).length
+      ? data.moderations.map(m => `<div class="sec-item"><div class="sec-item-head"><strong>${escSec(m.customerId)}</strong><span class="sec-badge ${escSec(m.status)}">${escSec(m.status === 'perm_ban' ? 'Permanent Ban' : m.status === 'temp_ban' ? 'Temporary Ban' : 'Active')}</span></div><div><b>Sebab:</b> ${escSec(m.reason || m.unbanReason || '-')}</div><div style="color:#64748b;font-size:11.5px;">${m.status === 'temp_ban' && m.expiresAt ? 'Tamat: ' + fmtSecTime(m.expiresAt) : 'Kemaskini: ' + fmtSecTime(m.updatedAt || m.bannedAt)}</div>${m.status === 'temp_ban' || m.status === 'perm_ban' ? `<div class="sec-item-actions"><button type="button" class="primary" data-sec-action="manual-unban" data-id="${escSec(m.customerId)}">Buka Ban Manual</button></div>` : ''}</div>`).join('')
+      : '<div class="empty">Tiada rekod ban.</div>';
+
+    byId('sec-warnings-list').innerHTML = (data.warnings || []).length
+      ? data.warnings.map(w => `<div class="sec-item"><div class="sec-item-head"><strong>${escSec(w.customerId)}</strong><span class="sec-badge medium">Warning</span></div><div>${escSec(w.reason)}</div><div style="color:#64748b;font-size:11.5px;">${fmtSecTime(w.createdAt)}</div></div>`).join('')
+      : '<div class="empty">Tiada sejarah amaran.</div>';
+
+    byId('sec-logs-list').innerHTML = (data.logs || []).length
+      ? data.logs.map(l => `<div class="sec-item"><div class="sec-item-head"><strong>${escSec(l.action)} • ${escSec(l.customerId)}</strong><span style="font-size:11px;color:#64748b;">${fmtSecTime(l.createdAt)}</span></div><div>${escSec(l.reason)}</div><div style="color:#64748b;font-size:11.5px;">Status: ${escSec(l.beforeStatus)} → ${escSec(l.afterStatus)} • Oleh: ${escSec(l.adminUid)}</div></div>`).join('')
+      : '<div class="empty">Tiada log aktiviti.</div>';
+
+    byId('sec-receipt-history-list').innerHTML = (data.receiptHistory || []).length
+      ? data.receiptHistory.map(h => `<div class="sec-item"><div class="sec-item-head"><strong>${escSec(h.orderId)} • ${escSec(h.customerId)}</strong><span class="sec-badge ${h.duplicateFlag ? 'high' : 'low'}">${escSec(h.action)}${h.duplicateFlag ? ' • DUPLICATE' : ''}</span></div><div style="color:#64748b;font-size:11.5px;">SHA-256: ${escSec(h.sha256 || '-')} • ${Math.round(Number(h.byteSize || 0) / 1024)} KB • ${fmtSecTime(h.createdAt)}</div></div>`).join('')
+      : '<div class="empty">Tiada rekod penggantian resit.</div>';
+  } catch (error) {
+    notify(error.message, true);
+  }
+}
+
+function syncSecurityFormFields() {
+  const type = byId('sec-action-type')?.value;
+  if (byId('sec-duration-wrap')) byId('sec-duration-wrap').hidden = type !== 'temp_ban';
+  if (byId('sec-custom-wrap')) byId('sec-custom-wrap').hidden = !(type === 'temp_ban' && byId('sec-ban-duration')?.value === 'custom');
+  if (byId('sec-perm-confirm-wrap')) byId('sec-perm-confirm-wrap').hidden = type !== 'perm_ban';
+}
+
+byId('sec-action-type')?.addEventListener('change', syncSecurityFormFields);
+byId('sec-ban-duration')?.addEventListener('change', syncSecurityFormFields);
+byId('security-refresh')?.addEventListener('click', loadSecurityPanel);
+document.querySelector('[data-tab="security"]')?.addEventListener('click', loadSecurityPanel);
+
+byId('sec-submit-action')?.addEventListener('click', async event => {
+  const btn = event.currentTarget;
+  const target = byId('sec-target-input')?.value.trim();
+  const type = byId('sec-action-type')?.value;
+  const reason = byId('sec-reason-input')?.value.trim();
+  if (!target || !reason) return notify('Isi Customer ID / WhatsApp dan sebab tindakan.', true);
+  setBusy(btn, true, 'Memproses...');
+  try {
+    if (type === 'warning') {
+      await antiAbuseApi({ action: 'admin-warn', customerId: target, reason });
+      notify('Amaran berjaya dihantar.');
+    } else if (type === 'temp_ban') {
+      const sel = byId('sec-ban-duration')?.value;
+      const mins = sel === 'custom' ? Number(byId('sec-custom-minutes')?.value || 0) : Number(sel || 60);
+      if (!Number.isFinite(mins) || mins < 1) throw new Error('Masukkan tempoh minit yang sah.');
+      await antiAbuseApi({ action: 'admin-ban', customerId: target, banType: 'temp_ban', durationMinutes: mins, reason });
+      notify('Temporary Ban berjaya dikenakan.');
+    } else if (type === 'perm_ban') {
+      if (!byId('sec-perm-confirm')?.checked) throw new Error('Tandakan pengesahan Permanent Ban dahulu.');
+      await antiAbuseApi({ action: 'admin-ban', customerId: target, banType: 'perm_ban', confirmed: true, reason });
+      notify('Permanent Ban berjaya dikenakan.');
+    }
+    byId('sec-reason-input').value = '';
+    if (byId('sec-perm-confirm')) byId('sec-perm-confirm').checked = false;
+    await loadSecurityPanel();
+  } catch (err) { notify(err.message, true); }
+  finally { setBusy(btn, false); }
+});
+
+document.querySelector('[data-panel="security"]')?.addEventListener('click', async event => {
+  const btn = event.target.closest('[data-sec-action]');
+  if (!btn) return;
+  const act = btn.dataset.secAction;
+  const id = btn.dataset.id;
+  try {
+    if (act === 'prefill-target') {
+      byId('sec-target-input').value = id;
+      byId('sec-target-input').focus();
+      return;
+    }
+    if (act === 'dismiss-flag') {
+      await antiAbuseApi({ action: 'admin-dismiss-flag', flagId: id });
+      notify('Flag ditanda sudah disemak.');
+    } else if (act === 'manual-unban') {
+      const reason = prompt('Sebab buka ban manual (pilihan):', 'Dibuka manual oleh admin.');
+      if (reason === null) return;
+      await antiAbuseApi({ action: 'admin-unban', customerId: id, reason });
+      notify('Sekatan berjaya dibuka.');
+    } else if (act === 'approve-appeal') {
+      const reason = prompt('Nota kelulusan (pilihan):', 'Rayuan diluluskan.');
+      if (reason === null) return;
+      await antiAbuseApi({ action: 'admin-resolve-appeal', appealId: id, decision: 'approved', decisionReason: reason });
+      notify('Rayuan diluluskan & sekatan dibuka.');
+    } else if (act === 'reject-appeal') {
+      const reason = prompt('Sebab penolakan rayuan:', 'Bukti belum mencukupi.');
+      if (reason === null) return;
+      await antiAbuseApi({ action: 'admin-resolve-appeal', appealId: id, decision: 'rejected', decisionReason: reason });
+      notify('Rayuan ditolak.');
+    }
+    await loadSecurityPanel();
+  } catch (err) { notify(err.message, true); }
+});

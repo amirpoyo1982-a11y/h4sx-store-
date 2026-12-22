@@ -550,3 +550,128 @@ code { color: #0369a1 !important; }
     gap: 6px !important;
   }
 }
+
+/* Keselamatan, Anti-Abuse & Ban Panel */
+.security-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.security-stats article {
+  background: #f8fbfe;
+  border: 1px solid #d4e3ef;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.security-stats strong {
+  display: block;
+  font-size: 24px;
+  color: #0284c7;
+  line-height: 1.1;
+}
+.security-stats span {
+  font-size: 12px;
+  color: #4f6b85;
+  font-weight: 600;
+}
+.security-action-card,
+.security-box {
+  background: #f8fbfe;
+  border: 1px solid #d4e3ef;
+  border-radius: 16px;
+  padding: 16px;
+}
+.security-action-card { margin-bottom: 16px; }
+.security-action-card h3,
+.security-box h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: #0b2540;
+}
+.security-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.security-form-grid .wide { grid-column: 1 / -1; }
+.security-form-grid label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #36526d;
+}
+.security-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+.sec-confirm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #dc2626;
+}
+.security-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.security-box.wide { grid-column: 1 / -1; }
+.sec-list {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.sec-item {
+  background: #ffffff;
+  border: 1px solid #d4e3ef;
+  border-radius: 12px;
+  padding: 11px 13px;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  color: #243f5a;
+}
+.sec-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sec-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.sec-badge.high, .sec-badge.perm_ban, .sec-badge.rejected { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+.sec-badge.medium, .sec-badge.temp_ban, .sec-badge.pending { background: #fffbeb; color: #b45309; border: 1px solid #fcd34d; }
+.sec-badge.active, .sec-badge.approved, .sec-badge.reviewed, .sec-badge.low { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+.sec-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.sec-item-actions button {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .security-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .security-form-grid, .security-grid { grid-template-columns: 1fr; }
+}

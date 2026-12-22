@@ -1027,28 +1027,43 @@ async function submitCustomerOrder(event) {
   if (!Number.isFinite(total) || total < 0) return toast('Harga produk tidak sah.', true);
   const original = button.innerHTML;
   button.disabled = true;
-  button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menjana Order ID...';
+  button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyemak &amp; Menjana Order ID...';
   try {
-    const orderId = await generateCustomerOrderId();
-    const deliveryToken = generateCustomerOrderAccessToken();
-    const now = firebase.database.ServerValue.TIMESTAMP;
-    const publicOrder = {
-      id: orderId,
-      items: [{ productId:String(item.id), variantId:String(item.variantId || ''), name:String(item.variantName ? item.name + ' - ' + item.variantName : item.name), qty:quantity, unitPrice, lineTotal:total }],
-      total,
-      status: 'Menunggu Pembayaran',
-      phoneMasked: maskCustomerOrderPhone(phone),
-      createdAt: now,
-      updatedAt: now
-    };
-    const privateOrder = { customerName, phone, username, note, deliveryToken, createdAt:now };
-    const updates = {};
-    updates[REALTIME_STORE_ROOT + '/customer_orders/' + orderId] = publicOrder;
-    updates['customer_order_private/' + orderId] = privateOrder;
-    await realtimeDb.ref().update(updates);
+    const clientHint = getH4sxClientHint();
+    const response = await fetch('/api/anti-abuse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create-order',
+        customerName,
+        phone,
+        username,
+        note,
+        clientHint,
+        item: {
+          productId: String(item.id),
+          variantId: String(item.variantId || ''),
+          name: String(item.variantName ? item.name + ' - ' + item.variantName : item.name),
+          qty: quantity,
+          unitPrice
+        }
+      })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 403 && payload.code === 'CUSTOMER_BANNED') {
+        openCustomerBanAppealModal(payload, phone);
+      }
+      throw new Error(payload.error || 'Order gagal dibuat. Cuba semula.');
+    }
+    const { orderId, deliveryToken, publicOrder, customerId } = payload;
+    try {
+      if (customerId) localStorage.setItem('h4sx_customer_id', customerId);
+      localStorage.setItem('h4sx_last_phone', phone);
+    } catch (error) {}
     activeCustomerOrderId = orderId;
-    activeCustomerOrder = { ...publicOrder, createdAt:Date.now(), updatedAt:Date.now() };
-    activeCustomerOrderPrivate = { customerName, phone, username, note };
+    activeCustomerOrder = { ...publicOrder };
+    activeCustomerOrderPrivate = { customerName, phone, username, note, customerId };
     activeCustomerOrderAccessToken = deliveryToken;
     try {
       localStorage.setItem(CUSTOMER_ORDER_STORAGE_KEY, orderId);
@@ -1069,6 +1084,82 @@ async function submitCustomerOrder(event) {
     button.disabled = false;
     button.innerHTML = original;
   }
+}
+
+function getH4sxClientHint() {
+  try {
+    let hint = localStorage.getItem('h4sx_client_hint');
+    if (!hint || !/^[a-zA-Z0-9_-]{8,64}$/.test(hint)) {
+      hint = 'h4_' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('h4sx_client_hint', hint);
+    }
+    return hint;
+  } catch (e) {
+    return '';
+  }
+}
+
+function openCustomerBanAppealModal(data = {}, phone = '') {
+  const existing = document.getElementById('h4sx-ban-appeal-modal');
+  if (existing) existing.remove();
+  const mod = data.moderation || {};
+  const isPerm = mod.status === 'perm_ban';
+  const customerId = data.customerId || '';
+  const expiresText = !isPerm && mod.expiresAt
+    ? new Date(Number(mod.expiresAt)).toLocaleString('ms-MY', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })
+    : '';
+  const modal = document.createElement('div');
+  modal.id = 'h4sx-ban-appeal-modal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(11,37,64,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+  modal.innerHTML = `
+    <div style="width:min(460px,100%);background:#fff;border:1px solid #cbd5e1;border-radius:18px;box-shadow:0 24px 60px rgba(11,37,64,.25);overflow:hidden;font-family:inherit;color:#0b2540;">
+      <div style="height:5px;background:${isPerm ? 'linear-gradient(90deg,#dc2626,#ef4444)' : 'linear-gradient(90deg,#f59e0b,#0ea5e9)'};"></div>
+      <div style="padding:20px 22px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+          <strong style="font-size:1.08rem;color:#0b2540;">${isPerm ? 'Akaun Disekat Kekal' : 'Akaun Disekat Sementara'}</strong>
+          <button type="button" id="h4sx-ban-close" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;width:32px;height:32px;border-radius:10px;cursor:pointer;">✕</button>
+        </div>
+        <p style="margin:0 0 10px;font-size:.9rem;line-height:1.5;color:#334155;">${data.error || 'Akaun anda sedang disekat daripada membuat pesanan atau memuat naik resit baharu.'}</p>
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 12px;font-size:.84rem;display:grid;gap:4px;margin-bottom:14px;">
+          ${customerId ? `<div><strong>Customer ID:</strong> ${customerId}</div>` : ''}
+          <div><strong>Sebab:</strong> ${String(mod.reason || 'Pelanggaran polisi transaksi').replace(/</g,'&lt;')}</div>
+          ${expiresText ? `<div><strong>Tamat Sekatan:</strong> ${expiresText}</div>` : ''}
+          <div style="color:#0369a1;margin-top:2px;">Anda masih boleh melihat katalog dan menyemak order terdahulu.</div>
+        </div>
+        <form id="h4sx-appeal-form" style="display:grid;gap:8px;">
+          <label style="font-size:.83rem;font-weight:700;color:#0b2540;">Request Unban / Rayuan</label>
+          <textarea id="h4sx-appeal-reason" rows="3" maxlength="500" placeholder="Jelaskan sebab rayuan anda (min. 10 aksara)..." style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:.88rem;resize:vertical;"></textarea>
+          <button type="submit" id="h4sx-appeal-submit" style="padding:10px 14px;border:0;border-radius:10px;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;">Hantar Rayuan</button>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.querySelector('#h4sx-ban-close').onclick = () => modal.remove();
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  modal.querySelector('#h4sx-appeal-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const reason = modal.querySelector('#h4sx-appeal-reason').value.trim();
+    const btn = modal.querySelector('#h4sx-appeal-submit');
+    if (reason.length < 10) return toast('Tulis alasan rayuan sekurang-kurangnya 10 aksara.', true);
+    btn.disabled = true;
+    btn.textContent = 'Menghantar...';
+    try {
+      const res = await fetch('/api/anti-abuse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'submit-appeal', customerId, phone, reason })
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'Gagal menghantar rayuan.');
+      toast('Rayuan anda telah dihantar untuk semakan admin.');
+      modal.remove();
+    } catch (err) {
+      toast(err.message || 'Gagal menghantar rayuan.', true);
+      btn.disabled = false;
+      btn.textContent = 'Hantar Rayuan';
+    }
+  });
 }
 
 function renderCustomerOrderPayment() {
@@ -1172,10 +1263,7 @@ async function markCustomerOrderPaid() {
     setCustomerOrderView('status');
     return renderCustomerOrderStatus();
   }
-  if (activeCustomerOrderClaim) {
-    setCustomerOrderView('status');
-    return renderCustomerOrderStatus();
-  }
+  const isReplace = Boolean(activeCustomerOrderClaim);
   if (!pendingPaymentProofFile) {
     document.getElementById('customer-order-proof-drop')?.classList.add('needs-proof');
     return toast('Sila muat naik bukti pembayaran (resit) dahulu.', true);
@@ -1183,26 +1271,45 @@ async function markCustomerOrderPaid() {
   const button = document.getElementById('customer-order-paid');
   const original = button.innerHTML;
   button.disabled = true;
-  button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menghantar bukti...';
+  button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> ' + (isReplace ? 'Menggantikan resit...' : 'Menghantar bukti...');
   try {
     if (!pendingPaymentProofData && pendingPaymentProofTask) await pendingPaymentProofTask;
     const proofImage = pendingPaymentProofData;
     if (!proofImage) throw new Error('Gambar resit belum siap diproses. Sila pilih semula gambar resit.');
-    const updates = {};
-    updates[REALTIME_STORE_ROOT + '/customer_payment_proofs/' + activeCustomerOrderId] = { orderId:activeCustomerOrderId, image:proofImage, submittedAt:firebase.database.ServerValue.TIMESTAMP };
-    updates[REALTIME_STORE_ROOT + '/customer_payment_claims/' + activeCustomerOrderId] = { orderId:activeCustomerOrderId, claimedAt:firebase.database.ServerValue.TIMESTAMP, hasProof:true };
-    await realtimeDb.ref().update(updates);
+    const response = await fetch('/api/anti-abuse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'upload-receipt',
+        orderId: activeCustomerOrderId,
+        accessToken: activeCustomerOrderAccessToken,
+        image: proofImage,
+        replace: isReplace
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 403 && result.code === 'CUSTOMER_BANNED') {
+        openCustomerBanAppealModal(result, activeCustomerOrderPrivate?.phone || '');
+      }
+      throw new Error(result.error || 'Gagal menghantar resit pembayaran.');
+    }
     fetch('/api/notify-order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId: activeCustomerOrderId, accessToken: activeCustomerOrderAccessToken })
     }).catch(() => {});
-    activeCustomerOrderClaim = { orderId:activeCustomerOrderId, claimedAt:Date.now(), hasProof:true };
+    activeCustomerOrderClaim = {
+      orderId: activeCustomerOrderId,
+      claimedAt: Date.now(),
+      hasProof: true,
+      replaced: Boolean(result.replaced)
+    };
     clearPaymentProof();
     setCustomerOrderView('status');
     renderCustomerOrderStatus();
-    toast('Bayaran dihantar untuk semakan admin.');
-    setTimeout(() => openCustomerOrderWhatsAppPrompt('paid'), 260);
+    toast(result.replaced ? 'Gambar resit berjaya diganti untuk semakan admin.' : 'Bayaran dihantar untuk semakan admin.');
+    if (!result.replaced) setTimeout(() => openCustomerOrderWhatsAppPrompt('paid'), 260);
   } catch (error) {
     toast(error.message || 'Gagal menghantar pengesahan.', true);
   } finally {

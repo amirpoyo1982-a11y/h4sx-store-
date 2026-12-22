@@ -45,6 +45,10 @@
     {
       "source": "/api/notify-order",
       "destination": "/api/review-submit?notifyOrder=1"
+    },
+    {
+      "source": "/api/anti-abuse",
+      "destination": "/api/review-submit?antiAbuse=1"
     }
   ]
 }

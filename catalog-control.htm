@@ -9,11 +9,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
   <link rel="stylesheet" href="catalog-control.css?v=admin-smooth-20261115">
-  <link rel="stylesheet" href="catalog-control-light.css?v=20261222-light-v2">
+  <link rel="stylesheet" href="catalog-control-light.css?v=20261222-security-v1">
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-  <script defer src="catalog-control.js?v=order-sound-20261222"></script>
+  <script defer src="catalog-control.js?v=security-v1-20261222"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -55,6 +55,7 @@
         <button data-tab="games"><i class="fa-solid fa-gamepad"></i> Game</button>
         <button data-tab="promos"><i class="fa-solid fa-ticket"></i> Promo Code</button>
         <button data-tab="orders"><i class="fa-solid fa-file-invoice-dollar"></i> Pesanan <span id="pending-order-count" class="tab-count" hidden>0</span></button>
+        <button data-tab="security"><i class="fa-solid fa-shield-halved"></i> Keselamatan &amp; Ban <span id="security-alert-count" class="tab-count" hidden>0</span></button>
         <button data-tab="leaderboard"><i class="fa-solid fa-ranking-star"></i> Leaderboard</button>
         <button data-tab="settings"><i class="fa-solid fa-sliders"></i> Tetapan Kedai</button>
         <button data-tab="drafts"><i class="fa-solid fa-file-pen"></i> Draft</button>
@@ -110,6 +111,38 @@
           <button type="button" data-order-pill="completed">✅ Completed <span id="order-pill-count-completed">0</span></button>
         </div>
         <div id="customer-orders-list" class="customer-orders-list"><div class="empty">Memuat pesanan...</div></div>
+      </section>
+
+      <section class="panel" data-panel="security">
+        <div class="panel-head"><div><h2>Keselamatan, Anti-Abuse &amp; Ban</h2><p>Pantau resit berganda (SHA-256), beri amaran, kenakan sekatan sementara / kekal dan urus rayuan pelanggan.</p></div><button class="ghost" id="security-refresh"><i class="fa-solid fa-rotate"></i> Muat Semula</button></div>
+        <div class="security-stats">
+          <article><div><strong id="sec-stat-flags">0</strong><span>Flag Terbuka</span></div></article>
+          <article><div><strong id="sec-stat-bans">0</strong><span>Ban Aktif</span></div></article>
+          <article><div><strong id="sec-stat-appeals">0</strong><span>Rayuan Menunggu</span></div></article>
+          <article><div><strong id="sec-stat-warnings">0</strong><span>Amaran</span></div></article>
+        </div>
+        <div class="security-action-card">
+          <h3>Tindakan Pantas (Amaran / Ban)</h3>
+          <div class="security-form-grid">
+            <label>Customer ID atau No. WhatsApp<input id="sec-target-input" placeholder="Contoh: CUST-XXXXXXXXXXXX atau 0123456789"></label>
+            <label>Jenis Tindakan<select id="sec-action-type"><option value="warning">Warning (Amaran)</option><option value="temp_ban">Temporary Ban</option><option value="perm_ban">Permanent Ban (Pengesahan)</option></select></label>
+            <label id="sec-duration-wrap" hidden>Tempoh Sekatan<select id="sec-ban-duration"><option value="15">15 minit</option><option value="30">30 minit</option><option value="60" selected>1 jam</option><option value="1440">24 jam</option><option value="custom">Custom (minit)</option></select></label>
+            <label id="sec-custom-wrap" hidden>Custom Minit<input id="sec-custom-minutes" type="number" min="1" max="525600" placeholder="Contoh: 120"></label>
+            <label class="wide">Sebab Tindakan<input id="sec-reason-input" maxlength="300" placeholder="Contoh: Resit palsu / fake order berulang"></label>
+          </div>
+          <div class="security-form-actions">
+            <label id="sec-perm-confirm-wrap" class="sec-confirm-check" hidden><input type="checkbox" id="sec-perm-confirm"> Saya sahkan Permanent Ban untuk pelanggan ini</label>
+            <button type="button" class="primary" id="sec-submit-action"><i class="fa-solid fa-gavel"></i> Laksanakan Tindakan</button>
+          </div>
+        </div>
+        <div class="security-grid">
+          <div class="security-box"><h3>Rayuan Buka Ban (Appeals)</h3><div id="sec-appeals-list" class="sec-list"><div class="empty">Tiada rayuan.</div></div></div>
+          <div class="security-box"><h3>Flag Anti-Abuse</h3><div id="sec-flags-list" class="sec-list"><div class="empty">Tiada flag mencurigakan.</div></div></div>
+          <div class="security-box"><h3>Senarai Ban &amp; Sejarah</h3><div id="sec-bans-list" class="sec-list"><div class="empty">Tiada rekod ban.</div></div></div>
+          <div class="security-box"><h3>Sejarah Amaran</h3><div id="sec-warnings-list" class="sec-list"><div class="empty">Tiada amaran.</div></div></div>
+          <div class="security-box wide"><h3>Admin Log (Audit Trail)</h3><div id="sec-logs-list" class="sec-list"><div class="empty">Tiada log aktiviti.</div></div></div>
+          <div class="security-box wide"><h3>Sejarah Penggantian Resit</h3><div id="sec-receipt-history-list" class="sec-list"><div class="empty">Tiada rekod penggantian resit.</div></div></div>
+        </div>
       </section>
 
       <section class="panel" data-panel="leaderboard">

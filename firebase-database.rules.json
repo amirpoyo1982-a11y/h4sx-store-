@@ -10,7 +10,7 @@
         ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
         "$orderId": {
           ".read": true,
-          ".write": "(auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3') || (!data.exists() && newData.child('id').val() === $orderId && newData.child('status').val() === 'Menunggu Pembayaran')",
+          ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
           ".validate": "newData.hasChildren(['id','items','total','status','createdAt','phoneMasked']) && newData.child('id').val() === $orderId && newData.child('items').hasChildren() && newData.child('total').isNumber() && newData.child('total').val() >= 0 && newData.child('createdAt').isNumber() && newData.child('phoneMasked').isString()",
           "adminNote": { ".validate": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3' && newData.isString() && newData.val().length <= 400" },
           "adminNoteUpdatedAt": { ".validate": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3' && newData.isNumber()" },
@@ -22,22 +22,67 @@
         ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
         "$orderId": {
           ".read": true,
-          ".write": "(auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3') || (!data.exists() && root.child('store/customer_orders').child($orderId).exists() && newData.child('orderId').val() === $orderId)",
+          ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
           ".validate": "newData.hasChildren(['orderId','claimedAt']) && newData.child('orderId').val() === $orderId && newData.child('claimedAt').isNumber()"
         }
       },
       "customer_payment_proofs": {
         ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
         "$orderId": {
-          ".write": "(auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3') || (!data.exists() && root.child('store/customer_orders').child($orderId).exists() && newData.child('orderId').val() === $orderId)",
-          ".validate": "newData.hasChildren(['orderId','image','submittedAt']) && newData.child('orderId').val() === $orderId && newData.child('image').isString() && newData.child('image').val().matches(/^data:image\\/jpeg;base64,/) && newData.child('image').val().length <= 450000 && newData.child('submittedAt').isNumber()"
+          ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+          ".validate": "newData.hasChildren(['orderId','image','submittedAt']) && newData.child('orderId').val() === $orderId && newData.child('image').isString() && newData.child('image').val().length <= 450000 && newData.child('submittedAt').isNumber()"
         }
+      },
+      "customer_moderation": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "customer_warnings": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "customer_appeals": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".indexOn": ["customerId"]
+      },
+      "abuse_flags": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "receipt_hashes": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "receipt_history": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "anti_abuse_logs": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "customer_notifications": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "rate_limits": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "customer_hint_links": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "anti_abuse_push_locks": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
       }
     },
     "customer_order_private": {
       ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
       "$orderId": {
-        ".write": "(auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3') || (!data.exists() && newData.hasChildren(['customerName','phone','createdAt']))",
+        ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
         ".validate": "newData.hasChildren(['customerName','phone','createdAt']) && newData.child('customerName').isString() && newData.child('customerName').val().length > 0 && newData.child('customerName').val().length <= 60 && newData.child('phone').isString() && newData.child('phone').val().length >= 9 && newData.child('phone').val().length <= 15 && newData.child('createdAt').isNumber()",
         "deliveryToken": { ".validate": "newData.isString() && newData.val().matches(/^[a-fA-F0-9]{64}$/)" }
       }
