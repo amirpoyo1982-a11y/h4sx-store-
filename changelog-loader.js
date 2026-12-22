@@ -42,10 +42,38 @@ function changelogIconClass(icon, fallback) {
 }
 
 function changelogSectionMeta(type) {
-  if (type === 'added') return { icon: 'fa-plus-circle', label: 'Baru', className: 'added' };
-  if (type === 'fixed') return { icon: 'fa-wrench', label: 'Fix', className: 'fixed' };
-  if (type === 'removed') return { icon: 'fa-trash', label: 'Buang', className: 'removed' };
-  return { icon: 'fa-circle-info', label: 'Info', className: 'info' };
+  if (type === 'added') return { icon: 'fa-sparkles', faIcon: 'fa-wand-magic-sparkles', label: 'Baru', className: 'added' };
+  if (type === 'fixed') return { icon: 'fa-wrench', faIcon: 'fa-wrench', label: 'Fix', className: 'fixed' };
+  if (type === 'removed') return { icon: 'fa-trash', faIcon: 'fa-trash', label: 'Buang', className: 'removed' };
+  return { icon: 'fa-circle-info', faIcon: 'fa-circle-info', label: 'Info', className: 'info' };
+}
+
+function splitChangelogItemText(raw) {
+  const text = String(raw || '').trim();
+  const match = text.match(/^<strong>([\s\S]*?)<\/strong>\s*(?:<br\s*\/?>\s*)?([\s\S]*)$/i);
+  if (match) {
+    return {
+      heading: match[1].trim(),
+      body: match[2].trim()
+    };
+  }
+  return { heading: '', body: text };
+}
+
+function filterChangelogSections(type) {
+  const body = document.getElementById('changelog-body');
+  if (!body) return;
+  const target = String(type || 'all');
+  body.querySelectorAll('.cl-filter-pill').forEach(btn => {
+    const isActive = btn.getAttribute('data-cl-filter') === target;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+  body.querySelectorAll('.cl-release-group').forEach(group => {
+    const groupType = group.getAttribute('data-cl-type');
+    const show = target === 'all' || groupType === target;
+    group.hidden = !show;
+  });
 }
 
 function renderChangelog(data) {
@@ -64,20 +92,67 @@ function renderChangelog(data) {
 
   const sections = Array.isArray(data.sections) ? data.sections : [];
   const totalItems = sections.reduce((sum, section) => sum + ((section.items || []).length), 0);
+  const counts = { added: 0, fixed: 0, removed: 0, info: 0 };
+  for (const section of sections) {
+    const key = Object.prototype.hasOwnProperty.call(counts, section.type) ? section.type : 'info';
+    counts[key] += (section.items || []).length;
+  }
+
   let html = '<div class="cl-release-intro">';
-  html += '<div class="cl-release-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>';
-  html += '<div><span>UPDATE KEDAI</span><p>' + (data.subtitle || 'Pengalaman H4SX STORE yang lebih baik.') + '</p></div>';
-  html += '<strong>' + totalItems + '<small>perubahan</small></strong>';
-  html += '</div><div class="cl-release-grid">';
+  html += '<div class="cl-release-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i><span class="cl-release-icon-ring"></span></div>';
+  html += '<div class="cl-release-intro-copy">';
+  html += '<span class="cl-release-eyebrow"><i class="fa-solid fa-circle-check"></i> RINGKASAN UPDATE</span>';
+  html += '<p>' + (data.subtitle || 'Pengalaman H4SX STORE yang lebih baik.') + '</p>';
+  html += '</div>';
+  html += '<div class="cl-release-count" aria-label="' + totalItems + ' perubahan">';
+  html += '<strong>' + totalItems + '</strong>';
+  html += '<small>perubahan</small>';
+  html += '</div>';
+  html += '</div>';
+
+  // Filter tabs + ringkasan kiraan mengikut kategori
+  const availableTypes = ['added', 'fixed', 'removed', 'info'].filter(t => counts[t] > 0);
+  if (availableTypes.length > 1) {
+    html += '<div class="cl-filter-bar" role="tablist" aria-label="Tapis jenis perubahan">';
+    html += '<button type="button" class="cl-filter-pill is-active" data-cl-filter="all" aria-pressed="true">Semua <span>' + totalItems + '</span></button>';
+    for (const type of availableTypes) {
+      const meta = changelogSectionMeta(type);
+      html += '<button type="button" class="cl-filter-pill ' + meta.className + '" data-cl-filter="' + type + '" aria-pressed="false">';
+      html += '<i class="fa-solid ' + meta.faIcon + '"></i>' + meta.label + ' <span>' + counts[type] + '</span>';
+      html += '</button>';
+    }
+    html += '</div>';
+  }
+
+  html += '<div class="cl-release-grid">';
+  let cardIndex = 0;
   for (const section of sections) {
     const meta = changelogSectionMeta(section.type);
-    html += '<section class="cl-release-group ' + meta.className + '">';
-    html += '<h3 class="cl-release-group-title"><i class="fa-solid ' + meta.icon + '"></i>' + (section.title || meta.label) + '</h3>';
+    const items = section.items || [];
+    const safeType = Object.prototype.hasOwnProperty.call(counts, section.type) ? section.type : 'info';
+    html += '<section class="cl-release-group ' + meta.className + '" data-cl-type="' + safeType + '">';
+    html += '<div class="cl-release-group-head">';
+    html += '<h3 class="cl-release-group-title">';
+    html += '<span class="cl-group-badge ' + meta.className + '"><i class="fa-solid ' + meta.faIcon + '"></i> ' + meta.label + '</span>';
+    html += '<span class="cl-group-name">' + (section.title || meta.label) + '</span>';
+    html += '</h3>';
+    html += '<span class="cl-group-count">' + items.length + ' item</span>';
+    html += '</div>';
     html += '<div class="cl-release-group-items">';
-    for (const item of (section.items || [])) {
-      html += '<article class="cl-release-card ' + meta.className + '">';
-      html += '<span class="cl-release-card-icon"><i class="' + changelogIconClass(item.icon, meta.icon) + '"></i></span>';
-      html += '<p>' + (item.text || '') + '</p>';
+    for (const item of items) {
+      const parts = splitChangelogItemText(item.text);
+      const delay = Math.min(cardIndex * 35, 280);
+      cardIndex += 1;
+      html += '<article class="cl-release-card ' + meta.className + '" style="--cl-delay:' + delay + 'ms">';
+      html += '<span class="cl-release-card-icon" aria-hidden="true"><i class="' + changelogIconClass(item.icon, meta.faIcon) + '"></i></span>';
+      html += '<div class="cl-release-card-copy">';
+      if (parts.heading) {
+        html += '<strong class="cl-card-title">' + parts.heading + '</strong>';
+      }
+      if (parts.body) {
+        html += '<p class="cl-card-desc">' + parts.body + '</p>';
+      }
+      html += '</div>';
       html += '</article>';
     }
     html += '</div></section>';
@@ -85,6 +160,12 @@ function renderChangelog(data) {
   html += '</div>';
 
   changelogBody.innerHTML = html;
+
+  changelogBody.querySelectorAll('.cl-filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterChangelogSections(btn.getAttribute('data-cl-filter'));
+    });
+  });
 }
 
 renderChangelog(CHANGELOG_DATA);
