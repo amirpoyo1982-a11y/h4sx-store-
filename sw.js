@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v87-heartpuff';
+const CACHE_NAME = 'h4sx-pwa-20261222-v88-bh-heartpuff';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
