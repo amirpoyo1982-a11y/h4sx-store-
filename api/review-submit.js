@@ -8,8 +8,9 @@ import {isSupabaseConfigured,createSupabaseFirestore,listPublicReviewsFromSupaba
 export function createSubmitHandler(getServices=firebaseServices,captcha=verifyTurnstile){return async function(req,res){
   if(req.query?.notifyOrder==='1')return notifyOrderHandler(req,res);
   if(req.query?.antiAbuse==='1')return antiAbuseHandler(req,res);
+  const wantFresh=req.query?.fresh==='1';
   if(req.query?.publicConfig==='1'){
-    res.setHeader('Cache-Control','public, s-maxage=30, stale-while-revalidate=60');
+    res.setHeader('Cache-Control',wantFresh?'no-store':'public, s-maxage=30, stale-while-revalidate=60');
     if(req.method!=='GET')return res.status(405).json({error:'Method tidak dibenarkan.'});
     try{
       const reviewStore=isSupabaseConfigured()?createSupabaseFirestore():(await getServices()).firestore;
@@ -26,7 +27,7 @@ export function createSubmitHandler(getServices=firebaseServices,captcha=verifyT
     }catch(error){console.error('Public config failed',error?.code||error?.message);return res.status(503).json({error:'Gagal memuatkan tetapan.'});}
   }
   if(req.query?.publicReviews==='1'){
-    res.setHeader('Cache-Control','public, s-maxage=30, stale-while-revalidate=60');
+    res.setHeader('Cache-Control',wantFresh?'no-store':'public, s-maxage=30, stale-while-revalidate=60');
     if(req.method!=='GET')return res.status(405).json({error:'Method tidak dibenarkan.'});
     try{
       if(isSupabaseConfigured()){

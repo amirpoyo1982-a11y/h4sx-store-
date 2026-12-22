@@ -826,16 +826,7 @@ import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.8.0/fireb
     const expanded = topAnnounceEl.classList.toggle('expanded');
     announcementToggle.textContent = expanded ? 'Tutup' : 'Baca';
   });
-  if (topAnnounceEl) {
-    onSnapshot(doc(db, "config", "announcement"), (snap) => {
-      if (snap.exists()) {
-        const d = snap.data();
-        renderAnnouncementText(d.text);
-      } else {
-        topAnnounceEl.classList.remove('show', 'expanded');
-      }
-    });
-  }
+  // Announcement loaded from Supabase via loadPublicConfigFromApi()
 
   // -- Custom Badge Editor (Admin) ---------------------------------
   const badgeOverlayBg       = document.getElementById('badgeOverlayBg');
@@ -1189,7 +1180,7 @@ function reviewAnnouncementAction(config) {
     const next = { ...payload };
     if (reviewAdminSettings.autoReply !== false && reviewAllowsAutoReply(dataDoc)) {
       next.balasanAdmin = buildAutoReply(dataDoc.nama || payload.nama);
-      next.balasanPada = serverTimestamp();
+      next.balasanPada = new Date().toISOString();
     }
     return next;
   }
@@ -2606,10 +2597,9 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   btnSaveAdmin.addEventListener('click', async () => {
     btnSaveAdmin.disabled = true; btnSaveAdmin.textContent = "Menyimpan...";
     try {
-      // Kita kena pastikan document wujud, setDoc dengan merge:true adalah cara yang betul
-      await setDoc(doc(db, "config", "announcement"), { text: adminAnnounceText.value.trim() }, { merge: true });
-      await saveAutoZixuConfig({ updatedAt: serverTimestamp() });
-      showToast("Tetapan admin berjaya disimpan.", "success");
+      await sbSet("config", "announcement", { text: adminAnnounceText.value.trim() }, true);
+      try { await saveAutoZixuConfig({ updatedAt: new Date().toISOString() }); } catch (_) {}
+      showToast("Tetapan admin berjaya disimpan ke Supabase.", "success");
       btnCloseAdmin.click();
     } catch (e) {
       console.error(e);
@@ -3753,9 +3743,12 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     handleLowRatingAlerts(allDocs.filter(item => item.hideRating !== true));
   }
 
-  async function loadPublicReviewsFromApi() {
+  async function loadPublicReviewsFromApi(fresh = false) {
     try {
-      const res = await fetch('/api/review-submit?publicReviews=1', { cache: 'no-store' });
+      const url = fresh
+        ? `/api/review-submit?publicReviews=1&fresh=1&_t=${Date.now()}`
+        : '/api/review-submit?publicReviews=1';
+      const res = await fetch(url, { cache: 'no-store' });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(payload.reviews)) return;
       applyReviewsSnapshot(payload.reviews);
@@ -4459,11 +4452,34 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const hideTimesEl=document.getElementById('adminHideAllReviewTimes');
     if(hideTimesEl) hideTimesEl.checked=reviewAdminSettings?.hideAllReviewTimes===true;
   }
-  onSnapshot(doc(db,"config","review_admin"),snap=>{
-    const remote=snap.exists()?snap.data():{};
-    reviewAdminSettings={...DEFAULT_REVIEW_ADMIN_SETTINGS,...remote,approvedRole:{...DEFAULT_REVIEW_ADMIN_SETTINGS.approvedRole,...(remote.approvedRole||{})},replyTemplates:{...DEFAULT_REVIEW_ADMIN_SETTINGS.replyTemplates,...(remote.replyTemplates||{})}};
-    applyReviewAdminSettings(); renderGlobalReplyThemeEditor(); renderReviews(); renderAdminAutoReplies();
-  },applyReviewAdminSettings);
+  async function loadPublicConfigFromApi(fresh = false) {
+    try {
+      const url = fresh
+        ? `/api/review-submit?publicConfig=1&fresh=1&_t=${Date.now()}`
+        : '/api/review-submit?publicConfig=1';
+      const res = await fetch(url, { cache: 'no-store' });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || 'Gagal memuatkan tetapan.');
+      const remote = payload.reviewAdmin || {};
+      reviewAdminSettings = {
+        ...DEFAULT_REVIEW_ADMIN_SETTINGS,
+        ...remote,
+        approvedRole: { ...DEFAULT_REVIEW_ADMIN_SETTINGS.approvedRole, ...(remote.approvedRole || {}) },
+        replyTemplates: { ...DEFAULT_REVIEW_ADMIN_SETTINGS.replyTemplates, ...(remote.replyTemplates || {}) }
+      };
+      if (topAnnounceEl) {
+        const announceText = String(payload.announcement?.text || '');
+        if (announceText.trim()) renderAnnouncementText(announceText);
+        else topAnnounceEl.classList.remove('show', 'expanded');
+      }
+      applyReviewAdminSettings(); renderGlobalReplyThemeEditor(); renderReviews(); renderAdminAutoReplies();
+    } catch (err) {
+      console.warn('Gagal memuatkan config dari Supabase:', err?.message || err);
+      applyReviewAdminSettings();
+    }
+  }
+  loadPublicConfigFromApi(false);
+  setInterval(() => { if (!document.hidden) loadPublicConfigFromApi(false); }, 60000);
   function renderGlobalReplyThemeEditor(){const host=document.getElementById('adminReplyThemeEditor');if(!host)return;host.innerHTML=adminOk()?replyThemeEditorMarkup():'';if(adminOk())bindReplyThemeEditor(host);}
   function getAdminReplyTemplate(score,nama="pelanggan"){return String(reviewAdminSettings.replyTemplates?.[clampBintang(score)]||DEFAULT_REVIEW_ADMIN_SETTINGS.replyTemplates[clampBintang(score)]||"Terima kasih atas ulasan anda.").replaceAll("{nama}",nama);}
   function approvedRoleMarkup(data={}) {
@@ -4549,10 +4565,37 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     }
     return value;
   }
+  function applyOptimisticDocPatch(collection,id,patch){
+    if(collection==='ratings'){
+      const idx=allDocs.findIndex(r=>r.id===id);
+      if(idx>=0){
+        const next={...allDocs[idx]};
+        for(const [k,v] of Object.entries(patch||{})){
+          if(v&&typeof v==='object'&&v.__h4sx_delete__===true)delete next[k];
+          else next[k]=v;
+        }
+        allDocs[idx]=next;
+        renderReviews();
+      }
+    }else if(collection==='config'&&id==='review_admin'){
+      reviewAdminSettings={
+        ...DEFAULT_REVIEW_ADMIN_SETTINGS,
+        ...reviewAdminSettings,
+        ...(patch||{}),
+        approvedRole:{...DEFAULT_REVIEW_ADMIN_SETTINGS.approvedRole,...(reviewAdminSettings.approvedRole||{}),...((patch&&patch.approvedRole)||{})},
+        replyTemplates:{...DEFAULT_REVIEW_ADMIN_SETTINGS.replyTemplates,...(reviewAdminSettings.replyTemplates||{}),...((patch&&patch.replyTemplates)||{})}
+      };
+      applyReviewAdminSettings();renderGlobalReplyThemeEditor();renderReviews();renderAdminAutoReplies();
+    }else if(collection==='config'&&id==='announcement'&&topAnnounceEl){
+      const text=String(patch?.text||'');
+      if(text.trim())renderAnnouncementText(text);
+      else topAnnounceEl.classList.remove('show','expanded');
+    }
+  }
   async function sbList(collection){const res=await moderationRequest({action:'collection-list',collection});return Array.isArray(res?.docs)?res.docs:[];}
-  async function sbSet(collection,id,data,merge=false){const res=await moderationRequest({action:'doc-set',collection,id,data:sbSerialize(data),merge});if(collection==='ratings')loadPublicReviewsFromApi();return res;}
-  async function sbUpdate(collection,id,patch){const res=await moderationRequest({action:'doc-update',collection,id,patch:sbSerialize(patch)});if(collection==='ratings')loadPublicReviewsFromApi();return res;}
-  async function sbDelete(collection,id){const res=await moderationRequest({action:'doc-delete',collection,id});if(collection==='ratings')loadPublicReviewsFromApi();return res;}
+  async function sbSet(collection,id,data,merge=false){const serialized=sbSerialize(data);const res=await moderationRequest({action:'doc-set',collection,id,data:serialized,merge});applyOptimisticDocPatch(collection,id,serialized);if(collection==='ratings')loadPublicReviewsFromApi(true);if(collection==='config')loadPublicConfigFromApi(true);return res;}
+  async function sbUpdate(collection,id,patch){const serialized=sbSerialize(patch);const res=await moderationRequest({action:'doc-update',collection,id,patch:serialized});applyOptimisticDocPatch(collection,id,serialized);if(collection==='ratings')loadPublicReviewsFromApi(true);if(collection==='config')loadPublicConfigFromApi(true);return res;}
+  async function sbDelete(collection,id){const res=await moderationRequest({action:'doc-delete',collection,id});if(collection==='ratings'){allDocs=allDocs.filter(r=>r.id!==id);renderReviews();loadPublicReviewsFromApi(true);}return res;}
   let adminHistoryRecords=[],adminHistoryCursor=null,adminHistoryLoading=false,adminHistoryVersion=0,adminHistoryController=null;
   function clearAdminReviewHistory(){
     adminHistoryVersion++;adminHistoryController?.abort();adminHistoryController=null;
@@ -4615,7 +4658,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     try{const data=await moderationRequest({action:'list'});if(!adminOk()){queuedReviews=[];adminOriginalNames.clear();return;}queuedReviews=data.records||[];adminOriginalNames=new Map(Object.entries(data.nameCensors||{}).filter(([,name])=>typeof name==='string'));if(!editDurationDirty&&!editDurationSaving)document.getElementById('adminEditMinutes').value=String(data.editMinutes??10);document.getElementById('adminPendingShortcutCount').textContent=adminReviewRecords().filter(r=>r.moderationStatus==='pending'||(r.moderationStatus==='hidden'&&r.autoHiddenByReports===true)).length;document.getElementById('adminModerationEnabled').checked=data.enabled;document.getElementById('adminModerationBackendStatus').textContent=queuedReviews.filter(r=>r.moderationStatus==='pending').length+' ulasan menunggu · '+(data.cronConfigured?'Secret cron sudah tersedia. Pastikan jadual cron-job.org diaktifkan.':'Auto-lulus belum dijadualkan: tambah REVIEW_CRON_SECRET dan aktifkan cron-job.org.');renderAdminModeration();renderAdminDashboard();}
     catch(error){document.getElementById('adminModerationBackendStatus').textContent=error.message;}finally{queueLoading=false;}
   }
-  document.getElementById('adminHideAllReviewTimes')?.addEventListener('change',async event=>{const control=event.target;if(!mintaAdmin()){control.checked=!control.checked;return;}control.disabled=true;try{await setDoc(doc(db,'config','review_admin'),{hideAllReviewTimes:control.checked},{merge:true});reviewAdminSettings.hideAllReviewTimes=control.checked;renderReviews();showToast(control.checked?'Masa ulasan disorok — tarikh sahaja dipaparkan.':'Masa & tarikh penuh ditunjukkan semula.');}catch(e){control.checked=!control.checked;showToast(e?.message||'Gagal simpan tetapan masa ulasan.',true);}finally{control.disabled=false;}});
+  document.getElementById('adminHideAllReviewTimes')?.addEventListener('change',async event=>{const control=event.target;if(!mintaAdmin()){control.checked=!control.checked;return;}control.disabled=true;try{await sbSet('config','review_admin',{hideAllReviewTimes:control.checked},true);showToast(control.checked?'Masa ulasan disorok — tarikh sahaja dipaparkan.':'Masa & tarikh penuh ditunjukkan semula.');}catch(e){control.checked=!control.checked;showToast(e?.message||'Gagal simpan tetapan masa ulasan.',true);}finally{control.disabled=false;}});
   document.getElementById('adminModerationEnabled').addEventListener('change',async event=>{const control=event.target;control.disabled=true;try{await moderationRequest({action:'configure',enabled:control.checked});showToast('Tetapan moderasi disimpan.','success');}catch(error){control.checked=!control.checked;showToast(error.message,'error');}finally{control.disabled=false;}});
   document.getElementById('adminEditMinutes').addEventListener('input',()=>{editDurationDirty=true;document.getElementById('adminEditMinutesStatus').textContent='Belum disimpan.';});
   document.getElementById('btnSaveAdminEditMinutes').addEventListener('click',async event=>{
@@ -4648,23 +4691,21 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     button.disabled = true;
     button.textContent = 'Mencuba...';
     try {
-      const result = await runTransaction(db, async transaction => {
-        const settingsRef = doc(db, 'config', 'review_admin');
-        const reviewRef = doc(db, 'ratings', id);
-        const settings = await transaction.get(settingsRef);
-        const review = await transaction.get(reviewRef);
-        if (settings.exists() && settings.data().autoReply === false) return 'off';
-        if (!review.exists()) return 'missing';
-        const data = review.data();
-        if (!reviewAllowsAutoReply(data) || adminReviewStatus(data) !== 'published') return 'skip';
-        transaction.update(reviewRef, { balasanAdmin:buildAutoReply(data.nama), balasanPada:serverTimestamp() });
-        return 'replied';
-      });
-      showToast(result === 'replied' ? 'Bot H4SX berjaya membalas ulasan.' : result === 'off' ? 'Auto balas utama sedang OFF.' : 'Ulasan sudah dibalas, disorok atau auto balasnya dimatikan.', result === 'replied' ? 'success' : 'error');
+      if (reviewAdminSettings.autoReply === false) {
+        showToast('Auto balas utama sedang OFF.', 'error');
+        return;
+      }
+      const data = allDocs.find(r => r.id === id);
+      if (!data || !reviewAllowsAutoReply(data) || adminReviewStatus(data) !== 'published') {
+        showToast('Ulasan sudah dibalas, disorok atau auto balasnya dimatikan.', 'error');
+        return;
+      }
+      await sbUpdate('ratings', id, { balasanAdmin: buildAutoReply(data.nama), balasanPada: new Date().toISOString() });
+      showToast('Bot H4SX berjaya membalas ulasan di Supabase.', 'success');
       renderAdminAutoReplies();
     } catch (error) {
       console.error('Cuba semula auto balas gagal:', error);
-      showToast('Auto balas masih gagal. Semak sambungan dan Firebase Rules.', 'error');
+      showToast(error?.message || 'Auto balas masih gagal. Cuba lagi.', 'error');
     } finally { button.disabled = false; button.textContent = 'Cuba semula'; }
   }
   document.getElementById('adminAutoReplyList').addEventListener('click', event => {
