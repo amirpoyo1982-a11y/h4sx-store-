@@ -17,6 +17,56 @@ export function createModerationHandler(getServices=firebaseServices){return asy
       return res.status(200).json(result);
     }
     const reviewStore=isSupabaseConfigured()?createSupabaseFirestore():firestore;
+    if(action==='codes-list'){
+      const [codesSnap,ratingsSnap,pendingSnap]=await Promise.all([
+        reviewStore.collection('review_codes').get(),
+        reviewStore.collection('ratings').get(),
+        reviewStore.collection('review_pending').get()
+      ]);
+      const usedIds=new Set();
+      for(const d of ratingsSnap.docs){if(String(d.id).startsWith('review_'))usedIds.add(String(d.id).slice(7).toUpperCase());}
+      for(const d of pendingSnap.docs){if(String(d.id).startsWith('review_'))usedIds.add(String(d.id).slice(7).toUpperCase());}
+      const codes=codesSnap.docs
+        .map(d=>({id:d.id,data:d.data()||{}}))
+        .filter(c=>!usedIds.has(String(c.id).toUpperCase()))
+        .sort((a,b)=>a.id.localeCompare(b.id));
+      return res.status(200).json({success:true,storage:isSupabaseConfigured()?'supabase':'firestore',codes,usedIds:[...usedIds]});
+    }
+    if(action==='codes-generate'){
+      const prefix=String(req.body?.prefix||'H4SX').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)||'H4SX';
+      const count=Math.max(1,Math.min(200,Number(req.body?.count)||1));
+      const expiryDays=Math.max(0,Math.min(3650,Number(req.body?.expiryDays)||0));
+      const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const randPart=(len=6)=>{let s='';for(let i=0;i<len;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;};
+      const made=[];
+      const nowIso=new Date().toISOString();
+      const expiresIso=expiryDays>0?new Date(Date.now()+expiryDays*86400000).toISOString():null;
+      for(let i=0;i<count;i++){
+        let code=null;
+        for(let attempt=0;attempt<60;attempt++){
+          const candidate=`${prefix}-${randPart(6)}`;
+          if(made.includes(candidate))continue;
+          const [codeSnap,ratingSnap,pendingSnap]=await Promise.all([
+            reviewStore.doc('review_codes/'+candidate).get(),
+            reviewStore.doc('ratings/review_'+candidate).get(),
+            reviewStore.doc('review_pending/review_'+candidate).get()
+          ]);
+          if(!codeSnap.exists&&!ratingSnap.exists&&!pendingSnap.exists){code=candidate;break;}
+        }
+        if(!code)return res.status(409).json({error:'Tak dapat jana kod unik. Cuba lagi.'});
+        const payload={kod:code,diciptaPada:nowIso,diciptaOleh:token.uid};
+        if(expiresIso)payload.expiresAt=expiresIso;
+        await reviewStore.doc('review_codes/'+code).set(payload);
+        made.push({id:code,data:payload});
+      }
+      return res.status(200).json({success:true,storage:isSupabaseConfigured()?'supabase':'firestore',codes:made,count:made.length});
+    }
+    if(action==='codes-delete'){
+      const list=Array.isArray(req.body?.codes)?req.body.codes.map(c=>String(c||'').trim().toUpperCase()).filter(c=>/^[A-Z0-9-]{4,40}$/.test(c)):[];
+      if(!list.length)return res.status(200).json({success:true,removed:0});
+      await Promise.all(list.slice(0,200).map(code=>reviewStore.doc('review_codes/'+code).delete()));
+      return res.status(200).json({success:true,storage:isSupabaseConfigured()?'supabase':'firestore',removed:Math.min(list.length,200)});
+    }
     if(action==='history')return res.status(200).json(await listReviewHistory(reviewStore,req.body.cursor));
     if(action==='reactivateEdit')return res.status(200).json(await reactivateCustomerEdit(reviewStore,String(id||''),req.body.minutes));
     if(action==='editFeedback')return res.status(200).json(await editReviewFeedback(reviewStore,String(id||''),req.body.patch));

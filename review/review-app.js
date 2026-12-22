@@ -2678,6 +2678,43 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     }
     throw new Error("Tak dapat jana kod unik. Cuba lagi.");
   }
+  function makeSupabaseCodeSnapshot(items = []) {
+    const docs = (Array.isArray(items) ? items : []).map(item => ({
+      id: String(item?.id || item?.kod || '').trim().toUpperCase(),
+      data: () => ({ ...(item?.data || item || {}) })
+    })).filter(d => d.id);
+    return {
+      docs,
+      forEach: fn => docs.forEach(fn)
+    };
+  }
+  async function loadSupabaseReviewCodes(showSuccessToast = false) {
+    if (!adminOk()) {
+      latestCodeSnapshot = null;
+      if (adminCodeList) adminCodeList.textContent = "Login admin untuk lihat kod.";
+      return null;
+    }
+    try {
+      const result = await moderationRequest({ action: 'codes-list' });
+      if (Array.isArray(result?.usedIds)) {
+        usedReviewCodeIds = new Set(result.usedIds.map(id => String(id || '').toUpperCase()));
+      }
+      const snapshot = makeSupabaseCodeSnapshot(result?.codes || []);
+      latestCodeSnapshot = snapshot;
+      renderCodeListFromSnapshot(snapshot);
+      renderAdminCodes();
+      if (showSuccessToast) {
+        const label = result?.storage === 'supabase' ? 'Supabase' : 'database';
+        showToast(`Senarai kod dikemas kini dari ${label}.`, "success");
+      }
+      return snapshot;
+    } catch (err) {
+      console.warn("Gagal load kod review Supabase:", err);
+      if (adminCodeList) adminCodeList.textContent = err?.message || "Gagal load kod dari Supabase.";
+      if (showSuccessToast) showToast(err?.message || "Gagal load kod.", "error");
+      return null;
+    }
+  }
   async function cleanupUsedReviewCodes(snapshot = latestCodeSnapshot) {
     if (!adminOk() || !snapshot || reviewCodeCleanupRunning) return;
     const stale = [];
@@ -2685,9 +2722,10 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     if (!stale.length) return;
     reviewCodeCleanupRunning = true;
     try {
-      const results = await Promise.allSettled(stale.map(code => deleteDoc(doc(db, "review_codes", code))));
-      const removed = results.filter(result => result.status === "fulfilled").length;
-      if (removed) console.info(`${removed} kod review terpakai dibersihkan daripada senarai tersedia.`);
+      const res = await moderationRequest({ action: 'codes-delete', codes: stale });
+      if (res?.removed) console.info(`${res.removed} kod review terpakai dibersihkan daripada senarai tersedia.`);
+    } catch (err) {
+      console.warn("Gagal bersihkan kod terpakai:", err);
     } finally {
       reviewCodeCleanupRunning = false;
     }
@@ -2709,20 +2747,13 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     btnGenerateCodes.disabled = true;
     btnGenerateCodes.textContent = "Generating...";
     try {
-      const made = [];
-      for (let i = 0; i < count; i++) {
-        const code = await createUnusedReviewCode(prefix, made);
-        made.push(code);
-        await setDoc(doc(db, "review_codes", code), {
-          kod: code,
-          diciptaPada: serverTimestamp(),
-          diciptaOleh: currentUser?.uid || "admin"
-        });
-      }
-      showToast(`${made.length} kod berjaya dijana ke Firebase.`, "success");
+      const result = await moderationRequest({ action: 'codes-generate', prefix, count });
+      const created = Number(result?.count || result?.codes?.length || 0);
+      await loadSupabaseReviewCodes(false);
+      showToast(`${created} kod berjaya dijana ke ${result?.storage === 'supabase' ? 'Supabase' : 'database'}.`, "success");
     } catch(e) {
       console.error(e);
-      showToast("Gagal generate kod. Semak rules review_codes admin create.", "error");
+      showToast(e?.message || "Gagal generate kod.", "error");
     } finally {
       btnGenerateCodes.disabled = false;
       btnGenerateCodes.textContent = "Generate Kod";
@@ -2760,25 +2791,21 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   let stopReviewCodesListener = null;
   function syncReviewCodesListener() {
     if (!adminOk()) {
-      if (stopReviewCodesListener) stopReviewCodesListener();
-      stopReviewCodesListener = null;
+      if (stopReviewCodesListener) {
+        if (typeof stopReviewCodesListener === 'function') stopReviewCodesListener();
+        stopReviewCodesListener = null;
+      }
       latestCodeSnapshot = null;
       if (adminCodeList) adminCodeList.textContent = "Login admin untuk lihat kod.";
       return;
     }
     if (stopReviewCodesListener) return;
-    stopReviewCodesListener = onSnapshot(collection(db, "review_codes"), snapshot => {
-      latestCodeSnapshot = snapshot;
-      renderCodeListFromSnapshot(snapshot);
-      renderAdminCodes();
-      cleanupUsedReviewCodes(snapshot);
-    }, err => {
-      console.warn("Gagal load kod review admin:", err);
-      if (adminCodeList) adminCodeList.textContent = "Gagal load kod. Semak rules Firebase.";
-    });
+    const timer = setInterval(() => { if (adminOk() && !document.hidden) loadSupabaseReviewCodes(false); }, 60000);
+    stopReviewCodesListener = () => clearInterval(timer);
+    loadSupabaseReviewCodes(false);
   }
   btnGenerateCodes.addEventListener("click", generateReviewCodes);
-  btnRefreshCodes.addEventListener("click", () => showToast("Senarai kod auto update dari Firebase.", "success"));
+  btnRefreshCodes.addEventListener("click", () => loadSupabaseReviewCodes(true));
 
   function getVisitorId() {
     const key = "h4sx_review_visitor_id";
@@ -4764,18 +4791,17 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     if(!mintaAdmin())return;
     const prefix=cleanCodePrefix(document.getElementById("adminCenterCodePrefix").value);
     const count=Math.max(1,Math.min(200,Number(document.getElementById("adminCenterCodeCount").value)||1));
-    const days=Math.max(0,Number(document.getElementById("adminCenterCodeExpiry").value)||0),made=[];
+    const days=Math.max(0,Number(document.getElementById("adminCenterCodeExpiry").value)||0);
+    const btn=document.getElementById("btnAdminCenterGenerateCodes");
+    if(btn){btn.disabled=true;btn.textContent="Generating...";}
     try{
-      for(let i=0;i<count;i++){
-        const code=await createUnusedReviewCode(prefix,made);
-        made.push(code);
-        const payload={kod:code,diciptaPada:serverTimestamp(),diciptaOleh:currentUser.uid};
-        if(days)payload.expiresAt=Timestamp.fromDate(new Date(Date.now()+days*86400000));
-        await setDoc(doc(db,"review_codes",code),payload);
-      }
-      await logAdminAction("generate_codes",prefix,`${count} kod`);
-      showToast(`${count} kod berjaya dijana.`,"success");
+      const result=await moderationRequest({action:"codes-generate",prefix,count,expiryDays:days});
+      const created=Number(result?.count||result?.codes?.length||0);
+      await loadSupabaseReviewCodes(false);
+      await logAdminAction("generate_codes",prefix,`${created} kod (${result?.storage==='supabase'?'Supabase':'DB'})`);
+      showToast(`${created} kod berjaya dijana ke ${result?.storage==='supabase'?'Supabase':'database'}.`,"success");
     }catch(err){console.error(err);showToast(err?.message||"Gagal jana kod.","error");}
+    finally{if(btn){btn.disabled=false;btn.textContent="Generate Kod";}}
   });
 
   function adminAuditMarkup(list){return list.length?list.map(a=>`<div class="admin-audit-item"><div><strong>${escapeHtml(a.action||"Tindakan admin")}</strong><span>${escapeHtml(a.details||a.targetId||"")}</span></div><span>${reviewDateAndAge(a.createdAt||a.time)}</span></div>`).join(""):adminEmpty("Belum ada sejarah admin.","fa-clock");}
