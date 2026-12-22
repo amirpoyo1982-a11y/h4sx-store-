@@ -2682,3 +2682,31 @@ document.querySelector('[data-panel="security"]')?.addEventListener('click', asy
     await loadSecurityPanel();
   } catch (err) { notify(err.message, true); }
 });
+
+byId('migrate-reviews-supabase')?.addEventListener('click', async event => {
+  const btn = event.currentTarget;
+  const statusEl = byId('migrate-reviews-status');
+  const user = auth?.currentUser;
+  if (!user) return notify('Sila log masuk sebagai admin dahulu.', true);
+  if (!confirm('Salin semua ulasan lama dari Firestore ke Supabase sekarang? (Data Firestore tidak akan dipadam.)')) return;
+  setBusy(btn, true, 'Memindahkan...');
+  if (statusEl) statusEl.textContent = 'Sedang menyalin ulasan dari Firestore ke Supabase...';
+  try {
+    const token = await user.getIdToken(false);
+    const res = await fetch('/api/review-moderation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ action: 'migrate-to-supabase' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Migrasi gagal. Semak Vercel env vars & SQL Supabase.');
+    const summary = `Siap! ${data.total || 0} rekod disalin (${Object.entries(data.counts || {}).map(([k, v]) => k + ': ' + v).join(', ')})`;
+    if (statusEl) statusEl.textContent = summary;
+    notify('Berjaya salin ' + (data.total || 0) + ' rekod ulasan ke Supabase!');
+  } catch (err) {
+    if (statusEl) statusEl.textContent = 'Ralat: ' + (err.message || 'Gagal');
+    notify(err.message || 'Gagal memindahkan ulasan.', true);
+  } finally {
+    setBusy(btn, false);
+  }
+});
