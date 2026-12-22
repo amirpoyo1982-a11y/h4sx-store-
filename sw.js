@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v88-bh-heartpuff';
+const CACHE_NAME = 'h4sx-pwa-20261222-v90-no-cart';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -6,7 +6,7 @@ const APP_SHELL = [
   './styles.css?v=20261222-mobile-shop',
   './theme-pro.css?v=20261222-pro-v4',
   './app.js?v=20261222-notis-nota',
-  './changelog-loader.js?v=changelog-v68-20261221',
+  './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',
   './review-submit-client.js?v=review-submit-recovery2-20261222',

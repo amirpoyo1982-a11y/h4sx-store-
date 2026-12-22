@@ -1,33 +1,42 @@
 const CHANGELOG_DATA = {
-  title: 'UI Baru Buy Now, Rating & Notifikasi Pesanan',
-  subtitle: 'Paparan ulasan kini lengkap dengan Title & Role, menu Beri Rating lebih kemas dengan bintang interaktif, Buy Now moden, status kedai 3 warna, slider gambar produk dan notifikasi pesanan.',
-  date: '21 Disember 2026',
-  releasedAt: '2026-12-21T20:10:00+08:00',
-  time: 'Update besar v6.8',
-  version: 'v6.8',
+  title: 'Theme Pro Baru, Tutorial & Notifikasi Lengkap',
+  subtitle: 'Wajah baharu Midnight Navy yang lebih kemas, frame panduan untuk pelawat baharu, tab Tutorial Phone & PC, ulasan pilihan di halaman utama, serta notifikasi pesanan yang lebih lengkap.',
+  date: '22 Disember 2026',
+  releasedAt: '2026-12-22T18:00:00+08:00',
+  time: 'Update besar v6.9',
+  version: 'v6.9',
   sections: [
     {
       type: 'added',
-      title: 'Ulasan & Menu Beri Rating',
+      title: 'Rekaan & Navigasi Baharu',
       items: [
-        { icon: 'fa-id-badge', text: '<strong>Title & Role sebenar di halaman Ulasan</strong><br>Senarai ulasan kini memaparkan Title, Role dan badge <em>Beli dari Website</em> selaras dengan profil sebenar pengguna.' },
-        { icon: 'fa-star', text: '<strong>Bintang rating interaktif & susunan lebih kemas</strong><br>Pemilihan skor kini menggunakan butang bintang moden dengan animasi ringan serta susunan 2 lajur yang tidak terpotong di PC dan telefon.' }
+        { icon: 'fa-wand-magic-sparkles', text: '<strong>Theme Pro Midnight Navy & Electric Cyan</strong><br>Tampilan keseluruhan kedai diperbaharui dengan warna lebih segar, kad bersih, dan susunan produk 2 lajur yang lebih kemas di telefon.' },
+        { icon: 'fa-ellipsis-vertical', text: '<strong>Menu atas lebih ringkas (⋮)</strong><br>Butang utiliti tambahan kini dikumpulkan kemas dalam satu menu dropdown supaya navigasi utama kekal lapang dan mudah digunakan.' },
+        { icon: 'fa-heart', text: '<strong>Bar Status Kedai kemas di atas</strong><br>Penunjuk waktu operasi kini kekal setempat di bahagian atas laman dengan animasi halus dan ikon baharu.' }
       ]
     },
     {
       type: 'added',
-      title: 'Menu Buy Now & Slider Produk',
+      title: 'Panduan & Tutorial Pembelian',
       items: [
-        { icon: 'fa-bag-shopping', text: '<strong>Rekaan baru Buy Now</strong><br>Ringkasan produk, harga seunit, butang kuantiti (- / +) dan jumlah pesanan disusun jelas dan responsif untuk telefon serta PC.' },
-        { icon: 'fa-images', text: '<strong>Slider gambar produk</strong><br>Produk dengan lebih daripada satu gambar kini boleh dilihat satu demi satu menggunakan butang kiri/kanan atau swipe.' }
+        { icon: 'fa-compass', text: '<strong>Frame sambutan pelawat baharu</strong><br>Pengunjung kali pertama kini menerima pilihan pantas untuk terus ke panduan cara pembelian atau menonton video tutorial (dipaparkan sekali sahaja).' },
+        { icon: 'fa-circle-play', text: '<strong>Tutorial Video Phone & PC</strong><br>Tab Tutorial baharu kini menyediakan panduan mengikut peranti — <em>Phone / Mobile</em> serta <em>PC & Laptop</em> terus dalam satu modal.' }
       ]
     },
     {
       type: 'added',
-      title: 'Status Kedai & Notifikasi Pesanan',
+      title: 'Ulasan & Notifikasi Pesanan',
       items: [
-        { icon: 'fa-circle-dot', text: '<strong>Kod warna Status Kedai 3 peringkat</strong><br>Status operasi kini memaparkan warna Hijau (<em>Open</em>), Oren (<em>Slow Response</em>) dan Merah (<em>Closed</em>) berserta jadual waktu penuh apabila ditekan.' },
-        { icon: 'fa-bell', text: '<strong>Notifikasi automatik status pesanan</strong><br>Pelanggan boleh mengaktifkan notifikasi untuk menerima makluman apabila pesanan diterima, bayaran disahkan, dan pesanan selesai.' }
+        { icon: 'fa-star', text: '<strong>Ulasan Pilihan Pembeli di halaman utama</strong><br>Seksyen baharu memaparkan purata rating keseluruhan dan 3 ulasan pilihan daripada pembeli disahkan.' },
+        { icon: 'fa-bell', text: '<strong>Notifikasi status lebih lengkap</strong><br>Pelanggan kini turut menerima notis apabila pesanan berstatus <em>Sedang Diproses</em>, <em>Selesai</em> (berserta peringatan rating kepuasan), serta apabila terdapat nota kemas kini pesanan.' }
+      ]
+    },
+    {
+      type: 'fixed',
+      title: 'Penambahbaikan & Bahasa',
+      items: [
+        { icon: 'fa-language', text: '<strong>Penyeragaman Bahasa Melayu Malaysia</strong><br>Istilah kedai kini lebih konsisten di seluruh laman termasuk <em>Sejarah Transaksi</em>, <em>akaun</em>, dan <em>peranti</em>.' },
+        { icon: 'fa-calendar-day', text: '<strong>Paparan tarikh ulasan lebih ringkas</strong><br>Format tarikh ulasan kini lebih kemas dan mudah dibaca di semua saiz skrin.' }
       ]
     }
   ]
