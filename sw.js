@@ -1,10 +1,10 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v99-status-emoji';
+const CACHE_NAME = 'h4sx-pwa-20261222-v100-update-notice';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
   './styles.css?v=20261222-rv-more-fix',
-  './theme-pro.css?v=20261222-pro-v11',
+  './theme-pro.css?v=20261222-pro-v12',
   './app.js?v=20261222-status-emoji',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',

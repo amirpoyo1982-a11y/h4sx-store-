@@ -441,3 +441,112 @@ code { color: #0369a1 !important; }
   background: #dc2626 !important;
   color: #ffffff !important;
 }
+
+/* Quick Status Filter Pills & Auto-Compact Completed Orders */
+.customer-order-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.customer-order-quick-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid #cfe1ee;
+  background: #ffffff;
+  color: #36526d;
+  font: 750 12px "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.customer-order-quick-filters button:hover {
+  background: #f0f9ff;
+  border-color: #7dd3fc;
+  color: #0284c7;
+}
+.customer-order-quick-filters button.active {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22);
+}
+.customer-order-quick-filters button span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #eef5fb;
+  color: #36526d;
+  font-size: 10px;
+  font-weight: 800;
+}
+.customer-order-quick-filters button.active span {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+.order-head-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-shrink: 0;
+}
+.order-head-right b {
+  color: #0284c7;
+  font-size: 18px;
+}
+.order-compact-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #a7f3d0;
+  background: #ffffff;
+  color: #059669;
+  font: 750 11px "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.order-compact-toggle:hover {
+  background: #ecfdf5;
+}
+.customer-order-row.status-completed .customer-order-row-head {
+  background: #f0fdf7 !important;
+  border-bottom-color: #bbf7d0 !important;
+}
+.customer-order-row.status-completed .customer-order-row-head span {
+  color: #059669 !important;
+}
+.customer-order-row.is-compact-completed {
+  border-color: #a7f3d0 !important;
+}
+.customer-order-row.is-compact-completed .customer-order-row-head {
+  border-bottom: 0 !important;
+  padding: 10px 14px !important;
+}
+.customer-order-row.is-compact-completed .customer-order-row-head strong em {
+  font-style: normal;
+  font-weight: 600;
+  color: #526d88;
+  font-size: 12.5px;
+}
+.customer-order-row.is-compact-completed .customer-order-row-info,
+.customer-order-row.is-compact-completed .customer-order-note,
+.customer-order-row.is-compact-completed .customer-order-proof,
+.customer-order-row.is-compact-completed .customer-order-admin-note,
+.customer-order-row.is-compact-completed .customer-order-delivery-editor,
+.customer-order-row.is-compact-completed .customer-order-row-actions {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .order-head-right {
+    flex-direction: column;
+    align-items: flex-end !important;
+    gap: 6px !important;
+  }
+}

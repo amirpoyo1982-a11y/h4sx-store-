@@ -2031,17 +2031,48 @@ function scheduleCustomerOrdersRender() {
   }, 80);
 }
 
+let customerOrderQuickFilter = 'all';
+const expandedCompletedOrders = new Set();
+
+function matchesOrderQuickFilter(status, pill) {
+  if (!pill || pill === 'all') return true;
+  if (pill === 'waiting') return ['Menunggu Pembayaran', 'Menunggu Pengesahan', 'Pesanan anda sedang disahkan'].includes(status);
+  if (pill === 'active') return ['Sudah Dibayar', 'Sedang Diproses'].includes(status);
+  if (pill === 'completed') return status === 'Completed';
+  return true;
+}
+
 function renderCustomerOrders() {
   const list = byId('customer-orders-list');
   if (!list) return;
   const query = byId('customer-order-search')?.value.trim().toLowerCase() || '';
   const filter = byId('customer-order-filter')?.value || '';
   const sorted = [...customerOrders].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+  const pillCounts = { all: sorted.length, waiting: 0, active: 0, completed: 0 };
+  sorted.forEach(order => {
+    const st = effectiveAdminOrderStatus(order);
+    if (matchesOrderQuickFilter(st, 'waiting')) pillCounts.waiting++;
+    if (matchesOrderQuickFilter(st, 'active')) pillCounts.active++;
+    if (matchesOrderQuickFilter(st, 'completed')) pillCounts.completed++;
+  });
+  Object.entries(pillCounts).forEach(([key, count]) => {
+    const el = byId('order-pill-count-' + key);
+    if (el) el.textContent = count;
+  });
+  const pillWrap = byId('customer-order-quick-filters');
+  if (pillWrap) {
+    pillWrap.querySelectorAll('[data-order-pill]').forEach(btn => {
+      btn.classList.toggle('active', !filter && btn.dataset.orderPill === customerOrderQuickFilter);
+    });
+  }
+
   const filtered = sorted.filter(order => {
     const privateData = customerOrderPrivate[order.id] || {};
     const status = effectiveAdminOrderStatus(order);
     const haystack = [order.id, status, order.phoneMasked, privateData.phone, privateData.customerName, ...(Array.isArray(order.items) ? order.items.map(item => item.name) : Object.values(order.items || {}).map(item => item.name))].join(' ').toLowerCase();
-    return (!query || haystack.includes(query)) && (!filter || status === filter);
+    const matchStatus = filter ? status === filter : matchesOrderQuickFilter(status, customerOrderQuickFilter);
+    return (!query || haystack.includes(query)) && matchStatus;
   });
   const pendingCount = customerOrders.filter(order => ['Menunggu Pengesahan','Pesanan anda sedang disahkan'].includes(effectiveAdminOrderStatus(order))).length;
   const badge = byId('pending-order-count');
@@ -2050,11 +2081,16 @@ function renderCustomerOrders() {
     const privateData = customerOrderPrivate[order.id] || {};
     const items = Array.isArray(order.items) ? order.items : Object.values(order.items || {});
     const status = effectiveAdminOrderStatus(order);
+    const isCompleted = status === 'Completed';
+    const isCompact = isCompleted && !expandedCompletedOrders.has(order.id);
     const claim = customerOrderClaims[order.id] || {};
     const delivery = customerOrderDeliveryCache[order.id] || {};
     const statusOptions = CUSTOMER_ORDER_STATUS_LIST.map(value => '<option value="' + value + '"' + (value === status ? ' selected' : '') + '>' + value + '</option>').join('');
-    return '<article class="customer-order-row status-' + escapeHtml(status.toLowerCase().replace(/\s+/g, '-')) + '">' +
-      '<div class="customer-order-row-head"><div><span>' + escapeHtml(status) + '</span><strong>' + escapeHtml(order.id) + '</strong><small>' + formatAdminOrderDate(order.createdAt) + '</small></div><b>RM' + Number(order.total || 0).toFixed(2) + '</b></div>' +
+    const compactToggle = isCompleted
+      ? '<button type="button" class="order-compact-toggle" data-action="toggle-completed-order" data-id="' + escapeHtml(order.id) + '" aria-expanded="' + String(!isCompact) + '"><i class="fa-solid ' + (isCompact ? 'fa-chevron-down' : 'fa-chevron-up') + '"></i> ' + (isCompact ? 'Buka' : 'Kecilkan') + '</button>'
+      : '';
+    return '<article class="customer-order-row status-' + escapeHtml(status.toLowerCase().replace(/\s+/g, '-')) + (isCompact ? ' is-compact-completed' : '') + '">' +
+      '<div class="customer-order-row-head"><div><span>' + (isCompleted ? '✅ ' : '') + escapeHtml(status) + '</span><strong>' + escapeHtml(order.id) + (isCompact ? ' <em>• ' + escapeHtml(privateData.customerName || '-') + '</em>' : '') + '</strong><small>' + formatAdminOrderDate(order.createdAt) + '</small></div><div class="order-head-right"><b>RM' + Number(order.total || 0).toFixed(2) + '</b>' + compactToggle + '</div></div>' +
       '<div class="customer-order-row-info"><div><small>PELANGGAN</small><strong>' + escapeHtml(privateData.customerName || 'Data private belum dimuat') + '</strong><span>' + escapeHtml(privateData.phone || order.phoneMasked || '-') + '</span></div><div><small>ITEM</small><strong>' + escapeHtml(items.map(item => item.name + ' ×' + Number(item.qty || 1)).join(', ') || '-') + '</strong><span>' + escapeHtml(privateData.username ? 'Username: ' + privateData.username : '') + '</span></div></div>' +
       (privateData.note ? '<div class="customer-order-note"><i class="fa-regular fa-note-sticky"></i><span><b>Nota pelanggan</b>' + escapeHtml(privateData.note) + '</span></div>' : '') +
       '<div class="customer-order-proof' + (claim.hasProof ? '' : ' is-missing') + '">' + (claim.hasProof
@@ -2264,11 +2300,28 @@ byId('customer-order-sound-test').addEventListener('click', () => {
   notify('Test suara: Order baru masuk.');
 });
 byId('customer-order-search').addEventListener('input', scheduleCustomerOrdersRender);
-byId('customer-order-filter').addEventListener('change', scheduleCustomerOrdersRender);
+byId('customer-order-filter').addEventListener('change', () => {
+  customerOrderQuickFilter = 'all';
+  scheduleCustomerOrdersRender();
+});
+byId('customer-order-quick-filters')?.addEventListener('click', event => {
+  const pill = event.target.closest('[data-order-pill]');
+  if (!pill) return;
+  customerOrderQuickFilter = pill.dataset.orderPill || 'all';
+  const filterSelect = byId('customer-order-filter');
+  if (filterSelect) filterSelect.value = '';
+  renderCustomerOrders();
+});
 byId('customer-orders-list').addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const orderId = button.dataset.id;
+  if (button.dataset.action === 'toggle-completed-order') {
+    if (expandedCompletedOrders.has(orderId)) expandedCompletedOrders.delete(orderId);
+    else expandedCompletedOrders.add(orderId);
+    renderCustomerOrders();
+    return;
+  }
   if (button.dataset.action === 'delete-customer-order') return deleteCustomerOrder(orderId, button);
   if (button.dataset.action === 'confirm-customer-payment') return updateCustomerOrderStatus(orderId, 'Sudah Dibayar', button);
   if (button.dataset.action === 'view-payment-proof') return viewCustomerPaymentProof(orderId, button);

@@ -9,11 +9,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
   <link rel="stylesheet" href="catalog-control.css?v=admin-smooth-20261115">
-  <link rel="stylesheet" href="catalog-control-light.css?v=20261222-light-v1">
+  <link rel="stylesheet" href="catalog-control-light.css?v=20261222-light-v2">
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-  <script defer src="catalog-control.js?v=status-emoji-20261222"></script>
+  <script defer src="catalog-control.js?v=order-compact-20261222"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -103,6 +103,12 @@
           <button type="button" class="primary" id="save-order-flow"><i class="fa-solid fa-floppy-disk"></i> Simpan Tetapan Order</button>
         </div>
         <div class="customer-orders-tools"><input id="customer-order-search" class="search" placeholder="Cari Order ID, item, username atau nombor telefon..."><select id="customer-order-filter"><option value="">Semua status</option><option>Menunggu Pembayaran</option><option>Menunggu Pengesahan</option><option>Pesanan anda sedang disahkan</option><option>Sudah Dibayar</option><option>Sedang Diproses</option><option>Completed</option><option>Dibatalkan</option></select></div>
+        <div id="customer-order-quick-filters" class="customer-order-quick-filters" role="tablist" aria-label="Penapis pantas status pesanan">
+          <button type="button" class="active" data-order-pill="all">Semua <span id="order-pill-count-all">0</span></button>
+          <button type="button" data-order-pill="waiting">⏳ Menunggu <span id="order-pill-count-waiting">0</span></button>
+          <button type="button" data-order-pill="active">🔄 Diproses <span id="order-pill-count-active">0</span></button>
+          <button type="button" data-order-pill="completed">✅ Completed <span id="order-pill-count-completed">0</span></button>
+        </div>
         <div id="customer-orders-list" class="customer-orders-list"><div class="empty">Memuat pesanan...</div></div>
       </section>
 
