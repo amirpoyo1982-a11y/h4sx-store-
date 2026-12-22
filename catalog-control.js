@@ -2101,7 +2101,15 @@ function renderCustomerOrders() {
       '<div class="customer-order-proof' + (claim.hasProof ? '' : ' is-missing') + '">' + (claim.hasProof
         ? '<button type="button" class="customer-order-proof-thumb" data-action="view-payment-proof" data-id="' + escapeHtml(order.id) + '" title="Lihat bukti pembayaran"><span style="display:grid;place-items:center;width:100%;height:100%;background:#10233b;color:var(--cyan);font-size:28px"><i class="fa-solid fa-receipt"></i></span></button><div class="customer-order-proof-copy"><small>BUKTI PEMBAYARAN</small><strong>Pelanggan telah hantar resit</strong><span>Dihantar: ' + formatAdminOrderDate(claim.claimedAt) + '</span></div><button class="ghost" data-action="view-payment-proof" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-eye"></i> Lihat Bukti</button>'
         : '<span><i class="fa-solid fa-receipt"></i> Bukti pembayaran: ' + (status === 'Menunggu Pembayaran' ? 'belum dihantar pelanggan.' : 'tiada dalam tuntutan semasa. ') + (status === 'Menunggu Pembayaran' ? '' : '<button class="ghost" data-action="view-payment-proof" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-eye"></i> Semak bukti tersimpan</button>') + '</span>') + '</div>' +
-      '<div class="customer-order-admin-note"><label><span><i class="fa-solid fa-user-shield"></i> NOTA ADMIN UNTUK PELANGGAN</span><textarea data-order-admin-note="' + escapeHtml(order.id) + '" maxlength="400" rows="2" placeholder="Contoh: Bayaran dah disahkan. Sila chat admin untuk proses pesanan.">' + escapeHtml(order.adminNote || '') + '</textarea></label><button class="ghost" data-action="save-customer-order-note" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-note-sticky"></i> Simpan nota</button></div>' +
+      '<div class="customer-order-admin-note"><label><span><i class="fa-solid fa-user-shield"></i> NOTA ADMIN UNTUK PELANGGAN</span>' +
+      '<div class="admin-note-presets">' +
+      '<button type="button" data-action="apply-note-preset" data-id="' + escapeHtml(order.id) + '" data-note="Bayaran dah disahkan. Sila chat admin di WhatsApp untuk serahan item terus (direct) bersama Order ID anda.">💬 Chat WhatsApp</button>' +
+      '<button type="button" data-action="apply-note-preset" data-id="' + escapeHtml(order.id) + '" data-note="Bayaran dah disahkan! Untuk serahan kereta CPM1 (direct in-game), sila chat admin di WhatsApp dan tunggu arahan room/ID.">🚗 CPM1 Give Kereta</button>' +
+      '<button type="button" data-action="apply-note-preset" data-id="' + escapeHtml(order.id) + '" data-note="Pesanan anda sedang diproses oleh admin. Sila tunggu sebentar dan semak semula status di sini.">⏳ Sedang Diproses</button>' +
+      '<button type="button" data-action="apply-note-preset" data-id="' + escapeHtml(order.id) + '" data-note="Pesanan anda telah selesai! Terima kasih membeli di H4SX STORE. Jangan lupa tinggalkan rating &amp; ulasan anda.">✅ Selesai &amp; Rating</button>' +
+      '<button type="button" data-action="apply-note-preset" data-id="' + escapeHtml(order.id) + '" data-note="Resit pembayaran sedang disemak. Jika ada kesilapan gambar, sila gantikan resit atau chat admin di WhatsApp.">🧾 Semak Resit</button>' +
+      '</div>' +
+      '<textarea data-order-admin-note="' + escapeHtml(order.id) + '" maxlength="400" rows="2" placeholder="Contoh: Bayaran dah disahkan. Sila chat admin untuk proses pesanan.">' + escapeHtml(order.adminNote || '') + '</textarea></label><button class="ghost" data-action="save-customer-order-note" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-note-sticky"></i> Simpan nota</button></div>' +
       '<div class="customer-order-delivery-editor"><div class="customer-order-delivery-editor-head"><div><span>SERAHAN SELAMAT</span><strong>Akaun, email atau license</strong></div><button class="ghost" data-action="copy-delivery-access" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-key"></i> Copy Kod Akses</button></div><div class="customer-order-delivery-fields">' +
       '<label>Nama / Username<input data-delivery-field="username" value="' + escapeHtml(delivery.username || '') + '" placeholder="Username akaun"></label>' +
       '<label>Password Akaun<input data-delivery-field="password" value="' + escapeHtml(delivery.password || '') + '" placeholder="Password akaun"></label>' +
@@ -2342,6 +2350,15 @@ byId('customer-orders-list').addEventListener('click', event => {
   if (button.dataset.action === 'delete-customer-order') return deleteCustomerOrder(orderId, button);
   if (button.dataset.action === 'confirm-customer-payment') return updateCustomerOrderStatus(orderId, 'Sudah Dibayar', button);
   if (button.dataset.action === 'view-payment-proof') return viewCustomerPaymentProof(orderId, button);
+  if (button.dataset.action === 'apply-note-preset') {
+    const area = document.querySelector('[data-order-admin-note="' + CSS.escape(orderId) + '"]');
+    if (area) {
+      area.value = button.dataset.note || '';
+      area.focus();
+      notify('Template nota diisi. Tekan "Simpan nota" untuk hantar.');
+    }
+    return;
+  }
   if (button.dataset.action === 'save-customer-order-note') return updateCustomerOrderAdminNote(orderId, button);
   if (button.dataset.action === 'save-customer-delivery') return saveCustomerOrderDelivery(orderId, button);
   if (button.dataset.action === 'copy-delivery-access') return copyCustomerDeliveryAccess(orderId, button);

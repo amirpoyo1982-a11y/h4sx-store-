@@ -3690,17 +3690,15 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     return n;
   }
 
-  // ── Live snapshot ─────────────────────────────────────────────
-  const q = query(collection(db,"ratings"), orderBy("diciptaPada","desc"));
-  onSnapshot(q, snapshot=>{
-    allDocs=[];
-    let total=0, count=0, lima=0;
-    snapshot.forEach(d=>{
-      const data = { id:d.id, ...d.data() };
+  // ── Live load from Supabase (/api/review-submit?publicReviews=1) ──────────
+  function applyReviewsSnapshot(rawDocs) {
+    allDocs = [];
+    let total = 0, count = 0, lima = 0;
+    rawDocs.forEach(data => {
       allDocs.push(data);
-      const b = clampBintang(d.data().bintang);
-      total+=b; count++;
-      if (b===5) lima++;
+      const b = clampBintang(data.bintang);
+      total += b; count++;
+      if (b === 5) lima++;
     });
     syncUsedReviewCodeIds(allDocs);
     allDocs = uniqueReviewRecords(allDocs);
@@ -3714,21 +3712,34 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     total = ratedRecords.reduce((sum, item) => sum + clampBintang(item.bintang), 0);
     count = ratedRecords.length;
     lima = ratedRecords.filter(item => clampBintang(item.bintang) === 5).length;
-    if (count===0) {
-      purataSkor.textContent="0.0"; purataBintang.textContent="☆☆☆☆☆";
-      jumlahUlasanVal.textContent=String(publicRecords.length); pctLima.textContent="—";
+    if (count === 0) {
+      purataSkor.textContent = "0.0"; purataBintang.textContent = "☆☆☆☆☆";
+      jumlahUlasanVal.textContent = String(publicRecords.length); pctLima.textContent = "—";
     } else {
-      const avg=(total/count).toFixed(1);
-      purataSkor.textContent=avg;
-      const r=clampBintang(Math.round(parseFloat(avg)));
-      purataBintang.textContent="★".repeat(r)+"☆".repeat(5-r);
-      jumlahUlasanVal.textContent=String(publicRecords.length);
-      pctLima.textContent=Math.round((lima/count)*100)+"%";
+      const avg = (total / count).toFixed(1);
+      purataSkor.textContent = avg;
+      const r = clampBintang(Math.round(parseFloat(avg)));
+      purataBintang.textContent = "★".repeat(r) + "☆".repeat(5 - r);
+      jumlahUlasanVal.textContent = String(publicRecords.length);
+      pctLima.textContent = Math.round((lima / count) * 100) + "%";
     }
     renderReviews();
     refreshAdminCenter();
     handleLowRatingAlerts(allDocs.filter(item => item.hideRating !== true));
-  });
+  }
+
+  async function loadPublicReviewsFromApi() {
+    try {
+      const res = await fetch('/api/review-submit?publicReviews=1', { cache: 'no-store' });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(payload.reviews)) return;
+      applyReviewsSnapshot(payload.reviews);
+    } catch (err) {
+      console.warn('Gagal memuatkan ulasan dari Supabase:', err?.message || err);
+    }
+  }
+  loadPublicReviewsFromApi();
+  setInterval(() => { if (!document.hidden) loadPublicReviewsFromApi(); }, 60000);
 
   // ── Render ────────────────────────────────────────────────────
   function getCurrentReviewList() {

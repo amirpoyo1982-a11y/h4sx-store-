@@ -675,3 +675,26 @@ code { color: #0369a1 !important; }
   .security-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .security-form-grid, .security-grid { grid-template-columns: 1fr; }
 }
+
+/* Quick Admin Note Presets */
+.admin-note-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 7px 0 8px;
+}
+.admin-note-presets button {
+  border: 1px solid #cce1f0;
+  background: #f0f9ff;
+  color: #0369a1;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font: 700 11px "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.admin-note-presets button:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
