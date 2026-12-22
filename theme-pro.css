@@ -72,8 +72,11 @@ body {
   width: 30px !important;
   height: 30px !important;
   object-fit: contain !important;
-  display: block !important;
+  display: block;
   pointer-events: none !important;
+}
+.business-hours-bar .bh-icon img.bh-emoji-anim[hidden] {
+  display: none !important;
 }
 .business-hours-bar .bh-status {
   border-radius: 999px !important;
