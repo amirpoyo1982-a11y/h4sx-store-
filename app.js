@@ -10981,6 +10981,46 @@ window.H4SXNotifications = (function () {
     return false;
   }
 
+  const ADMIN_PUSH_SYNCED_KEY = 'h4sx_admin_push_synced_v1';
+  async function syncAdminPushSubscription(force = false) {
+    if (!isEnabled()) return false;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+    try {
+      const user = (typeof orderAuth !== 'undefined' && orderAuth?.currentUser) ? orderAuth.currentUser : null;
+      if (!user || typeof user.getIdToken !== 'function') return false;
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg?.pushManager) return false;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      if (!sub) return false;
+      const syncTag = user.uid + '::' + sub.endpoint;
+      if (!force) {
+        try {
+          if (localStorage.getItem(ADMIN_PUSH_SYNCED_KEY) === syncTag) return true;
+        } catch (e) {}
+      }
+      const token = await user.getIdToken();
+      const res = await fetch('/api/review-submit?notifyOrder=1', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          action: 'admin-push-subscribe',
+          subscription: sub.toJSON()
+        })
+      });
+      if (res.ok) {
+        try { localStorage.setItem(ADMIN_PUSH_SYNCED_KEY, syncTag); } catch (e) {}
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   async function allow() {
     try { localStorage.setItem(DECIDED_KEY, '1'); } catch (e) {}
     hidePrompt();
@@ -10996,6 +11036,7 @@ window.H4SXNotifications = (function () {
         if (typeof activeCustomerOrderId === 'string' && activeCustomerOrderId) {
           syncPushSubscription(activeCustomerOrderId, activeCustomerOrderAccessToken);
         }
+        syncAdminPushSubscription(true);
       } else if (perm === 'denied') {
         toast('Notifikasi disekat oleh browser. Boleh aktifkan semula melalui ikon kunci / Site Settings.', true);
       }
@@ -11025,6 +11066,7 @@ window.H4SXNotifications = (function () {
     if (next && typeof activeCustomerOrderId === 'string' && activeCustomerOrderId) {
       syncPushSubscription(activeCustomerOrderId, activeCustomerOrderAccessToken);
     }
+    if (next) syncAdminPushSubscription(true);
     syncButton();
   }
   async function sendBrowserNotification(title, body, tag, url) {
@@ -11091,12 +11133,13 @@ window.H4SXNotifications = (function () {
     sendBrowserNotification('Nota Admin • ' + id, text, dedupeKey, url);
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { syncButton(); setTimeout(maybeShowPrompt, 2200); }, { once: true });
+    document.addEventListener('DOMContentLoaded', () => { syncButton(); setTimeout(maybeShowPrompt, 2200); setTimeout(() => syncAdminPushSubscription(false), 3000); }, { once: true });
   } else {
     syncButton();
     setTimeout(maybeShowPrompt, 2200);
+    setTimeout(() => syncAdminPushSubscription(false), 3000);
   }
-  return { isSupported, isEnabled, allow, reject, toggle, syncButton, notifyOrderStatus, notifyAdminNote, syncPushSubscription };
+  return { isSupported, isEnabled, allow, reject, toggle, syncButton, notifyOrderStatus, notifyAdminNote, syncPushSubscription, syncAdminPushSubscription };
 })();
 
 // Share the current store view without carrying preview or cache-buster parameters.

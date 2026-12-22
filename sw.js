@@ -1,11 +1,11 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v96-rv-fix-green';
+const CACHE_NAME = 'h4sx-pwa-20261222-v97-admin-push';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
   './styles.css?v=20261222-rv-more-fix',
   './theme-pro.css?v=20261222-pro-v9',
-  './app.js?v=20261222-rv-more-fix',
+  './app.js?v=20261222-admin-push',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',
@@ -67,7 +67,7 @@ self.addEventListener('push', event => {
     icon: payload.icon || 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png',
     badge: payload.badge || 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png',
     tag: String(payload.tag || 'h4sx-order-update'),
-    renotify: false,
+    renotify: true,
     data: { url: String(payload.url || './') }
   };
   event.waitUntil(self.registration.showNotification(title, options));
