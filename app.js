@@ -1309,6 +1309,7 @@ function showCustomerOrderStatus() {
 }
 
 let lastCustomerOrderObservedStatus = '';
+let lastCustomerOrderObservedNote = '';
 let lastCustomerOrderObservedId = '';
 function startCustomerOrderListener(orderId) {
   stopCustomerOrderListener();
@@ -1316,20 +1317,27 @@ function startCustomerOrderListener(orderId) {
   if (lastCustomerOrderObservedId !== activeCustomerOrderId) {
     lastCustomerOrderObservedId = activeCustomerOrderId;
     lastCustomerOrderObservedStatus = '';
+    lastCustomerOrderObservedNote = '';
   }
   if (!realtimeDb || !activeCustomerOrderId) return;
   customerOrderRef = realtimeDb.ref(REALTIME_STORE_ROOT + '/customer_orders/' + activeCustomerOrderId);
   customerOrderClaimRef = realtimeDb.ref(REALTIME_STORE_ROOT + '/customer_payment_claims/' + activeCustomerOrderId);
   customerOrderRef.on('value', snapshot => {
     const previousStatus = lastCustomerOrderObservedStatus;
+    const previousNote = lastCustomerOrderObservedNote;
     activeCustomerOrder = snapshot.val();
     if (!activeCustomerOrder) return renderMissingCustomerOrder();
     lastCustomerOrderObservedStatus = String(activeCustomerOrder.status || '');
+    const currentNote = String(activeCustomerOrder.adminNote || '').trim();
+    lastCustomerOrderObservedNote = currentNote;
     renderCustomerOrderPayment();
     renderCustomerOrderStatus();
     loadCustomerOrderDelivery();
     maybeAutoOpenOrderReview(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
     window.H4SXNotifications?.notifyOrderStatus(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
+    if (currentNote && currentNote !== previousNote) {
+      window.H4SXNotifications?.notifyAdminNote(activeCustomerOrderId, currentNote, activeCustomerOrder.adminNoteUpdatedAt);
+    }
     window.H4SXNotifications?.syncPushSubscription(activeCustomerOrderId, activeCustomerOrderAccessToken);
   });
   customerOrderClaimRef.on('value', snapshot => {
@@ -11033,7 +11041,7 @@ window.H4SXNotifications = (function () {
     } else if (status === 'Completed') {
       keyPart = 'completed';
       title = 'Pesanan Selesai • ' + id;
-      body = 'Pesanan anda telah selesai diproses! Terima kasih membeli di H4SX STORE.';
+      body = 'Pesanan anda sudah selesai! Sila berikan rating kepuasan anda di H4SX STORE.';
     } else {
       return;
     }
@@ -11043,13 +11051,24 @@ window.H4SXNotifications = (function () {
     const url = window.location.origin + window.location.pathname + '?order=' + encodeURIComponent(id);
     sendBrowserNotification(title, body, dedupeKey, url);
   }
+  function notifyAdminNote(orderId, note, updatedAt) {
+    const id = String(orderId || '').trim();
+    const text = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (!id || !text) return;
+    const stamp = String(updatedAt || text.slice(0, 24));
+    const dedupeKey = id + '::note::' + stamp;
+    if (readSentMap()[dedupeKey]) return;
+    markSent(dedupeKey);
+    const url = window.location.origin + window.location.pathname + '?order=' + encodeURIComponent(id);
+    sendBrowserNotification('Nota Admin • ' + id, text, dedupeKey, url);
+  }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => { syncButton(); setTimeout(maybeShowPrompt, 2200); }, { once: true });
   } else {
     syncButton();
     setTimeout(maybeShowPrompt, 2200);
   }
-  return { isSupported, isEnabled, allow, reject, toggle, syncButton, notifyOrderStatus, syncPushSubscription };
+  return { isSupported, isEnabled, allow, reject, toggle, syncButton, notifyOrderStatus, notifyAdminNote, syncPushSubscription };
 })();
 
 // Share the current store view without carrying preview or cache-buster parameters.

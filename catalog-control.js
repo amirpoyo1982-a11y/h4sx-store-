@@ -2110,6 +2110,21 @@ async function updateCustomerOrderAdminNote(orderId, button) {
       [ROOT + '/customer_orders/' + orderId + '/adminNoteUpdatedAt']: note ? firebase.database.ServerValue.TIMESTAMP : null,
       [ROOT + '/customer_orders/' + orderId + '/updatedAt']: firebase.database.ServerValue.TIMESTAMP
     }), 'Simpan nota admin');
+    if (note) {
+      try {
+        const idToken = await firebase.auth().currentUser?.getIdToken();
+        if (idToken) {
+          fetch('/api/review-submit?notifyOrder=1', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + idToken
+            },
+            body: JSON.stringify({ action: 'push-send', orderId, status: 'AdminNote', note })
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
     notify(note ? 'Nota admin disimpan dan terus dipaparkan kepada pelanggan.' : 'Nota admin dibuang.');
   } catch (error) { notify(error.message, true); }
   finally { setBusy(button, false); }

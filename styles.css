@@ -12841,3 +12841,84 @@ body {
   color: #0284c7;
   box-shadow: 0 4px 12px rgba(7, 45, 78, 0.1);
 }
+
+/* Kemaskan paparan Kategori & Produk di skrin telefon */
+@media (max-width: 640px) {
+  #shop-section {
+    padding: 14px 12px !important;
+    border-radius: 18px !important;
+  }
+  #shop-section .catalog-marketplace-intro {
+    padding: 12px 13px !important;
+    border-radius: 14px !important;
+    gap: 10px !important;
+  }
+  #shop-section .catalog-marketplace-copy strong {
+    font-size: 13.5px !important;
+    line-height: 1.25 !important;
+  }
+  #shop-section .catalog-marketplace-copy small {
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+  }
+  #shop-section .platform-filter-bar {
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+  #shop-section .platform-card {
+    min-height: 98px !important;
+    padding: 11px !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(14, 165, 233, 0.24) !important;
+    box-shadow: 0 8px 20px rgba(7, 36, 62, 0.1) !important;
+  }
+  #shop-section .platform-card-icon {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 9px !important;
+    font-size: 11px !important;
+    top: 9px !important;
+    left: 9px !important;
+  }
+  #shop-section .platform-card-copy strong {
+    font-size: 14px !important;
+    line-height: 1.15 !important;
+  }
+  #shop-section .platform-card-copy small {
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+  }
+  #shop-section #game-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    overflow: visible !important;
+  }
+  #shop-section #game-grid > .gc {
+    padding: 8px !important;
+    gap: 7px !important;
+    border-radius: 14px !important;
+    border: 1px solid #d5e8f5 !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fcff 100%) !important;
+    box-shadow: 0 6px 16px rgba(10, 42, 68, 0.06) !important;
+    min-width: 0 !important;
+  }
+  #shop-section #game-grid .gc-icon-wrap {
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+  }
+  #shop-section #game-grid .gc-name {
+    min-height: 32px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    padding: 0 2px !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    text-align: center !important;
+  }
+}
