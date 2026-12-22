@@ -262,8 +262,6 @@
           <button type="button" role="menuitem" onclick="shareH4sxStore();closeNavMore()"><i class="fa-solid fa-share-nodes"></i><span><strong>Ajak Kawan</strong><small>Kongsi link H4SX Store</small></span></button>
           <button type="button" role="menuitem" onclick="installH4sxApp();closeNavMore()"><i class="fa-solid fa-download"></i><span><strong>Install H4SX App</strong><small>Akses pantas dari skrin utama</small></span></button>
           <button type="button" role="menuitem" onclick="hardRefreshSite();closeNavMore()"><i class="fa-solid fa-rotate"></i><span><strong>Hard Refresh</strong><small>Muat semula versi terkini</small></span></button>
-          <div class="nav-more-sep" role="separator"></div>
-          <button type="button" role="menuitem" class="is-admin" onclick="openAdminProfile();closeNavMore()"><i class="fa-solid fa-user-shield"></i><span><strong>Admin Profile</strong><small>Akses khas pentadbir</small></span></button>
         </div>
       </div>
       <button class="nav-ham" onclick="toggleMenu()" aria-label="Menu telefon"><span></span><span></span><span></span></button>
@@ -293,7 +291,6 @@
   <a onclick="openAiHelper();toggleMenu()"><i class="fa-brands fa-whatsapp"></i> H4SX Helper</a>
   <a onclick="openChangelog(true);toggleMenu()"><i class="fa-solid fa-clock-rotate-left"></i> Changelog</a>
   <a onclick="installH4sxApp();toggleMenu()"><i class="fa-solid fa-download"></i> Install H4SX App</a>
-  <a onclick="openAdminProfile();toggleMenu()"><i class="fa-solid fa-user-shield"></i> Admin Profile</a>
   <a class="hard-refresh-menu" onclick="hardRefreshSite()"><i class="fa-solid fa-rotate"></i> Hard Refresh Update</a>
   <a href="https://wa.me/6285178259060" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp Support</a>
 </div>
@@ -303,6 +300,36 @@
 function toggleNavMore(e){if(e)e.stopPropagation();var w=document.getElementById('nav-more-wrap'),m=document.getElementById('nav-more-menu'),b=document.getElementById('nav-more-btn');if(!w||!m||!b)return;var open=!w.classList.contains('is-open');w.classList.toggle('is-open',open);m.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');}
 function closeNavMore(){var w=document.getElementById('nav-more-wrap'),m=document.getElementById('nav-more-menu'),b=document.getElementById('nav-more-btn');if(!w||!m||!b)return;w.classList.remove('is-open');m.hidden=true;b.setAttribute('aria-expanded','false');}
 document.addEventListener('click',function(e){var w=document.getElementById('nav-more-wrap');if(w&&w.classList.contains('is-open')&&!w.contains(e.target))closeNavMore();});
+(function(){
+  function openSecretAdmin(){if(typeof window.openAdminProfile==='function'){window.openAdminProfile();}}
+  try{
+    var p=new URLSearchParams(window.location.search);
+    if(p.get('admin')==='1'){
+      window.addEventListener('load',function(){setTimeout(openSecretAdmin,400);});
+      p.delete('admin');
+      var q=p.toString();
+      window.history.replaceState(null,'',window.location.pathname+(q?'?'+q:'')+window.location.hash);
+    }
+  }catch(e){}
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey&&e.shiftKey&&(e.key==='A'||e.key==='a')){
+      e.preventDefault();
+      openSecretAdmin();
+    }
+  });
+  window.addEventListener('DOMContentLoaded',function(){
+    var f=document.querySelector('footer .foot-left');
+    if(!f)return;
+    var taps=0,t=0;
+    f.addEventListener('click',function(e){
+      if(e.target.closest('a'))return;
+      taps++;
+      clearTimeout(t);
+      t=setTimeout(function(){taps=0;},1800);
+      if(taps>=5){taps=0;openSecretAdmin();}
+    });
+  });
+})();
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore();});
 </script>
 <!-- SEARCH -->
