@@ -65,6 +65,15 @@ body {
   border-radius: 999px !important;
   background: linear-gradient(135deg, var(--h4-navy-2), var(--h4-cyan)) !important;
   color: #fff !important;
+  overflow: hidden !important;
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.28) !important;
+}
+.business-hours-bar .bh-icon img.bh-emoji-anim {
+  width: 30px !important;
+  height: 30px !important;
+  object-fit: contain !important;
+  display: block !important;
+  pointer-events: none !important;
 }
 .business-hours-bar .bh-status {
   border-radius: 999px !important;
