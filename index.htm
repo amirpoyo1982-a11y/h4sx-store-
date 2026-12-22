@@ -75,7 +75,7 @@
   <link rel="stylesheet" href="styles.css?v=20261222-mobile-shop">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
-  <link rel="stylesheet" href="theme-pro.css?v=20261222-pro-v2">
+  <link rel="stylesheet" href="theme-pro.css?v=20261222-pro-v4">
 </head>
 <body class="market-layout-v2">
 <div id="h4sx-intro-host" class="h4sx-intro-host" role="dialog" aria-modal="true" aria-label="Selamat datang ke H4SX Store">
@@ -1525,8 +1525,110 @@ document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') {
     var m = document.getElementById('tutorial-modal');
     if (m && !m.hidden) closeTutorialModal();
+    var fv = document.getElementById('first-visit-guide-modal');
+    if (fv && !fv.hidden) closeFirstVisitGuide(true);
   }
 });
+</script>
+<!-- WELCOME / FIRST-TIME BUYER GUIDE FRAME (sekali sahaja untuk pelawat baru) -->
+<div id="first-visit-guide-modal" class="fv-guide-backdrop" role="dialog" aria-modal="true" aria-labelledby="fv-guide-title" hidden onclick="if(event.target===this)closeFirstVisitGuide(true)">
+  <div class="fv-guide-card">
+    <button type="button" class="fv-guide-close" aria-label="Tutup" onclick="closeFirstVisitGuide(true)"><i class="fa-solid fa-xmark"></i></button>
+    <div class="fv-guide-badge"><img src="assets/animated-nav/guide.webp" alt="" width="34" height="34" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-block';"><i class="fa-solid fa-compass" style="display:none"></i></div>
+    <span class="fv-guide-eyebrow">Pelawat Baharu</span>
+    <h2 id="fv-guide-title">Perlu panduan cara pembelian?</h2>
+    <p class="fv-guide-desc">Baru pertama kali masuk ke <strong>H4SX STORE</strong>? Kami boleh terus bawa anda ke panduan langkah demi langkah supaya proses beli lebih cepat dan mudah.</p>
+    <div class="fv-guide-actions">
+      <button type="button" class="fv-guide-btn-primary" onclick="goToFirstVisitGuide()">
+        <i class="fa-solid fa-book-open"></i> Ya, bawa ke Panduan
+      </button>
+      <button type="button" class="fv-guide-btn-secondary" onclick="openFirstVisitTutorial()">
+        <i class="fa-solid fa-circle-play"></i> Tonton Video Tutorial
+      </button>
+      <button type="button" class="fv-guide-btn-skip" onclick="closeFirstVisitGuide(true)">
+        <span>Saya dah tahu, terus shopping</span>
+        <img class="fv-guide-emoji" src="assets/animated-nav/heartpuffblue.gif" alt="" width="20" height="20" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-block';">
+        <i class="fa-solid fa-heart" style="display:none;color:#0ea5e9;font-size:13px"></i>
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  var FV_KEY = 'h4sx_welcome_guide_seen_v1';
+  var fvShownThisLoad = false;
+
+  function markSeen() {
+    try { localStorage.setItem(FV_KEY, '1'); } catch (e) {}
+  }
+
+  function hasSeen() {
+    try { return localStorage.getItem(FV_KEY) === '1'; } catch (e) { return true; }
+  }
+
+  window.closeFirstVisitGuide = function(remember) {
+    var el = document.getElementById('first-visit-guide-modal');
+    if (el) el.hidden = true;
+    document.body.style.overflow = '';
+    if (remember !== false) markSeen();
+  };
+
+  window.goToFirstVisitGuide = function() {
+    window.closeFirstVisitGuide(true);
+    setTimeout(function() {
+      if (typeof goSection === 'function') {
+        goSection('guide');
+      } else {
+        var g = document.getElementById('guide');
+        if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
+  };
+
+  window.openFirstVisitTutorial = function() {
+    window.closeFirstVisitGuide(true);
+    setTimeout(function() {
+      if (typeof openTutorialModal === 'function') openTutorialModal();
+    }, 120);
+  };
+
+  function isOverlayBlocking() {
+    var closure = document.getElementById('closure-overlay');
+    if (closure) {
+      var cs = window.getComputedStyle(closure);
+      if (cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.1) return true;
+    }
+    var intro = document.getElementById('h4sx-intro-overlay');
+    if (intro && !intro.hidden && window.getComputedStyle(intro).display !== 'none') return true;
+    var tut = document.getElementById('tutorial-modal');
+    if (tut && !tut.hidden) return true;
+    return false;
+  }
+
+  function tryShowFirstVisitGuide(attempts) {
+    if (fvShownThisLoad || hasSeen()) return;
+    if (isOverlayBlocking()) {
+      if (attempts < 8) {
+        setTimeout(function() { tryShowFirstVisitGuide(attempts + 1); }, 1500);
+      }
+      return;
+    }
+    var el = document.getElementById('first-visit-guide-modal');
+    if (!el) return;
+    fvShownThisLoad = true;
+    markSeen();
+    el.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function schedule() {
+    if (hasSeen()) return;
+    setTimeout(function() { tryShowFirstVisitGuide(0); }, 1600);
+  }
+
+  if (document.readyState === 'complete') schedule();
+  else window.addEventListener('load', schedule, { once: true });
+})();
 </script>
 </body>
 </html>

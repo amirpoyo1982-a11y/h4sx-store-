@@ -443,3 +443,181 @@ footer {
     border-radius: 16px !important;
   }
 }
+
+/* 9. Frame Sambutan Pelawat Baru (Panduan Cara Pembelian) */
+.fv-guide-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(6, 24, 44, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fvFadeIn 0.24s ease;
+}
+.fv-guide-backdrop[hidden] {
+  display: none !important;
+}
+.fv-guide-card {
+  position: relative;
+  width: min(410px, 100%);
+  padding: 28px 24px 22px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f9fd 100%);
+  border: 1px solid rgba(189, 215, 235, 0.95);
+  box-shadow: 0 28px 64px rgba(6, 24, 44, 0.3);
+  text-align: center;
+  animation: fvSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fv-guide-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #d7e6f2;
+  background: #ffffff;
+  color: #466078;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.fv-guide-close:hover {
+  background: #eef6fc;
+  color: #0b2540;
+  border-color: #9ec8e6;
+}
+.fv-guide-badge {
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0b2540, #0ea5e9);
+  color: #ffffff;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 28px rgba(14, 165, 233, 0.32);
+}
+.fv-guide-badge img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  display: block;
+}
+.fv-guide-eyebrow {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.12);
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.fv-guide-card h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 900;
+  color: #0b2540;
+}
+.fv-guide-desc {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #4f677f;
+}
+.fv-guide-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fv-guide-btn-primary {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 0;
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.fv-guide-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(2, 132, 199, 0.34);
+}
+.fv-guide-btn-secondary {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: 1px solid #c6deef;
+  background: #ffffff;
+  color: #0b2540;
+  font-size: 13.5px;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.fv-guide-btn-secondary:hover {
+  background: #eef6fc;
+  border-color: #7cc4ea;
+}
+.fv-guide-btn-skip {
+  margin-top: 2px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: #647c94;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: color 0.15s ease;
+}
+.fv-guide-btn-skip .fv-guide-emoji {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+.fv-guide-btn-skip:hover {
+  color: #0b2540;
+  text-decoration: underline;
+}
+@keyframes fvFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fvSlideUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fv-guide-backdrop, .fv-guide-card { animation: none; }
+}
