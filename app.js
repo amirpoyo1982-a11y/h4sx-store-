@@ -6212,37 +6212,41 @@ async function loadReviews() {
     await checkStore();
   }
   if (!applyReviewAreaVisibility()) return;
-  if (!db) {
-    updateMainReviewStats([]);
-    if (grid) grid.innerHTML = '<div class="testi-loading">Ulasan belum tersedia.</div>';
-    return;
-  }
-  if (unsubscribeReviews) unsubscribeReviews();
-  
-  try {
-    unsubscribeReviews = db.collection('ratings')
-      .orderBy('diciptaPada', 'desc')
-      .onSnapshot(snapshot => {
-        const data = uniqueReviewRecords(orderedReviewShowcaseRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
-        latestReviewStatsData = data;
-        updateMainReviewStats(data);
-        if (isReviewMaintenanceActive()) {
-          if (isReviewsViewOpen()) renderReviewsView(true, reviewsViewShown);
-          return;
-        }
-        renderReviews(data);
-        renderHomeTopReviews(data);
-        setTimeout(initScrollReveal, 100);
-      }, error => {
-        console.error("Firebase review listener error:", error);
-        updateMainReviewStats([]);
-        if (grid) grid.innerHTML = '<div class="testi-loading">Ulasan belum dapat dimuat.</div>';
-      });
-  } catch(e) {
-    console.error("Firebase review setup error:", e);
-    updateMainReviewStats([]);
-    if (grid) grid.innerHTML = '<div class="testi-loading">Ulasan belum dapat dimuat.</div>';
-  }
+  if (unsubscribeReviews) { unsubscribeReviews(); unsubscribeReviews = null; }
+  let active = true;
+  const loadPublicReviews = async () => {
+    try {
+      const response = await fetch('/api/review-submit?publicReviews=1', { cache: 'default' });
+      const payload = await response.json().catch(() => ({}));
+      if (!active) return;
+      if (!response.ok || !Array.isArray(payload.reviews)) {
+        throw new Error(payload.error || 'Gagal memuatkan ulasan.');
+      }
+      const data = uniqueReviewRecords(orderedReviewShowcaseRecords(payload.reviews));
+      latestReviewStatsData = data;
+      updateMainReviewStats(data);
+      if (isReviewMaintenanceActive()) {
+        if (isReviewsViewOpen()) renderReviewsView(true, reviewsViewShown);
+        return;
+      }
+      renderReviews(data);
+      renderHomeTopReviews(data);
+      setTimeout(initScrollReveal, 100);
+    } catch (error) {
+      if (!active) return;
+      console.error('Public reviews fetch error:', error);
+      updateMainReviewStats([]);
+      if (grid) grid.innerHTML = '<div class="testi-loading">Ulasan belum dapat dimuat.</div>';
+    }
+  };
+  loadPublicReviews();
+  const refreshTimer = setInterval(() => {
+    if (!document.hidden && active) loadPublicReviews();
+  }, 90000);
+  unsubscribeReviews = () => {
+    active = false;
+    clearInterval(refreshTimer);
+  };
 }
 function clearReviewShowcaseTimer() {
   if (reviewShowcaseTimer) clearTimeout(reviewShowcaseTimer);
