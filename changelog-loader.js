@@ -1,42 +1,35 @@
 const CHANGELOG_DATA = {
-  title: 'Theme Pro Baru, Tutorial & Notifikasi Lengkap',
-  subtitle: 'Wajah baharu Midnight Navy yang lebih kemas, frame panduan untuk pelawat baharu, tab Tutorial Phone & PC, ulasan pilihan di halaman utama, serta notifikasi pesanan yang lebih lengkap.',
+  title: 'Wajah Baharu Sky Blue, Ulasan & Notis Update',
+  subtitle: 'Paparan kedai yang lebih cerah dan sedap mata memandang dengan tema Putih, Sky Blue & Hijau Lembut, notis kemas kini baharu, serta pembaikan ulasan pelanggan.',
   date: '22 Disember 2026',
-  releasedAt: '2026-12-22T18:00:00+08:00',
-  time: 'Update besar v6.9',
-  version: 'v6.9',
+  releasedAt: '2026-12-22T20:35:00+08:00',
+  time: 'Update besar v7.0',
+  version: 'v7.0',
   sections: [
     {
       type: 'added',
-      title: 'Rekaan & Navigasi Baharu',
+      title: 'Rekaan Putih, Sky Blue & Hijau Lembut',
       items: [
-        { icon: 'fa-wand-magic-sparkles', text: '<strong>Theme Pro Midnight Navy & Electric Cyan</strong><br>Tampilan keseluruhan kedai diperbaharui dengan warna lebih segar, kad bersih, dan susunan produk 2 lajur yang lebih kemas di telefon.' },
-        { icon: 'fa-ellipsis-vertical', text: '<strong>Menu atas lebih ringkas (⋮)</strong><br>Butang utiliti tambahan kini dikumpulkan kemas dalam satu menu dropdown supaya navigasi utama kekal lapang dan mudah digunakan.' },
-        { icon: 'fa-heart', text: '<strong>Bar Status Kedai kemas di atas</strong><br>Penunjuk waktu operasi kini kekal setempat di bahagian atas laman dengan animasi halus dan ikon baharu.' }
+        { icon: 'fa-sun', text: '<strong>Wajah utama Putih & Sky Blue</strong><br>Bahagian utama (Hero) diperbaharui dengan latar cerah, tulisan lebih jelas, dan butang yang lebih kemas di telefon serta PC.' },
+        { icon: 'fa-leaf', text: '<strong>Sentuhan Hijau Lembut pada Panduan & CTA</strong><br>Bahagian <em>Cara Membeli</em> dan jalur ajakan di bawah kini menggunakan hijau lembut yang lebih tenang dan selesa dilihat.' },
+        { icon: 'fa-heart', text: '<strong>Bar Status Kedai dengan halo beranimasi</strong><br>Ikon status kini dikelilingi cahaya animasi mengikut keadaan kedai semasa (Hijau: Open, Jingga: Slow Response, Merah: Closed).' }
       ]
     },
     {
       type: 'added',
-      title: 'Panduan & Tutorial Pembelian',
+      title: 'Notis Update & Panduan Pelawat',
       items: [
-        { icon: 'fa-compass', text: '<strong>Frame sambutan pelawat baharu</strong><br>Pengunjung kali pertama kini menerima pilihan pantas untuk terus ke panduan cara pembelian atau menonton video tutorial (dipaparkan sekali sahaja).' },
-        { icon: 'fa-circle-play', text: '<strong>Tutorial Video Phone & PC</strong><br>Tab Tutorial baharu kini menyediakan panduan mengikut peranti — <em>Phone / Mobile</em> serta <em>PC & Laptop</em> terus dalam satu modal.' }
-      ]
-    },
-    {
-      type: 'added',
-      title: 'Ulasan & Notifikasi Pesanan',
-      items: [
-        { icon: 'fa-star', text: '<strong>Ulasan Pilihan Pembeli di halaman utama</strong><br>Seksyen baharu memaparkan purata rating keseluruhan dan 3 ulasan pilihan daripada pembeli disahkan.' },
-        { icon: 'fa-bell', text: '<strong>Notifikasi status lebih lengkap</strong><br>Pelanggan kini turut menerima notis apabila pesanan berstatus <em>Sedang Diproses</em>, <em>Selesai</em> (berserta peringatan rating kepuasan), serta apabila terdapat nota kemas kini pesanan.' }
+        { icon: 'fa-arrows-rotate', text: '<strong>Menu "Update Baharu Dikesan" lebih kemas</strong><br>Kad notis kemas kini laman kini berwajah putih &amp; sky blue dengan ikon refresh beranimasi dan pilihan butang yang lebih jelas.' },
+        { icon: 'fa-compass', text: '<strong>Panduan pelawat baharu & Tutorial Phone / PC</strong><br>Pengunjung kali pertama boleh terus ke panduan cara membeli atau menonton video tutorial mengikut peranti.' }
       ]
     },
     {
       type: 'fixed',
-      title: 'Penambahbaikan & Bahasa',
+      title: 'Ulasan & Pembaikan Pepijat',
       items: [
-        { icon: 'fa-language', text: '<strong>Penyeragaman Bahasa Melayu Malaysia</strong><br>Istilah kedai kini lebih konsisten di seluruh laman termasuk <em>Sejarah Transaksi</em>, <em>akaun</em>, dan <em>peranti</em>.' },
-        { icon: 'fa-calendar-day', text: '<strong>Paparan tarikh ulasan lebih ringkas</strong><br>Format tarikh ulasan kini lebih kemas dan mudah dibaca di semua saiz skrin.' }
+        { icon: 'fa-comment-dots', text: '<strong>Fix butang "Baca lagi" / "Sembunyi" ulasan</strong><br>Butang kembang/kecilkan ulasan kini hanya muncul pada ulasan yang betul-betul panjang dan dipotong.' },
+        { icon: 'fa-user-shield', text: '<strong>Label ulasan privasi lebih kemas</strong><br>Ulasan tanpa nama kini dipaparkan sebagai <em>Pelanggan #N</em> supaya lebih jelas dan profesional.' },
+        { icon: 'fa-language', text: '<strong>Bahasa Melayu Malaysia lebih konsisten</strong><br>Istilah kedai diselaraskan termasuk <em>Sejarah Transaksi</em>, <em>akaun</em>, dan <em>peranti</em>.' }
       ]
     }
   ]

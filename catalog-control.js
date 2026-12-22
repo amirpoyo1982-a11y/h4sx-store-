@@ -222,11 +222,16 @@ function startListeners() {
     const value = snapshot.val() || {};
     const nextOrders = Object.entries(value).map(([key, order]) => ({...(order || {}), id:order?.id || key}));
     const nextIds = new Set(nextOrders.map(order => String(order.id)));
+    const newOrderIds = customerOrdersReady ? [...nextIds].filter(id => !knownCustomerOrderIds.has(id)) : [];
     customerOrders = nextOrders;
     knownCustomerOrderIds = nextIds;
     if (!customerOrdersReady) customerOrdersReady = true;
     scheduleCustomerOrdersRender();
     markSynced();
+    if (newOrderIds.length) {
+      speakNewCustomerOrder(newOrderIds.length);
+      notify(newOrderIds.length > 1 ? newOrderIds.length + ' order baru masuk!' : 'Order baru masuk: ' + newOrderIds[0]);
+    }
   }, realtimeError);
   database.ref(ROOT + '/customer_payment_claims').on('value', snapshot => {
     const nextClaims = snapshot.val() || {};
