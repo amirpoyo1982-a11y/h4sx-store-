@@ -53,9 +53,10 @@ body {
   background: transparent !important;
 }
 .business-hours-bar .bh-inner {
-  width: min(680px, 100%) !important;
-  min-height: 50px !important;
-  padding: 8px 12px 8px 10px !important;
+  width: min(700px, 100%) !important;
+  min-height: 64px !important;
+  padding: 10px 14px 10px 12px !important;
+  gap: 14px !important;
   border-radius: 999px !important;
   border: 1px solid rgba(189, 215, 235, 0.9) !important;
   background: rgba(255, 255, 255, 0.96) !important;
@@ -64,7 +65,15 @@ body {
 .business-hours-bar .bh-icon {
   position: relative !important;
   z-index: 1 !important;
-  border-radius: 999px !important;
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px !important;
+  flex-shrink: 0 !important;
+  padding: 5px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 16px !important;
   background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%) !important;
   color: #0284c7 !important;
   overflow: visible !important;
@@ -74,49 +83,50 @@ body {
 .business-hours-bar .bh-icon::after {
   content: "" !important;
   position: absolute !important;
-  border-radius: 999px !important;
   pointer-events: none !important;
 }
 .business-hours-bar .bh-icon::before {
-  inset: -3.5px !important;
+  inset: -3px !important;
   z-index: -1 !important;
   padding: 2.5px !important;
-  background: conic-gradient(from 0deg, #0ea5e9, #38bdf8, rgba(14, 165, 233, 0.12), #0284c7, #0ea5e9) !important;
+  border-radius: 19px !important;
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8, rgba(14, 165, 233, 0.35), #0284c7) !important;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: bhHaloSpin 3.4s linear infinite !important;
+  animation: bhHaloPulse 2.6s ease-in-out infinite !important;
 }
 .business-hours-bar .bh-icon::after {
-  inset: -7px !important;
+  inset: -6px !important;
   z-index: -2 !important;
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.45) 0%, rgba(14, 165, 233, 0) 70%) !important;
+  border-radius: 22px !important;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.4) 0%, rgba(14, 165, 233, 0) 72%) !important;
   animation: bhHaloPulse 2.4s ease-in-out infinite !important;
 }
 .business-hours-bar .bh-inner:has(.bh-status.is-open) .bh-icon::before {
-  background: conic-gradient(from 0deg, #10b981, #34d399, rgba(16, 185, 129, 0.15), #059669, #10b981) !important;
+  background: linear-gradient(135deg, #10b981, #34d399, rgba(16, 185, 129, 0.35), #059669) !important;
 }
 .business-hours-bar .bh-inner:has(.bh-status.is-open) .bh-icon::after {
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.55) 0%, rgba(16, 185, 129, 0) 70%) !important;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.48) 0%, rgba(16, 185, 129, 0) 72%) !important;
 }
 .business-hours-bar .bh-inner:has(.bh-status.is-slow) .bh-icon::before {
-  background: conic-gradient(from 0deg, #f59e0b, #fbbf24, rgba(245, 158, 11, 0.15), #d97706, #f59e0b) !important;
+  background: linear-gradient(135deg, #f59e0b, #fbbf24, rgba(245, 158, 11, 0.35), #d97706) !important;
 }
 .business-hours-bar .bh-inner:has(.bh-status.is-slow) .bh-icon::after {
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.55) 0%, rgba(245, 158, 11, 0) 70%) !important;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.48) 0%, rgba(245, 158, 11, 0) 72%) !important;
 }
 .business-hours-bar .bh-inner:has(.bh-status.is-closed) .bh-icon::before {
-  background: conic-gradient(from 0deg, #ef4444, #f87171, rgba(239, 68, 68, 0.15), #dc2626, #ef4444) !important;
+  background: linear-gradient(135deg, #ef4444, #f87171, rgba(239, 68, 68, 0.35), #dc2626) !important;
 }
 .business-hours-bar .bh-inner:has(.bh-status.is-closed) .bh-icon::after {
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.52) 0%, rgba(239, 68, 68, 0) 70%) !important;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.46) 0%, rgba(239, 68, 68, 0) 72%) !important;
 }
 @keyframes bhHaloSpin {
   to { transform: rotate(360deg); }
 }
 @keyframes bhHaloPulse {
-  0%, 100% { transform: scale(0.95); opacity: 0.55; }
-  50% { transform: scale(1.12); opacity: 1; }
+  0%, 100% { transform: scale(0.97); opacity: 0.72; }
+  50% { transform: scale(1.04); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .business-hours-bar .bh-icon::before,
@@ -125,9 +135,9 @@ body {
   }
 }
 .business-hours-bar .bh-icon img.bh-emoji-anim {
-  width: 30px !important;
-  height: 30px !important;
-  border-radius: 999px !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 11px !important;
   object-fit: contain !important;
   display: block;
   pointer-events: none !important;
@@ -136,12 +146,40 @@ body {
   display: none !important;
 }
 .business-hours-bar .bh-icon .bh-emoji-text {
-  font-size: 21px;
+  font-size: 30px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+@media (max-width: 600px) {
+  .business-hours-bar .bh-inner {
+    min-height: 58px !important;
+    padding: 8px 10px !important;
+    gap: 11px !important;
+  }
+  .business-hours-bar .bh-icon {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    padding: 4px !important;
+    border-radius: 13px !important;
+  }
+  .business-hours-bar .bh-icon::before {
+    border-radius: 16px !important;
+  }
+  .business-hours-bar .bh-icon::after {
+    border-radius: 19px !important;
+  }
+  .business-hours-bar .bh-icon img.bh-emoji-anim {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 9px !important;
+  }
+  .business-hours-bar .bh-icon .bh-emoji-text {
+    font-size: 26px;
+  }
 }
 .business-hours-bar .bh-status {
   border-radius: 999px !important;
