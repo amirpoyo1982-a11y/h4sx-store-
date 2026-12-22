@@ -1284,7 +1284,8 @@ async function markCustomerOrderPaid() {
         orderId: activeCustomerOrderId,
         accessToken: activeCustomerOrderAccessToken,
         image: proofImage,
-        replace: isReplace
+        replace: isReplace,
+        clientHint: getH4sxClientHint()
       })
     });
     const result = await response.json().catch(() => ({}));

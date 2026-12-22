@@ -2096,7 +2096,7 @@ function renderCustomerOrders() {
       : '';
     return '<article class="customer-order-row status-' + escapeHtml(status.toLowerCase().replace(/\s+/g, '-')) + (isCompact ? ' is-compact-completed' : '') + '">' +
       '<div class="customer-order-row-head"><div><span>' + (isCompleted ? '✅ ' : '') + escapeHtml(status) + '</span><strong>' + escapeHtml(order.id) + (isCompact ? ' <em>• ' + escapeHtml(privateData.customerName || '-') + '</em>' : '') + '</strong><small>' + formatAdminOrderDate(order.createdAt) + '</small></div><div class="order-head-right"><b>RM' + Number(order.total || 0).toFixed(2) + '</b>' + compactToggle + '</div></div>' +
-      '<div class="customer-order-row-info"><div><small>PELANGGAN</small><strong>' + escapeHtml(privateData.customerName || 'Data private belum dimuat') + '</strong><span>' + escapeHtml(privateData.phone || order.phoneMasked || '-') + '</span></div><div><small>ITEM</small><strong>' + escapeHtml(items.map(item => item.name + ' ×' + Number(item.qty || 1)).join(', ') || '-') + '</strong><span>' + escapeHtml(privateData.username ? 'Username: ' + privateData.username : '') + '</span></div></div>' +
+      '<div class="customer-order-row-info"><div><small>PELANGGAN</small><strong>' + escapeHtml(privateData.customerName || 'Data private belum dimuat') + '</strong><span>' + escapeHtml(privateData.phone || order.phoneMasked || '-') + '</span>' + (order.customerId ? '<span class="order-cust-id">ID: ' + escapeHtml(order.customerId) + '</span>' : '') + '</div><div><small>ITEM</small><strong>' + escapeHtml(items.map(item => item.name + ' ×' + Number(item.qty || 1)).join(', ') || '-') + '</strong><span>' + escapeHtml(privateData.username ? 'Username: ' + privateData.username : '') + '</span></div></div>' +
       (privateData.note ? '<div class="customer-order-note"><i class="fa-regular fa-note-sticky"></i><span><b>Nota pelanggan</b>' + escapeHtml(privateData.note) + '</span></div>' : '') +
       '<div class="customer-order-proof' + (claim.hasProof ? '' : ' is-missing') + '">' + (claim.hasProof
         ? '<button type="button" class="customer-order-proof-thumb" data-action="view-payment-proof" data-id="' + escapeHtml(order.id) + '" title="Lihat bukti pembayaran"><span style="display:grid;place-items:center;width:100%;height:100%;background:#10233b;color:var(--cyan);font-size:28px"><i class="fa-solid fa-receipt"></i></span></button><div class="customer-order-proof-copy"><small>BUKTI PEMBAYARAN</small><strong>Pelanggan telah hantar resit</strong><span>Dihantar: ' + formatAdminOrderDate(claim.claimedAt) + '</span></div><button class="ghost" data-action="view-payment-proof" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-eye"></i> Lihat Bukti</button>'
@@ -2110,6 +2110,7 @@ function renderCustomerOrders() {
       '<label class="wide">License / Kod Pengaktifan<input data-delivery-field="licenseKey" value="' + escapeHtml(delivery.licenseKey || '') + '" placeholder="License key atau kod aktivasi aplikasi"></label></div><button class="primary" data-action="save-customer-delivery" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-shield-halved"></i> Simpan Maklumat Serahan</button></div>' +
       '<div class="customer-order-row-actions"><select data-order-status="' + escapeHtml(order.id) + '">' + statusOptions + '</select><button class="primary" data-action="save-customer-order" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-floppy-disk"></i> Simpan status</button>' +
       (['Menunggu Pengesahan','Pesanan anda sedang disahkan'].includes(status) ? '<button class="confirm-payment" data-action="confirm-customer-payment" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-check-double"></i> Confirm Bayaran</button>' : '') +
+      (order.customerId || privateData.phone ? '<button class="ghost" data-action="moderate-customer" data-target="' + escapeHtml(order.customerId || privateData.phone || '') + '"><i class="fa-solid fa-shield-halved"></i> Amaran / Ban</button>' : '') +
       '<button class="delete-customer-order" data-action="delete-customer-order" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-trash"></i> Delete</button></div></article>';
   }).join('') : '<div class="empty">Tiada pesanan sepadan.</div>';
   hydrateCustomerOrderDeliveries(filtered);
@@ -2325,6 +2326,17 @@ byId('customer-orders-list').addEventListener('click', event => {
     if (expandedCompletedOrders.has(orderId)) expandedCompletedOrders.delete(orderId);
     else expandedCompletedOrders.add(orderId);
     renderCustomerOrders();
+    return;
+  }
+  if (button.dataset.action === 'moderate-customer') {
+    const target = button.dataset.target || '';
+    document.querySelector('[data-tab="security"]')?.click();
+    const input = byId('sec-target-input');
+    if (input) {
+      input.value = target;
+      input.focus();
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     return;
   }
   if (button.dataset.action === 'delete-customer-order') return deleteCustomerOrder(orderId, button);
