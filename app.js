@@ -6793,11 +6793,39 @@ function renderReviewsView(reset = false, keep = 0) {
     reviewsViewShown += slice.length;
   }
   bindReviewChatVideos();
+  syncReviewReadMoreButtons(list);
   if (more) more.hidden = reviewsViewShown >= items.length;
   if (status) {
     status.textContent = reviewsViewShown >= items.length
       ? items.length + ' ulasan dipaparkan.'
       : 'Menunjukkan ' + reviewsViewShown + ' daripada ' + items.length + ' ulasan.';
+  }
+}
+
+let reviewReadMoreResizeBound = false;
+function syncReviewReadMoreButtons(root = document.getElementById('reviews-list')) {
+  if (!root) return;
+  const update = () => {
+    root.querySelectorAll('.rv-card').forEach(card => {
+      const btn = card.querySelector('.rv-card-more');
+      const textEl = card.querySelector('.rv-card-text');
+      if (!btn || !textEl) return;
+      if (card.classList.contains('is-open')) {
+        btn.hidden = false;
+        return;
+      }
+      const isClipped = textEl.scrollHeight > textEl.clientHeight + 2;
+      btn.hidden = !isClipped;
+    });
+  };
+  requestAnimationFrame(update);
+  if (!reviewReadMoreResizeBound) {
+    reviewReadMoreResizeBound = true;
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => syncReviewReadMoreButtons(), 120);
+    }, { passive: true });
   }
 }
 

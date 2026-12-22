@@ -1,11 +1,11 @@
-const CACHE_NAME = 'h4sx-pwa-20261222-v95-bh-white';
+const CACHE_NAME = 'h4sx-pwa-20261222-v96-rv-fix-green';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
-  './styles.css?v=20261222-mobile-shop',
-  './theme-pro.css?v=20261222-pro-v8',
-  './app.js?v=20261222-pelanggan-id',
+  './styles.css?v=20261222-rv-more-fix',
+  './theme-pro.css?v=20261222-pro-v9',
+  './app.js?v=20261222-rv-more-fix',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',

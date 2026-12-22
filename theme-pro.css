@@ -427,10 +427,51 @@ body {
   box-shadow: 0 6px 16px rgba(6, 24, 44, 0.04) !important;
 }
 #guide .step-icon {
-  background: linear-gradient(135deg, var(--h4-navy-2), var(--h4-cyan)) !important;
+  background: linear-gradient(135deg, #6ee7b7 0%, #34d399 55%, #10b981 100%) !important;
   color: #ffffff !important;
   border-radius: 13px !important;
-  box-shadow: 0 10px 20px rgba(14, 165, 233, 0.22) !important;
+  box-shadow: 0 10px 20px rgba(16, 185, 129, 0.24) !important;
+}
+#guide .step-n {
+  color: #059669 !important;
+}
+
+/* 8b. Band CTA Bawah — Hijau Lembut Segar (tiada biru gelap) */
+#home-cta-band.home-cta-band {
+  border: 1px solid #a7f3d0 !important;
+  background:
+    radial-gradient(circle at 90% 15%, rgba(52, 211, 153, 0.24), transparent 42%),
+    radial-gradient(circle at 8% 100%, rgba(167, 243, 208, 0.45), transparent 45%),
+    linear-gradient(135deg, #f0fdf4 0%, #dcfce7 55%, #bbf7d0 100%) !important;
+  color: #064e3b !important;
+  box-shadow: 0 16px 38px rgba(16, 185, 129, 0.14) !important;
+}
+#home-cta-band .home-cta-copy small {
+  color: #059669 !important;
+}
+#home-cta-band .home-cta-copy h2 {
+  color: #064e3b !important;
+}
+#home-cta-band .home-cta-copy p {
+  color: #1f5c46 !important;
+}
+#home-cta-band .home-cta-actions button {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #065f46 !important;
+  border: 1px solid #86efac !important;
+}
+#home-cta-band .home-cta-actions button:hover {
+  background: #ffffff !important;
+  border-color: #34d399 !important;
+}
+#home-cta-band .home-cta-actions button.is-primary {
+  border: 0 !important;
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px rgba(16, 185, 129, 0.26) !important;
+}
+#home-cta-band .home-cta-actions button.is-primary:hover {
+  background: linear-gradient(135deg, #059669, #047857) !important;
 }
 
 /* 9. FAQ Moden */
