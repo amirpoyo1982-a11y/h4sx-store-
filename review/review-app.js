@@ -2996,7 +2996,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   }
   const formProfileZoom = window.H4ReviewMedia.createProfileZoom(avatarPreview.closest('.profile-picker-top') || avatarPreview, updatePreview);
   function updatePreview() {
-    const nama  = anonymousReviewName.checked ? "customer has#N" : namaPelanggan.value.trim();
+    const nama  = anonymousReviewName.checked ? "Pelanggan #N" : namaPelanggan.value.trim();
     const warna = pilihanWarna || warnaAuto(nama);
     const officialLogo = adminOk() && !customerPreviewMode && document.getElementById("adminOfficialReview").checked;
     const previewSrc = officialLogo ? H4SX_LOGO_URL : profileImgB64;
@@ -3405,7 +3405,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   butangHantar.addEventListener("click", async () => {
     const kod    = kodVerification.value.trim().toUpperCase();
     const isAnonymous = anonymousReviewName.checked;
-    const nama   = isAnonymous ? "customer has#N" : namaPelanggan.value.trim();
+    const nama   = isAnonymous ? "Pelanggan #N" : namaPelanggan.value.trim();
     const bintang = parseInt(pilihBintang.value);
     let ulasan = ulasanPelanggan.value.trim();
 

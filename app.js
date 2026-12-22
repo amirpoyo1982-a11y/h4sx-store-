@@ -10445,7 +10445,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const storeProfileZoom = window.H4ReviewMedia.createProfileZoom(avatar.closest('.h4rf-profile'), () => updateAvatar());
   const updateAvatar = () => {
-    const displayName = anonymousName.checked ? 'customer has#N' : name.value;
+    const displayName = anonymousName.checked ? 'Pelanggan #N' : name.value;
     const color = selectedColor || autoColor(displayName);
     avatar.style.backgroundColor = color;
     avatarText.textContent = selectedEmoji || (displayName.trim().charAt(0).toUpperCase() || 'H');
@@ -10636,7 +10636,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const orderAuthCtx = activeH4ReviewOrder?.orderId && activeH4ReviewOrder?.accessToken ? activeH4ReviewOrder : null;
     const reviewCode = orderAuthCtx ? orderAuthCtx.orderId : code.value.trim().toUpperCase();
     const isAnonymous = anonymousName.checked;
-    const customerName = isAnonymous ? 'customer has#N' : name.value.trim();
+    const customerName = isAnonymous ? 'Pelanggan #N' : name.value.trim();
     let reviewText = review.value.trim();
     const blocked = /^(anjing|babi|sial|bodoh|bangang|bangsat|celaka|laknat)$/i.test(customerName) || /(pukimak|kimak|puki|butoh|butuh|kontol|memek|lancau|lanjiao|cibai|jibai|pundek|fuck|shit|bitch|asshole|nigger|nigga|keling)/i.test(customerName);
     const tncBox = document.getElementById('h4rf-tnc');
