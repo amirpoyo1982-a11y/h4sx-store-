@@ -17,6 +17,46 @@ export function createModerationHandler(getServices=firebaseServices){return asy
       return res.status(200).json(result);
     }
     const reviewStore=isSupabaseConfigured()?createSupabaseFirestore():firestore;
+    const ALLOWED_COLS=new Set(['ratings','config','review_reports','admin_audit','review_codes','review_pending','review_votes']);
+    const reviveSentinels=val=>{
+      if(val===null||val===undefined)return val;
+      if(Array.isArray(val))return val.map(reviveSentinels);
+      if(typeof val==='object'){
+        if(val.__h4sx_now__===true)return new Date().toISOString();
+        if(val.__h4sx_delete__===true)return {__h4sx_delete__:true};
+        const out={};
+        for(const [k,v] of Object.entries(val))out[k]=reviveSentinels(v);
+        return out;
+      }
+      return val;
+    };
+    const isSafeDocId=v=>/^[A-Za-z0-9._-]{1,160}$/.test(String(v||''));
+    if(action==='collection-list'){
+      const col=String(req.body?.collection||'').trim();
+      if(!ALLOWED_COLS.has(col))return res.status(400).json({error:'Koleksi tidak dibenarkan.'});
+      const snap=await reviewStore.collection(col).get();
+      return res.status(200).json({success:true,storage:isSupabaseConfigured()?'supabase':'firestore',docs:snap.docs.map(d=>({id:d.id,data:d.data()||{}}))});
+    }
+    if(action==='doc-set'){
+      const col=String(req.body?.collection||'').trim(),docId=String(id||req.body?.docId||'').trim();
+      if(!ALLOWED_COLS.has(col)||!isSafeDocId(docId))return res.status(400).json({error:'Sasaran dokumen tidak sah.'});
+      const data=reviveSentinels(req.body?.data||{});
+      await reviewStore.doc(`${col}/${docId}`).set(data,req.body?.merge?{merge:true}:undefined);
+      return res.status(200).json({success:true,storage:isSupabaseConfigured()?'supabase':'firestore',id:docId});
+    }
+    if(action==='doc-update'){
+      const col=String(req.body?.collection||'').trim(),docId=String(id||req.body?.docId||'').trim();
+      if(!ALLOWED_COLS.has(col)||!isSafeDocId(docId))return res.status(400).json({error:'Sasaran dokumen tidak sah.'});
+      const patch=reviveSentinels(req.body?.patch||{});
+      await reviewStore.doc(`${col}/${docId}`).update(patch);
+      return res.status(200).json({success:true,storage:isSupabaseConfigured()?'supabase':'firestore',id:docId});
+    }
+    if(action==='doc-delete'){
+      const col=String(req.body?.collection||'').trim(),docId=String(id||req.body?.docId||'').trim();
+      if(!ALLOWED_COLS.has(col)||!isSafeDocId(docId))return res.status(400).json({error:'Sasaran dokumen tidak sah.'});
+      await reviewStore.doc(`${col}/${docId}`).delete();
+      return res.status(200).json({success:true,storage:isSupabaseConfigured()?'supabase':'firestore',id:docId});
+    }
     if(action==='codes-list'){
       const [codesSnap,ratingsSnap,pendingSnap]=await Promise.all([
         reviewStore.collection('review_codes').get(),

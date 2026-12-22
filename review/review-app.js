@@ -3495,10 +3495,10 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     if (!teks.trim()) { showToast("Taip balasan dahulu.", "error"); return; }
     btn.disabled=true; btn.textContent="Menghantar...";
     try {
-      await updateDoc(doc(db,"ratings",id), { balasanAdmin:teks.trim(), balasanPada:serverTimestamp(), balasanDibuang:false });
+      await sbUpdate("ratings", id, { balasanAdmin:teks.trim(), balasanPada:new Date().toISOString(), balasanDibuang:false });
       showToast("Balasan berjaya dikemaskini.", "success");
     } catch(err) {
-      console.error(err); showToast("Gagal hantar balasan.", "error");
+      console.error(err); showToast(err?.message || "Gagal hantar balasan.", "error");
     } finally { btn.disabled=false; btn.textContent="Hantar Balasan"; }
   }
 
@@ -3550,16 +3550,16 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     btn.disabled = true;
     btn.textContent = "Menyimpan...";
     try {
-      const payload = { diciptaPada: Timestamp.fromDate(date), masaDieditPada: serverTimestamp() };
+      const payload = { diciptaPada: date.toISOString(), masaDieditPada: new Date().toISOString() };
       if (reviewAdminSettings.autoReply !== false && reviewAllowsAutoReply(dataDoc)) {
         payload.balasanAdmin = buildAutoReply(dataDoc.nama);
-        payload.balasanPada = serverTimestamp();
+        payload.balasanPada = new Date().toISOString();
       }
-      await updateDoc(doc(db,"ratings",id), payload);
+      await sbUpdate("ratings", id, payload);
       showToast("Tarikh dan masa review berjaya diedit.", "success");
     } catch(err) {
       console.error(err);
-      showToast("Gagal edit masa. Semak rules admin update ratings.", "error");
+      showToast(err?.message || "Gagal edit masa.", "error");
     } finally {
       btn.disabled = false;
       btn.textContent = "Simpan Masa";
@@ -3616,11 +3616,11 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     if (!mintaAdmin() || !['hidePinLabel', 'hideReviewTime'].includes(field)) return;
     button.disabled = true;
     try {
-      await updateDoc(doc(db, 'ratings', id), { [field]: hidden });
+      await sbUpdate('ratings', id, { [field]: hidden });
       showToast(field === 'hidePinLabel' ? (hidden ? 'Label Pin disorok. Kedudukan semat kekal.' : 'Label Pin ditunjukkan.') : (hidden ? 'Tarikh dan masa disorok.' : 'Tarikh dan masa ditunjukkan.'), 'success');
     } catch (error) {
       console.error('Tetapan paparan ulasan gagal:', error);
-      showToast('Tetapan gagal disimpan. Cuba lagi.', 'error');
+      showToast(error?.message || 'Tetapan gagal disimpan. Cuba lagi.', 'error');
     } finally { button.disabled = false; }
   }
 
@@ -3631,15 +3631,15 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     btn.disabled = true;
     btn.textContent = "Memadam...";
     try {
-      await updateDoc(doc(db, "ratings", id), {
-        balasanAdmin: deleteField(),
-        balasanPada: deleteField(),
+      await sbUpdate("ratings", id, {
+        balasanAdmin: { __h4sx_delete__: true },
+        balasanPada: { __h4sx_delete__: true },
         balasanDibuang: true
       });
       showToast("Balasan admin berjaya dipadam.", "success");
     } catch (err) {
       console.error(err);
-      showToast("Gagal padam balasan admin. Semak Firebase Rules.", "error");
+      showToast(err?.message || "Gagal padam balasan admin.", "error");
       btn.disabled = false;
       btn.textContent = asalText;
     }
@@ -4540,6 +4540,24 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   let queuedReviews=[],queueLoading=false,editDurationDirty=false,editDurationSaving=false;
   function adminReviewRecords(){const ids=new Set(allDocs.map(r=>r.id));return [...allDocs,...queuedReviews.filter(r=>!ids.has(r.id))];}
   async function moderationRequest(payload,signal){const response=await fetch('/api/review-moderation',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await currentUser.getIdToken()},body:JSON.stringify(payload),signal});const data=await response.json();if(!response.ok)throw Error(data.error||'Moderasi gagal.');return data;}
+  function sbSerialize(value){
+    if(value===null||value===undefined)return value;
+    if(value instanceof Date)return value.toISOString();
+    if(typeof value?.toDate==='function')return value.toDate().toISOString();
+    if(typeof value==='object'){
+      if(value._methodName==='serverTimestamp'||value?.constructor?.name==='ServerTimestampTransform')return {__h4sx_now__:true};
+      if(value._methodName==='deleteField'||value?.constructor?.name==='DeleteFieldTransform')return {__h4sx_delete__:true};
+      if(Array.isArray(value))return value.map(sbSerialize);
+      const out={};
+      for(const [k,v] of Object.entries(value))out[k]=sbSerialize(v);
+      return out;
+    }
+    return value;
+  }
+  async function sbList(collection){const res=await moderationRequest({action:'collection-list',collection});return Array.isArray(res?.docs)?res.docs:[];}
+  async function sbSet(collection,id,data,merge=false){const res=await moderationRequest({action:'doc-set',collection,id,data:sbSerialize(data),merge});if(collection==='ratings')loadPublicReviewsFromApi();return res;}
+  async function sbUpdate(collection,id,patch){const res=await moderationRequest({action:'doc-update',collection,id,patch:sbSerialize(patch)});if(collection==='ratings')loadPublicReviewsFromApi();return res;}
+  async function sbDelete(collection,id){const res=await moderationRequest({action:'doc-delete',collection,id});if(collection==='ratings')loadPublicReviewsFromApi();return res;}
   let adminHistoryRecords=[],adminHistoryCursor=null,adminHistoryLoading=false,adminHistoryVersion=0,adminHistoryController=null;
   function clearAdminReviewHistory(){
     adminHistoryVersion++;adminHistoryController?.abort();adminHistoryController=null;
@@ -4728,7 +4746,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     }
     if(action==="delete"){if(!confirm(`Backup dan padam ${ids.length} ulasan secara kekal?`))return;const backup=await Promise.all(records.map(async record=>record.pendingSource?{...record,...(await moderationRequest({action:"detail",id:record.id})).review}:record));downloadAdminData(backup,`h4sx-review-backup-${Date.now()}.json`);}
     let reply="";if(action==="reply"){reply=prompt("Balasan untuk ulasan dipilih:",getAdminReplyTemplate(records[0]?.bintang,records[0]?.nama));if(!reply?.trim())return;}
-    try{await Promise.all(records.map(r=>r.pendingSource?moderationRequest({action:action==="publish"?"approve":action==="hide"||action==="reject"?"reject":action,id:r.id}):action==="delete"?moderationRequest({action:"delete",id:r.id}):action==="publish"?(moderationRequest({action:"approve",id:r.id})):(action==="hide"||action==="reject")?updateDoc(doc(db,"ratings",r.id),{moderationStatus:action==="reject"?"rejected":"hidden",moderatedAt:serverTimestamp()}):action==="feature"?updateDoc(doc(db,"ratings",r.id),{featured:!r.featured,featuredAt:serverTimestamp()}):updateDoc(doc(db,"ratings",r.id),{balasanAdmin:reply.trim(),balasanPada:serverTimestamp(),balasanDibuang:false})));await logAdminAction(action,ids.join(","),`${ids.length} ulasan`);selectedAdminReviews.clear();await loadQueuedReviews();showToast("Tindakan admin berjaya disimpan.","success");}catch(err){console.error(err);showToast("Tindakan gagal. Semak Firestore Rules admin.","error");}
+    try{await Promise.all(records.map(r=>r.pendingSource?moderationRequest({action:action==="publish"?"approve":action==="hide"||action==="reject"?"reject":action,id:r.id}):action==="delete"?moderationRequest({action:"delete",id:r.id}):action==="publish"?(moderationRequest({action:"approve",id:r.id})):(action==="hide"||action==="reject")?sbUpdate("ratings",r.id,{moderationStatus:action==="reject"?"rejected":"hidden",moderatedAt:new Date().toISOString()}):action==="feature"?sbUpdate("ratings",r.id,{featured:!r.featured,featuredAt:new Date().toISOString()}):sbUpdate("ratings",r.id,{balasanAdmin:reply.trim(),balasanPada:new Date().toISOString(),balasanDibuang:false})));await logAdminAction(action,ids.join(","),`${ids.length} ulasan`);selectedAdminReviews.clear();await loadQueuedReviews();showToast("Tindakan admin berjaya disimpan ke Supabase.","success");}catch(err){console.error(err);showToast(err?.message||"Tindakan gagal.","error");}
   }
 
   const REPORT_HISTORY_KEY="h4sx_review_report_history_v2";
@@ -4766,21 +4784,35 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       else showToast(err.message||"Laporan gagal dihantar. Cuba semula.","error");
     }finally{reportSubmitBusy=false;if(button){button.disabled=false;button.innerHTML='<i class="fa-regular fa-flag"></i> Lapor';}}
   }
+  async function refreshAdminReportsAndAudit(){
+    if(!adminOk())return;
+    try{
+      const docs=await sbList("review_reports");
+      adminReports=docs.map(d=>({id:d.id,...(d.data||{})})).sort((a,b)=>reviewRecordTime(b.createdAt)-reviewRecordTime(a.createdAt));
+      renderAdminReports();
+    }catch(err){
+      console.error("Admin report load gagal:",err);
+      const box=document.getElementById("adminReportList");
+      if(box)box.innerHTML=adminEmpty(err?.message||"Laporan gagal dimuatkan dari Supabase.","fa-lock");
+    }
+    try{
+      const auditDocs=await sbList("admin_audit");
+      adminAudit=auditDocs.map(d=>({id:d.id,...(d.data||{})})).sort((a,b)=>reviewRecordTime(b.createdAt||b.time)-reviewRecordTime(a.createdAt||a.time));
+      renderAdminAudit();renderAdminDashboard();
+    }catch(_){renderAdminAudit();}
+  }
   function startAdminCenterStreams(){
     if(!adminOk())return;
-    if(!stopAdminReports)stopAdminReports=onSnapshot(collection(db,"review_reports"),snap=>{
-      adminReports=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>reviewRecordTime(b.createdAt)-reviewRecordTime(a.createdAt));
-      renderAdminReports();
-    },err=>{
-      console.error("Admin report stream gagal:",err);
-      const box=document.getElementById("adminReportList");
-      if(box)box.innerHTML=adminEmpty(err?.code==="permission-denied"?"Firestore Rules belum membenarkan admin membaca review_reports.":"Laporan gagal dimuatkan. Semak sambungan Firebase.","fa-lock");
-    });
-    if(!stopAdminAudit)stopAdminAudit=onSnapshot(query(collection(db,"admin_audit"),orderBy("createdAt","desc")),snap=>{adminAudit=snap.docs.map(d=>({id:d.id,...d.data()}));renderAdminAudit();renderAdminDashboard();},()=>renderAdminAudit());
+    if(!stopAdminReports){
+      const timer=setInterval(()=>{if(adminOk()&&!document.hidden)refreshAdminReportsAndAudit();},60000);
+      stopAdminReports=()=>clearInterval(timer);
+      stopAdminAudit=()=>{};
+      refreshAdminReportsAndAudit();
+    }
   }
   function renderAdminReports(){const box=document.getElementById("adminReportList");if(!box)return;const status=document.getElementById("adminReportStatusFilter")?.value||"open",list=adminReports.filter(r=>status==="all"||r.status===status);document.getElementById("adminReportCount").textContent=adminReports.filter(r=>r.status!=="resolved").length;box.innerHTML=list.length?list.map(r=>`<article class="admin-report-item" data-report-id="${r.id}"><div><h4>${escapeHtml(r.reviewName||"Ulasan")}</h4><p>${escapeHtml(r.reason||"Tiada sebab")}</p><small>${reviewDateAndAge(r.createdAt)} · ${escapeHtml(r.status||"open")}</small></div><div class="admin-report-actions"><button data-report-action="open" data-review-id="${escapeHtml(r.reviewId||"")}">Buka</button><button data-report-action="resolve">Selesai</button><button data-report-action="delete">Padam</button></div></article>`).join(""):adminEmpty("Tiada laporan untuk status ini.","fa-flag");}
   document.getElementById("adminReportStatusFilter")?.addEventListener("change",renderAdminReports);
-  document.getElementById("adminReportList")?.addEventListener("click",async e=>{const btn=e.target.closest("[data-report-action]"),row=e.target.closest("[data-report-id]");if(!btn||!row)return;try{if(btn.dataset.reportAction==="open"){switchAdminCenterTab("moderation");document.getElementById("adminReviewStatusFilter").value="all";document.getElementById("adminReviewRatingFilter").value="all";document.getElementById("adminReviewSearch").value=btn.dataset.reviewId;renderAdminModeration();return;}if(btn.dataset.reportAction==="resolve")await updateDoc(doc(db,"review_reports",row.dataset.reportId),{status:"resolved",resolvedAt:serverTimestamp()});if(btn.dataset.reportAction==="delete")await deleteDoc(doc(db,"review_reports",row.dataset.reportId));await logAdminAction(`report_${btn.dataset.reportAction}`,row.dataset.reportId,"Laporan pengunjung");}catch(err){console.error(err);showToast("Gagal kemaskini laporan.","error");}});
+  document.getElementById("adminReportList")?.addEventListener("click",async e=>{const btn=e.target.closest("[data-report-action]"),row=e.target.closest("[data-report-id]");if(!btn||!row)return;try{if(btn.dataset.reportAction==="open"){switchAdminCenterTab("moderation");document.getElementById("adminReviewStatusFilter").value="all";document.getElementById("adminReviewRatingFilter").value="all";document.getElementById("adminReviewSearch").value=btn.dataset.reviewId;renderAdminModeration();return;}if(btn.dataset.reportAction==="resolve")await sbUpdate("review_reports",row.dataset.reportId,{status:"resolved",resolvedAt:new Date().toISOString()});if(btn.dataset.reportAction==="delete")await sbDelete("review_reports",row.dataset.reportId);await logAdminAction(`report_${btn.dataset.reportAction}`,row.dataset.reportId,"Laporan pengunjung");await refreshAdminReportsAndAudit();showToast("Laporan dikemaskini di Supabase.","success");}catch(err){console.error(err);showToast(err?.message||"Gagal kemaskini laporan.","error");}});
 
   function getAdminCodes(){return availableReviewCodeDocs().map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id.localeCompare(b.id));}
   function renderAdminCodes(){const box=document.getElementById("adminCenterCodeList");if(!box)return;const codes=getAdminCodes(),usedCount=usedReviewCodeIds.size,search=(document.getElementById("adminCenterCodeSearch")?.value||"").toLowerCase(),filtered=codes.filter(c=>c.id.toLowerCase().includes(search));document.getElementById("adminCenterAvailableCodes").textContent=codes.length;document.getElementById("adminCenterUsedCodes").textContent=usedCount;document.getElementById("adminCenterTotalCodes").textContent=codes.length+usedCount;box.innerHTML=filtered.length?filtered.map(c=>`<div class="admin-center-code-item"><div><strong>${escapeHtml(c.id)}</strong><small>${c.expiresAt?`Luput ${reviewDateAndAge(c.expiresAt,false)}`:"Tiada luput"}</small></div><button data-admin-copy-code="${escapeHtml(c.id)}"><i class="fa-solid fa-copy"></i></button></div>`).join(""):adminEmpty("Tiada kod tersedia.");}
@@ -4806,11 +4838,11 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
 
   function adminAuditMarkup(list){return list.length?list.map(a=>`<div class="admin-audit-item"><div><strong>${escapeHtml(a.action||"Tindakan admin")}</strong><span>${escapeHtml(a.details||a.targetId||"")}</span></div><span>${reviewDateAndAge(a.createdAt||a.time)}</span></div>`).join(""):adminEmpty("Belum ada sejarah admin.","fa-clock");}
   function renderAdminAudit(){const box=document.getElementById("adminAuditList");if(box)box.innerHTML=adminAuditMarkup(adminAudit.slice(0,50));}
-  async function logAdminAction(action,targetId,details){try{await addDoc(collection(db,"admin_audit"),{action,targetId,details,adminUid:currentUser?.uid||"",adminEmail:currentUser?.email||"",createdAt:serverTimestamp()});}catch(_){const local={action,targetId,details,time:new Date().toISOString()};adminAudit=[local,...adminAudit].slice(0,50);localStorage.setItem("h4sx_admin_audit",JSON.stringify(adminAudit));renderAdminAudit();}}
+  async function logAdminAction(action,targetId,details){const nowIso=new Date().toISOString();try{await sbSet("admin_audit","audit_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),{action,targetId,details,adminUid:currentUser?.uid||"",adminEmail:currentUser?.email||"",createdAt:nowIso},false);}catch(_){const local={action,targetId,details,time:nowIso};adminAudit=[local,...adminAudit].slice(0,50);localStorage.setItem("h4sx_admin_audit",JSON.stringify(adminAudit));renderAdminAudit();}}
   document.getElementById("adminTemplateRating")?.addEventListener("change",e=>{document.getElementById("adminTemplateText").value=reviewAdminSettings.replyTemplates?.[e.target.value]||"";});
-  document.getElementById("btnSaveAdminTemplate")?.addEventListener("click",async()=>{if(!mintaAdmin())return;const rating=document.getElementById("adminTemplateRating").value,text=document.getElementById("adminTemplateText").value.trim();if(!text){showToast("Template tidak boleh kosong.","error");return;}reviewAdminSettings.replyTemplates[rating]=text;try{await setDoc(doc(db,"config","review_admin"),{replyTemplates:reviewAdminSettings.replyTemplates},{merge:true});await logAdminAction("save_template",rating,`${rating} bintang`);showToast("Template balasan disimpan.","success");}catch(err){console.error(err);showToast("Gagal simpan template.","error");}});
-  document.getElementById("btnSaveAdminDisplay")?.addEventListener("click",async()=>{if(!mintaAdmin())return;const next={showImages:document.getElementById("adminSettingImages").checked,showBadges:document.getElementById("adminSettingBadges").checked,showReplies:document.getElementById("adminSettingReplies").checked,autoReply:document.getElementById("adminSettingAutoReply").checked,showRelativeTime:document.getElementById("adminSettingRelativeTime").checked,lowRatingAlert:document.getElementById("adminSettingLowAlert").checked};try{await setDoc(doc(db,"config","review_admin"),next,{merge:true});showToast("Tetapan review disimpan.","success");}catch(err){console.error(err);showToast("Gagal simpan tetapan.","error");}});
-  document.getElementById('btnSaveApprovedRole')?.addEventListener('click',async()=>{if(!mintaAdmin())return;const text=document.getElementById('adminApprovedRoleText').value.trim().slice(0,24);if(!text){showToast('Teks role tidak boleh kosong.','error');return;}const next={enabled:document.getElementById('adminApprovedRoleEnabled').checked,text,color:document.getElementById('adminApprovedRoleColor').value,textColor:document.getElementById('adminApprovedRoleTextColor').value};try{await setDoc(doc(db,'config','review_admin'),{approvedRole:next},{merge:true});await logAdminAction('approved_role','review_admin',next.enabled?'aktif':'dimatikan');showToast('Role Diluluskan disimpan.','success');}catch(err){console.error(err);showToast('Gagal simpan role Diluluskan.','error');}});
+  document.getElementById("btnSaveAdminTemplate")?.addEventListener("click",async()=>{if(!mintaAdmin())return;const rating=document.getElementById("adminTemplateRating").value,text=document.getElementById("adminTemplateText").value.trim();if(!text){showToast("Template tidak boleh kosong.","error");return;}reviewAdminSettings.replyTemplates[rating]=text;try{await sbSet("config","review_admin",{replyTemplates:reviewAdminSettings.replyTemplates},true);await logAdminAction("save_template",rating,`${rating} bintang`);showToast("Template balasan disimpan ke Supabase.","success");}catch(err){console.error(err);showToast(err?.message||"Gagal simpan template.","error");}});
+  document.getElementById("btnSaveAdminDisplay")?.addEventListener("click",async()=>{if(!mintaAdmin())return;const next={showImages:document.getElementById("adminSettingImages").checked,showBadges:document.getElementById("adminSettingBadges").checked,showReplies:document.getElementById("adminSettingReplies").checked,autoReply:document.getElementById("adminSettingAutoReply").checked,showRelativeTime:document.getElementById("adminSettingRelativeTime").checked,lowRatingAlert:document.getElementById("adminSettingLowAlert").checked};try{await sbSet("config","review_admin",next,true);showToast("Tetapan review disimpan ke Supabase.","success");}catch(err){console.error(err);showToast(err?.message||"Gagal simpan tetapan.","error");}});
+  document.getElementById('btnSaveApprovedRole')?.addEventListener('click',async()=>{if(!mintaAdmin())return;const text=document.getElementById('adminApprovedRoleText').value.trim().slice(0,24);if(!text){showToast('Teks role tidak boleh kosong.','error');return;}const next={enabled:document.getElementById('adminApprovedRoleEnabled').checked,text,color:document.getElementById('adminApprovedRoleColor').value,textColor:document.getElementById('adminApprovedRoleTextColor').value};try{await sbSet('config','review_admin',{approvedRole:next},true);await logAdminAction('approved_role','review_admin',next.enabled?'aktif':'dimatikan');showToast('Role Diluluskan disimpan ke Supabase.','success');}catch(err){console.error(err);showToast(err?.message||'Gagal simpan role Diluluskan.','error');}});
 
   function serialiseReview(r){const out={...r};["diciptaPada","balasanPada","pinnedAt","featuredAt","moderatedAt"].forEach(k=>{if(out[k])out[k]=new Date(reviewRecordTime(out[k])).toISOString();});return out;}
   function downloadAdminData(data,name,type="application/json"){const text=type.includes("json")?JSON.stringify(Array.isArray(data)?data.map(serialiseReview):data,null,2):data,url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}

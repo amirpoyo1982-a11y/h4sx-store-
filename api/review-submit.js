@@ -8,6 +8,23 @@ import {isSupabaseConfigured,createSupabaseFirestore,listPublicReviewsFromSupaba
 export function createSubmitHandler(getServices=firebaseServices,captcha=verifyTurnstile){return async function(req,res){
   if(req.query?.notifyOrder==='1')return notifyOrderHandler(req,res);
   if(req.query?.antiAbuse==='1')return antiAbuseHandler(req,res);
+  if(req.query?.publicConfig==='1'){
+    res.setHeader('Cache-Control','public, s-maxage=30, stale-while-revalidate=60');
+    if(req.method!=='GET')return res.status(405).json({error:'Method tidak dibenarkan.'});
+    try{
+      const reviewStore=isSupabaseConfigured()?createSupabaseFirestore():(await getServices()).firestore;
+      const [adminSnap,announceSnap]=await Promise.all([
+        reviewStore.doc('config/review_admin').get(),
+        reviewStore.doc('config/announcement').get()
+      ]);
+      return res.status(200).json({
+        success:true,
+        source:isSupabaseConfigured()?'supabase':'firestore',
+        reviewAdmin:adminSnap.data()||{},
+        announcement:announceSnap.data()||{}
+      });
+    }catch(error){console.error('Public config failed',error?.code||error?.message);return res.status(503).json({error:'Gagal memuatkan tetapan.'});}
+  }
   if(req.query?.publicReviews==='1'){
     res.setHeader('Cache-Control','public, s-maxage=30, stale-while-revalidate=60');
     if(req.method!=='GET')return res.status(405).json({error:'Method tidak dibenarkan.'});
@@ -18,7 +35,7 @@ export function createSubmitHandler(getServices=firebaseServices,captcha=verifyT
       }
       const {firestore}=await getServices();
       const snap=await firestore.collection('ratings').get();
-      const reviews=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(r=>r&&r.hidden!==true&&r.trashed!==true&&r.reportHidden!==true).sort((a,b)=>Number(b.timestamp||b.createdAt||0)-Number(a.timestamp||a.createdAt||0));
+      const reviews=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(r=>r&&r.hidden!==true&&r.trashed!==true&&r.reportHidden!==true).sort((a,b)=>Number(b.diciptaPada||b.timestamp||b.createdAt||0)-Number(a.diciptaPada||a.timestamp||a.createdAt||0));
       return res.status(200).json({success:true,source:'firestore',reviews});
     }catch(error){console.error('Public reviews failed',error?.code||error?.message);return res.status(503).json({error:'Gagal memuatkan ulasan.'});}
   }
