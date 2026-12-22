@@ -1258,7 +1258,7 @@ function reviewAnnouncementAction(config) {
       title: `Pilih ulasan untuk ${label}`,
       confirmText: `Apply ${label}`,
       onConfirm: async (selectedDocs) => {
-        const tasks = selectedDocs.map(dataDoc => updateDoc(doc(db, "ratings", dataDoc.id), withAutoReply(basePayload, dataDoc)));
+        const tasks = selectedDocs.map(dataDoc => sbUpdate("ratings", dataDoc.id, withAutoReply(basePayload, dataDoc)));
         await Promise.all(tasks);
         showToast(`${label} berjaya untuk ${selectedDocs.length} ulasan.`, "success");
         closeModalFn?.();
@@ -1342,14 +1342,12 @@ function reviewAnnouncementAction(config) {
   async function simpanBadgePayload(payload, mesejBerjaya, dataDoc) {
     if (!editingBadgeId) return;
     try {
-      // Rules 'update' wajibkan balasanAdmin sentiasa string sah - isi auto-reply
-      // dulu kalau ulasan ni belum pernah dapat balasan.
-      await updateDoc(doc(db,"ratings",editingBadgeId), withAutoReply(payload, dataDoc));
+      await sbUpdate("ratings", editingBadgeId, withAutoReply(payload, dataDoc));
       showToast(mesejBerjaya, "success");
       tutupBadgeModal();
     } catch(err) {
       console.error(err);
-      showToast(`Firebase gagal simpan: ${err?.code || err?.message || "ralat tidak diketahui"}`, "error");
+      showToast(`Gagal simpan ke Supabase: ${err?.message || err?.code || "ralat tidak diketahui"}`, "error");
     }
   }
   btnSaveBadge.addEventListener('click', () => {
@@ -1914,12 +1912,12 @@ function reviewAnnouncementAction(config) {
     customerSaveInProgress = true;
     btnSaveCustomer.disabled = true;
     try {
-      await updateDoc(doc(db, "ratings", editingCustomerId), withAutoReply(payload, dataDoc));
+      await sbUpdate("ratings", editingCustomerId, withAutoReply(payload, dataDoc));
       showToast(mesejBerjaya, "success");
       tutupCustomerModal();
     } catch (err) {
       console.error(err);
-      showToast("Gagal kemaskini pelanggan.", "error");
+      showToast(err?.message || "Gagal kemaskini pelanggan.", "error");
     } finally {
       customerSaveInProgress = false;
       btnSaveCustomer.disabled = customerImageBusy;
@@ -3998,12 +3996,12 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
         const disabled = !autoReplyToggle.checked;
         autoReplyToggle.disabled = true;
         try {
-          await updateDoc(doc(db, 'ratings', id), { autoReplyDisabled:disabled });
+          await sbUpdate('ratings', id, { autoReplyDisabled:disabled });
           showToast(disabled ? 'Auto balas dimatikan untuk ulasan ini.' : 'Auto balas dibenarkan untuk ulasan ini.', 'success');
         } catch (error) {
           autoReplyToggle.checked = data.autoReplyDisabled !== true;
           console.error('Tetapan auto balas ulasan gagal:', error);
-          showToast('Tetapan auto balas gagal disimpan.', 'error');
+          showToast(error?.message || 'Tetapan auto balas gagal disimpan.', 'error');
         } finally { autoReplyToggle.disabled = false; }
       });
       const btnH=form.querySelector(".btn-hantar-balasan");
@@ -4115,20 +4113,17 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
         btnPin.disabled=true; btnPin.textContent = nakPin ? "Menyemat..." : "Membuang pin...";
         try {
           const payload = nakPin
-            ? { pinned:true, pinnedAt:serverTimestamp() }
+            ? { pinned:true, pinnedAt:new Date().toISOString() }
             : { pinned:false, pinnedAt:null };
-          // Rules 'update' anda wajibkan balasanAdmin sentiasa string sah (1-400 aksara).
-          // Kalau ulasan lama ni tak pernah dapat balasan lagi, isi dulu auto-reply
-          // supaya update pin ni tak ditolak oleh Firestore rules.
           if (reviewAdminSettings.autoReply !== false && reviewAllowsAutoReply(data)) {
             payload.balasanAdmin = buildAutoReply(data.nama);
-            payload.balasanPada = serverTimestamp();
+            payload.balasanPada = new Date().toISOString();
           }
-          await updateDoc(doc(db,"ratings",id), payload);
+          await sbUpdate("ratings", id, payload);
           showToast(nakPin ? "Ulasan berjaya disematkan. 📌" : "Pin dibuang.", "success");
         } catch(err) {
           console.error(err);
-          showToast("Gagal kemaskini pin.", "error");
+          showToast(err?.message || "Gagal kemaskini pin.", "error");
         } finally {
           btnPin.disabled=false;
         }
@@ -4425,9 +4420,9 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       try{for(const input of fields.filter(el=>el.type==='url')){const value=input.dataset.uploadValue||input.value.trim();if(value&&!replyMediaUrl(value,input.dataset.replyTheme==='backgroundUrl'&&read().backgroundType==='video'))throw Error('Link media mesti HTTPS yang sah; video gunakan MP4 / WebM.');}
         const directLink=readLink();if((!solo||linkSolo.checked)&&directLink.enabled&&!directLink.url)throw Error('Masukkan link butang HTTPS yang sah.');
         const theme=read();if(new TextEncoder().encode(JSON.stringify(theme)).length>800000)throw Error('Jumlah gambar terlalu besar. Guna link untuk salah satu GIF.');save.disabled=true;
-        if(solo)await updateDoc(doc(db,'ratings',review.id),{replyAppearanceSolo:scope.checked,replyAppearance:theme,replyDirectLinkSolo:linkSolo.checked,replyDirectLink:directLink});
-        else await setDoc(doc(db,'config','review_admin'),{replyAppearance:theme,replyDirectLink:directLink},{merge:true});
-        showToast('Gaya balasan '+(solo?'solo':'keseluruhan')+' disimpan.','success');status.textContent='Disimpan.';
+        if(solo)await sbUpdate('ratings',review.id,{replyAppearanceSolo:scope.checked,replyAppearance:theme,replyDirectLinkSolo:linkSolo.checked,replyDirectLink:directLink});
+        else await sbSet('config','review_admin',{replyAppearance:theme,replyDirectLink:directLink},true);
+        showToast('Gaya balasan '+(solo?'solo':'keseluruhan')+' disimpan ke Supabase.','success');status.textContent='Disimpan.';
       }catch(err){console.error(err);status.textContent=err.message||'Gagal simpan gaya balasan.';showToast('Gaya belum disimpan.','error');}finally{save.disabled=false;}
     });
     editor.addEventListener('toggle',()=>{if(editor.open)paint();});paint();
