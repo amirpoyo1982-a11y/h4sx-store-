@@ -1603,6 +1603,9 @@ function writeConfigEditor() {
   if (byId('quick-hide-review-times')) byId('quick-hide-review-times').checked = storeConfig.hide_review_times === true || String(storeConfig.hide_review_times).toLowerCase() === 'true';
   if (byId('tutorial-video-url')) byId('tutorial-video-url').value = storeConfig.tutorialVideoUrl || '';
   if (byId('tutorial-video-url-pc')) byId('tutorial-video-url-pc').value = storeConfig.tutorialVideoUrlPc || '';
+  if (byId('status-emoji-open')) byId('status-emoji-open').value = storeConfig.statusEmojiOpen || '';
+  if (byId('status-emoji-slow')) byId('status-emoji-slow').value = storeConfig.statusEmojiSlow || '';
+  if (byId('status-emoji-closed')) byId('status-emoji-closed').value = storeConfig.statusEmojiClosed || '';
   const websiteTheme = storeConfig.websiteTheme && typeof storeConfig.websiteTheme === 'object' ? storeConfig.websiteTheme : {};
   byId('market-logo-image').value = websiteTheme.logoImage || '';
   byId('market-logo-scale').value = Math.min(300, Math.max(100, Number(websiteTheme.logoScale) || 100));
@@ -1811,6 +1814,30 @@ byId('save-tutorial-video')?.addEventListener('click', async event => {
     current.tutorialVideoUrlPc = rawPc;
     byId('config-editor').value = JSON.stringify(current, null, 2);
   } catch (error) { notify(error.message || 'Gagal simpan link tutorial.', true); }
+  finally { setBusy(button, false); }
+});
+
+byId('save-status-emoji')?.addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const openVal = String(byId('status-emoji-open')?.value || '').trim();
+  const slowVal = String(byId('status-emoji-slow')?.value || '').trim();
+  const closedVal = String(byId('status-emoji-closed')?.value || '').trim();
+  const isValidVal = v => !v || /^(?:https?:\/\/|\/|assets\/)/i.test(v) || v.length <= 16;
+  if (!isValidVal(openVal) || !isValidVal(slowVal) || !isValidVal(closedVal)) {
+    notify('Masukkan emoji ringkas atau pautan gambar/GIF yang sah (bermula dengan https:// atau assets/).', true);
+    return;
+  }
+  setBusy(button, true, 'Menyimpan...');
+  try {
+    await saveStorePath('config/statusEmojiOpen', openVal, '');
+    await saveStorePath('config/statusEmojiSlow', slowVal, '');
+    await saveStorePath('config/statusEmojiClosed', closedVal, 'Emoji Status Kedai (Open / Slow / Closed) disimpan & terus aktif!');
+    const current = JSON.parse(byId('config-editor').value || '{}');
+    current.statusEmojiOpen = openVal;
+    current.statusEmojiSlow = slowVal;
+    current.statusEmojiClosed = closedVal;
+    byId('config-editor').value = JSON.stringify(current, null, 2);
+  } catch (error) { notify(error.message || 'Gagal simpan emoji status kedai.', true); }
   finally { setBusy(button, false); }
 });
 

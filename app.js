@@ -3085,6 +3085,48 @@ function updateBusinessHoursDisplay(config, isOpen, showSchedule = true) {
       statusEl.classList.add('is-closed');
     }
   }
+  applyStoreStatusIcon(mode, config);
+}
+
+function applyStoreStatusIcon(mode, config) {
+  const iconEl = document.querySelector('.business-hours-bar .bh-icon');
+  if (!iconEl) return;
+  if (!iconEl.dataset.defaultHtml) {
+    iconEl.dataset.defaultHtml = iconEl.innerHTML;
+  }
+  const key = mode === 'open' ? 'statusEmojiOpen' : mode === 'slow' ? 'statusEmojiSlow' : 'statusEmojiClosed';
+  const raw = String(config?.[key] || '').trim();
+  if (!raw) {
+    if (iconEl.dataset.appliedValue !== '__default__') {
+      iconEl.innerHTML = iconEl.dataset.defaultHtml;
+      iconEl.dataset.appliedValue = '__default__';
+    }
+    return;
+  }
+  if (iconEl.dataset.appliedValue === raw) return;
+  iconEl.dataset.appliedValue = raw;
+  const isUrl = /^(?:https?:\/\/|\/|assets\/)/i.test(raw);
+  if (isUrl) {
+    iconEl.innerHTML = '';
+    const img = document.createElement('img');
+    img.className = 'bh-emoji-anim';
+    img.src = raw;
+    img.alt = '';
+    img.width = 30;
+    img.height = 30;
+    img.decoding = 'async';
+    img.onerror = () => {
+      iconEl.innerHTML = iconEl.dataset.defaultHtml;
+      iconEl.dataset.appliedValue = '__default__';
+    };
+    iconEl.appendChild(img);
+  } else {
+    iconEl.innerHTML = '';
+    const span = document.createElement('span');
+    span.className = 'bh-emoji-text';
+    span.textContent = raw.slice(0, 8);
+    iconEl.appendChild(span);
+  }
 }
 
 async function checkStore(configData) {

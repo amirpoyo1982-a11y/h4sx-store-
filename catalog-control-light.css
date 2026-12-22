@@ -1,0 +1,443 @@
+/* ==========================================================
+   H4SX CATALOG CONTROL — Light White & Sky Blue Skin
+   Eye-friendly theme matching the main storefront (CSS only)
+   ========================================================== */
+:root {
+  --bg: #f3f8fc;
+  --card: #ffffff;
+  --card2: #eef5fb;
+  --line: #d4e3ef;
+  --text: #0b2540;
+  --muted: #526d88;
+  --blue: #0284c7;
+  --cyan: #0ea5e9;
+  --red: #dc2626;
+  --green: #059669;
+  --shadow: 0 12px 32px rgba(11, 37, 64, 0.08);
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 0, rgba(186, 230, 253, 0.55) 0, transparent 38%),
+    radial-gradient(circle at 90% 10%, rgba(209, 250, 229, 0.4) 0, transparent 34%),
+    var(--bg) !important;
+  color: var(--text) !important;
+}
+
+/* Login Card */
+.login-card {
+  background: #ffffff !important;
+  border: 1px solid #d4e3ef !important;
+  box-shadow: 0 22px 54px rgba(11, 37, 64, 0.09) !important;
+}
+.brand { color: #0b2540 !important; }
+.brand span { color: #0284c7 !important; }
+.eyebrow { color: #0284c7 !important; }
+label { color: #243f5a !important; }
+
+/* Inputs, Selects & Textareas */
+input,
+textarea,
+select,
+.announcement-settings-grid select,
+.leaderboard-admin-settings select,
+.leaderboard-entry-form select,
+.customer-order-admin-note textarea,
+.customer-order-delivery-fields input {
+  background: #f8fbfe !important;
+  border: 1px solid #cbdde9 !important;
+  color: #0b2540 !important;
+}
+input:focus,
+textarea:focus,
+select:focus,
+.customer-order-admin-note textarea:focus,
+.customer-order-delivery-fields input:focus {
+  background: #ffffff !important;
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14) !important;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #7c95ad !important;
+}
+.smart-choice-row select {
+  background: #f0f9ff !important;
+  border-color: #bae6fd !important;
+  color: #0369a1 !important;
+}
+
+/* Buttons */
+.primary {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.22) !important;
+}
+.primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.ghost,
+.top-actions a,
+.file-button {
+  background: #ffffff !important;
+  color: #163754 !important;
+  border: 1px solid #cddfeb !important;
+  box-shadow: 0 2px 6px rgba(11, 37, 64, 0.04) !important;
+}
+.ghost:hover:not(:disabled),
+.top-actions a:hover,
+.file-button:hover {
+  background: #f0f9ff !important;
+  border-color: #7dd3fc !important;
+  color: #0284c7 !important;
+}
+.row-actions button,
+.slider-gallery-actions button,
+.leaderboard-admin-actions button {
+  background: #f4f9fd !important;
+  border: 1px solid #d4e3ef !important;
+  color: #163754 !important;
+}
+.row-actions button:hover,
+.slider-gallery-actions button:hover,
+.leaderboard-admin-actions button:hover {
+  background: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+  color: #0284c7 !important;
+}
+.row-actions .danger,
+.slider-gallery-actions button.danger,
+.leaderboard-admin-actions button.danger {
+  color: #dc2626 !important;
+}
+.row-actions .danger:hover,
+.slider-gallery-actions button.danger:hover,
+.leaderboard-admin-actions button.danger:hover {
+  background: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+}
+.row-actions .publish,
+.item-row.is-hidden-item .row-actions .visibility-action {
+  color: #059669 !important;
+  background: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+.row-actions .visibility-action {
+  color: #0284c7 !important;
+  background: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
+.undo-button:not(:disabled) {
+  border-color: #7dd3fc !important;
+  color: #0284c7 !important;
+  background: #f0f9ff !important;
+}
+
+/* Topbar & Stats */
+.topbar h1 { color: #0b2540 !important; }
+.topbar small { color: #059669 !important; }
+.stats article {
+  background: #ffffff !important;
+  border: 1px solid #d4e3ef !important;
+  box-shadow: 0 6px 18px rgba(11, 37, 64, 0.04) !important;
+}
+.stats i {
+  background: #e0f2fe !important;
+  color: #0284c7 !important;
+}
+.stats strong { color: #0b2540 !important; }
+
+/* Navigation Tabs */
+.tabs {
+  background: #ffffff !important;
+  border: 1px solid #d4e3ef !important;
+  box-shadow: 0 4px 14px rgba(11, 37, 64, 0.04) !important;
+}
+.tabs button {
+  color: #4f6b85 !important;
+  font-weight: 700 !important;
+}
+.tabs button:hover {
+  background: #f0f9ff !important;
+  color: #0284c7 !important;
+}
+.tabs button.active {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.22) !important;
+}
+
+/* Panels & Item Rows */
+.panel {
+  background: #ffffff !important;
+  border: 1px solid #d4e3ef !important;
+  box-shadow: 0 10px 28px rgba(11, 37, 64, 0.05) !important;
+}
+.item-row {
+  background: #f9fcff !important;
+  border: 1px solid #dbe8f3 !important;
+}
+.item-row:hover {
+  background: #f2f9ff !important;
+  border-color: #93d3f5 !important;
+}
+.item-row.is-hidden-item {
+  background: #f4f7fa !important;
+  border-color: #cbd9e6 !important;
+}
+.item-row img,
+.item-placeholder {
+  background: #e9f3fa !important;
+  color: #6b859e !important;
+}
+.item-copy strong { color: #0b2540 !important; }
+.item-copy b { color: #0284c7 !important; }
+.draft-row {
+  background: linear-gradient(135deg, #f8fcff, #eef7fd) !important;
+  border-color: #bae6fd !important;
+}
+
+/* Switches & Toggle Pills */
+.switch {
+  background: #f8fbfe !important;
+  border: 1px solid #d4e3ef !important;
+  color: #163754 !important;
+}
+.switch span { background: #cbd5e1 !important; }
+.switch input:checked + span { background: #10b981 !important; }
+.promoter-toggle,
+.roblox-lookup-toggle,
+.visibility-toggle {
+  background: #f0f9ff !important;
+  border-color: #bae6fd !important;
+  color: #0369a1 !important;
+}
+.consultation-toggle {
+  background: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #065f46 !important;
+}
+.purchase-notice-toggle {
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+.promoter-fields {
+  background: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
+.consultation-fields {
+  background: #f0fdf4 !important;
+  border-color: #bbf7d0 !important;
+}
+.purchase-notice-fields {
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+
+/* Settings Group Boxes */
+.imgbb-settings,
+.announcement-settings,
+.order-flow-settings,
+.leaderboard-admin-settings,
+.website-feature-settings {
+  background: linear-gradient(135deg, #f5fbff 0%, #eaf5fc 100%) !important;
+  border: 1px solid #cce3f3 !important;
+}
+.whatsapp-settings,
+.store-operation-settings {
+  background: linear-gradient(135deg, #f0fdf7 0%, #e6faf0 100%) !important;
+  border: 1px solid #b5ecd0 !important;
+}
+.advanced-config-settings {
+  background: #f8fbfe !important;
+  border: 1px solid #d4e3ef !important;
+}
+.settings-group-head h3,
+.imgbb-settings h3,
+.announcement-settings-head h3,
+.order-flow-heading h3,
+.whatsapp-settings h3 {
+  color: #0b2540 !important;
+}
+.imgbb-settings span,
+.announcement-settings-head > div > span,
+.order-flow-heading > div > span,
+.settings-group-head > span {
+  color: #0284c7 !important;
+}
+.whatsapp-settings span,
+.store-operation-settings .settings-group-head > span {
+  color: #059669 !important;
+}
+
+/* Upload Boxes & Slider Gallery */
+.image-upload-box,
+.order-qr-upload,
+.slider-gallery-manager,
+.game-name-emoji-preview,
+.emoji-badge-editor {
+  background: #f8fbfe !important;
+  border-color: #b7d3e8 !important;
+}
+.image-upload-box:hover,
+.image-upload-box.dragging {
+  background: #eff8ff !important;
+  border-color: #0ea5e9 !important;
+}
+.image-upload-preview {
+  background: #edf5fb !important;
+  border-color: #d4e3ef !important;
+}
+.image-upload-copy kbd {
+  background: #e2edf5 !important;
+  border-color: #b8cedf !important;
+  color: #0b2540 !important;
+}
+.slider-gallery-head strong,
+.emoji-badge-editor summary,
+.game-name-emoji-preview strong {
+  color: #0b2540 !important;
+}
+.slider-gallery-item {
+  background: #ffffff !important;
+  border-color: #d4e3ef !important;
+}
+.slider-gallery-meta strong { color: #0284c7 !important; }
+
+/* Orders Section */
+.order-sound-toggle {
+  background: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #059669 !important;
+}
+.order-sound-toggle.is-off {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+}
+.customer-order-row {
+  background: #ffffff !important;
+  border: 1px solid #d4e3ef !important;
+  box-shadow: 0 4px 14px rgba(11, 37, 64, 0.04) !important;
+}
+.customer-order-row-head {
+  background: #f3f9fd !important;
+  border-bottom: 1px solid #dbe8f3 !important;
+}
+.customer-order-row-head strong { color: #0b2540 !important; }
+.customer-order-row-head > b { color: #0284c7 !important; }
+.customer-order-row-head span { color: #b45309 !important; }
+.customer-order-note {
+  background: #f1f7fc !important;
+  color: #244562 !important;
+}
+.customer-order-note b { color: #0284c7 !important; }
+.customer-order-admin-note {
+  background: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
+.customer-order-admin-note label > span { color: #0369a1 !important; }
+.customer-order-delivery-editor {
+  background: #f0fdf7 !important;
+  border-color: #a7f3d0 !important;
+}
+.customer-order-delivery-editor-head span { color: #059669 !important; }
+.customer-order-delivery-editor-head strong { color: #0b2540 !important; }
+.customer-order-delivery-fields label { color: #245a46 !important; }
+.customer-order-proof {
+  background: #fffbeb !important;
+  border-color: #fcd34d !important;
+}
+.customer-order-proof-copy small { color: #b45309 !important; }
+.customer-order-proof-copy strong { color: #0b2540 !important; }
+.customer-order-row-actions { border-top-color: #dbe8f3 !important; }
+.confirm-payment {
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  color: #ffffff !important;
+}
+.delete-customer-order {
+  background: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+  color: #dc2626 !important;
+}
+.delete-customer-order:hover {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+/* Leaderboard, Migration & Health */
+.migration-grid article,
+.leaderboard-entry-form,
+.leaderboard-admin-row,
+.health-summary,
+.health-summary > div,
+.health-issue,
+.draft-preview,
+.preview-json {
+  background: #f8fbfe !important;
+  border-color: #d4e3ef !important;
+  color: #0b2540 !important;
+}
+.leaderboard-admin-filter {
+  background: #eef5fb !important;
+  border-color: #d4e3ef !important;
+}
+.leaderboard-admin-filter button { color: #4f6b85 !important; }
+.leaderboard-admin-filter button.active {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
+.leaderboard-admin-rank {
+  background: #e0f2fe !important;
+  color: #0284c7 !important;
+}
+.leaderboard-admin-amount { color: #059669 !important; }
+.preview-empty { background: #e9f2f9 !important; }
+.draft-preview strong { color: #0284c7 !important; }
+.draft-preview p { color: #3d5a73 !important; }
+.preview-json pre {
+  background: #f1f6fa !important;
+  color: #163754 !important;
+  border-top-color: #d4e3ef !important;
+}
+.health-clean {
+  background: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #059669 !important;
+}
+code { color: #0369a1 !important; }
+
+/* Modals */
+.modal { background: rgba(11, 37, 64, 0.45) !important; backdrop-filter: blur(6px); }
+.modal-card {
+  background: #ffffff !important;
+  border: 1px solid #d4e3ef !important;
+  box-shadow: 0 26px 64px rgba(11, 37, 64, 0.18) !important;
+}
+.modal-close {
+  background: #f1f7fb !important;
+  border-color: #d4e3ef !important;
+  color: #243f5a !important;
+}
+.modal-close:hover {
+  background: #e0f2fe !important;
+  color: #0284c7 !important;
+}
+
+/* Market Logo Preview */
+.market-logo-preview-frame {
+  background: #f1f7fc !important;
+  border-color: #cce1f0 !important;
+}
+#market-logo-scale-value { color: #0284c7 !important; }
+
+/* Toast */
+.toast {
+  background: #10b981 !important;
+  color: #ffffff !important;
+}
+.toast.bad {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}

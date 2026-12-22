@@ -9,10 +9,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
   <link rel="stylesheet" href="catalog-control.css?v=admin-smooth-20261115">
+  <link rel="stylesheet" href="catalog-control-light.css?v=20261222-light-v1">
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-  <script defer src="catalog-control.js?v=admin-paid-notice-20261222"></script>
+  <script defer src="catalog-control.js?v=status-emoji-20261222"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -203,6 +204,15 @@
             <label class="wide">Link video tutorial — PC &amp; Laptop<input id="tutorial-video-url-pc" type="url" placeholder="https://youtube.com/... atau https://vt.tiktok.com/... atau https://.../video-pc.mp4" autocomplete="url"><small>Dipaparkan pada tab PC &amp; Laptop. Kosongkan jika belum ada video.</small></label>
           </div>
           <div class="theme-preview-actions"><button type="button" class="primary" id="save-tutorial-video"><i class="fa-solid fa-floppy-disk"></i> Simpan link tutorial</button></div>
+        </section>
+        <section class="website-feature-settings" aria-labelledby="status-emoji-settings-title">
+          <div class="settings-group-head"><span>IKON STATUS KEDAI</span><h3 id="status-emoji-settings-title">Emoji custom ikut status (Hijau / Kuning / Merah)</h3><p>Masukkan emoji biasa (contoh: 💚, ⏳, 😴) atau pautan gambar/GIF terus (<code>https://...</code> atau <code>assets/...</code>). Kosongkan untuk guna ikon asal dalam laman.</p></div>
+          <div class="announcement-settings-grid">
+            <label>🟢 Status OPEN (Hijau)<input id="status-emoji-open" type="text" maxlength="400" placeholder="Contoh: 💚 atau https://.../open.gif" autocomplete="off"></label>
+            <label>🟡 Status SLOW RESPONSE (Kuning/Oren)<input id="status-emoji-slow" type="text" maxlength="400" placeholder="Contoh: ⏳ atau https://.../slow.gif" autocomplete="off"></label>
+            <label class="wide">🔴 Status CLOSED (Merah)<input id="status-emoji-closed" type="text" maxlength="400" placeholder="Contoh: 😴 atau https://.../closed.gif" autocomplete="off"></label>
+          </div>
+          <div class="theme-preview-actions"><button type="button" class="primary" id="save-status-emoji"><i class="fa-solid fa-floppy-disk"></i> Simpan emoji status kedai</button></div>
         </section>
         <section class="advanced-config-settings" aria-labelledby="advanced-config-settings-title">
           <div class="settings-group-head"><span>TETAPAN LANJUTAN</span><h3 id="advanced-config-settings-title">Konfigurasi penuh</h3><p>Gunakan editor ini untuk waktu operasi, mesej penutupan, flash sale, QR pembayaran dan field lama yang belum mempunyai borang khusus.</p></div>
