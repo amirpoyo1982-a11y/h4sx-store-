@@ -1545,7 +1545,16 @@ function renderCustomerOrderStatus() {
   const adminNoteText = document.getElementById('customer-order-admin-note-text');
   const adminNote = String(activeCustomerOrder.adminNote || '').trim();
   if (adminNoteWrap) adminNoteWrap.hidden = !adminNote;
-  if (adminNoteText) adminNoteText.textContent = adminNote;
+  if (adminNoteText) {
+    const escapedNote = escapeHtml(adminNote);
+    const linkedNote = escapedNote.replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi, raw => {
+      const clean = raw.replace(/[.,!?;:)\]]+$/, '');
+      const trail = raw.slice(clean.length);
+      const href = /^https?:\/\//i.test(clean) ? clean : ('https://' + clean);
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;font-weight:700;text-decoration:underline;word-break:break-all;">${clean}</a>${trail}`;
+    });
+    adminNoteText.innerHTML = linkedNote.replace(/\n/g, '<br>');
+  }
   const labels = ['Order diterima','Menunggu semakan bayaran','Pesanan anda sedang disahkan','Bayaran disahkan','Pesanan sedang diproses','Pesanan siap'];
   const timeline = document.getElementById('customer-order-timeline');
   if (timeline) timeline.innerHTML = labels.map((label, index) => '<div class="' + (cancelled ? '' : (index < statusIndex ? 'done' : index === statusIndex ? 'active' : '')) + '"><span><i class="fa-solid ' + (index < statusIndex || status === 'Completed' ? 'fa-check' : 'fa-circle') + '"></i></span><div><strong>' + label + '</strong><small>' + (index === 0 ? 'Order ID telah dijana' : index === 1 ? 'Pelanggan telah menghantar bayaran untuk semakan' : index === 2 ? 'Admin sedang mengesahkan pesanan' : index === 3 ? 'Pembayaran sah' : index === 4 ? 'Admin sedang menyediakan item' : 'Resit digital tersedia') + '</small></div></div>').join('');

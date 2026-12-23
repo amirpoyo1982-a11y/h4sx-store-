@@ -646,3 +646,113 @@
     animation: none !important;
   }
 }
+
+/* Realistic Admin Typing Indicator */
+.h4lc-typing {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 16px;
+  border-bottom-left-radius: 5px;
+  background: #ffffff;
+  border: 1px solid #d9eaf7;
+  box-shadow: 0 5px 14px rgba(14, 165, 233, 0.12);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0369a1;
+  animation: h4lc-fade-in 0.18s ease;
+}
+.h4lc-typing-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: #f0f9ff;
+  border: 1px solid #cce5f7;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.h4lc-typing-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.h4lc-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+}
+.h4lc-typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #0ea5e9;
+  animation: h4lc-typing-bounce 1.25s infinite ease-in-out;
+}
+.h4lc-typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+.h4lc-typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes h4lc-typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.42; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes h4lc-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Customer in-page incoming reply toast */
+.h4lc-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 84px;
+  z-index: 9998;
+  max-width: min(300px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: #ffffff;
+  border: 1px solid #cce5f7;
+  box-shadow: 0 12px 28px rgba(2, 132, 199, 0.2);
+  cursor: pointer;
+  animation: h4lc-fade-in 0.22s ease;
+}
+.h4lc-toast img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: #f0f9ff;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.h4lc-toast strong {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0284c7;
+}
+.h4lc-toast span {
+  display: block;
+  font-size: 12px;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+@media (max-width: 640px) {
+  .h4lc-toast { right: 14px; bottom: 78px; }
+}
+/* Clickable links inside Live Chat bubbles */
+.h4lc-link {
+  text-decoration: underline;
+  font-weight: 700;
+  word-break: break-all;
+}
+.h4lc-msg.admin .h4lc-link { color: #0284c7; }
+.h4lc-msg.buyer .h4lc-link { color: #ffffff; }

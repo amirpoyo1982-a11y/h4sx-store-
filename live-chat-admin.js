@@ -1,4 +1,4 @@
-/* H4SX Catalog Control — Admin Live Chat Inbox (Firebase RTDB) */
+/* H4SX Catalog Control — Custom Admin Live Chat Inbox (v3) */
 (() => {
   const QUICK_REPLIES = [
     'Salam! Ya ready stok 🔥 Proses biasa 1–25 minit.',
@@ -6,24 +6,107 @@
     'Boleh terus buat pesanan melalui website & upload resit DuitNow/TNG.',
     'Terima kasih boss! Pesanan anda sedang diproses sekarang.'
   ];
+  const LOGO_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
+  const TYPING_TTL_MS = 5000;
 
   let activeSid = '';
   let sessions = [];
   let bannedIps = {};
   let activeMsgRef = null;
+  let activeMsgList = [];
   let started = false;
+  let activeFilter = 'all';
+  let searchQuery = '';
+  let prevUnreadBySid = new Map();
+  let initialSessionsLoaded = false;
+  let audioCtx = null;
+  let lastTypingWrite = 0;
+  let typingClearTimer = 0;
+  let typingRefreshTimer = 0;
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
   }
-  function fmtTime(ts) {
+  function linkify(v) {
+    return esc(v).replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi, raw => {
+      const clean = raw.replace(/[.,!?;:)\]]+$/, '');
+      const trail = raw.slice(clean.length);
+      const href = /^https?:\/\//i.test(clean) ? clean : ('https://' + clean);
+      return `<a class="h4lca-link" href="${href}" target="_blank" rel="noopener noreferrer">${clean}</a>${trail}`;
+    }).replace(/\n/g, '<br>');
+  }  function fmtTime(ts) {
     try { return new Date(ts || Date.now()).toLocaleString('ms-MY', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' }); }
     catch { return ''; }
   }
+  function getInitial(name) {
+    const clean = String(name || 'P').trim();
+    return (clean[0] || 'P').toUpperCase();
+  }
   function getDb() {
     return (typeof firebase !== 'undefined' && firebase.apps?.length) ? firebase.database() : null;
+  }
+  function isRecent(ts) {
+    return Boolean(ts && (Date.now() - Number(ts)) < TYPING_TTL_MS);
+  }
+
+  function playChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.24);
+      });
+    } catch {}
+  }
+
+  function updateNotifBtn() {
+    const btn = document.getElementById('lc-admin-notif-btn');
+    if (!btn) return;
+    const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+    btn.classList.toggle('is-on', perm === 'granted');
+    const span = btn.querySelector('span');
+    if (!span) return;
+    if (perm === 'granted') span.textContent = 'Notis: Aktif';
+    else if (perm === 'denied') span.textContent = 'Notis: Disekat';
+    else if (perm === 'unsupported') span.textContent = 'Notis: Bunyi';
+    else span.textContent = 'Aktifkan Notis';
+  }
+
+  function notifyAdminNewMessage(session) {
+    playChime();
+    if (typeof showToast === 'function') {
+      try { showToast(`💬 ${session.buyerName || 'Pelawat'}: ${String(session.lastMessage || 'Mesej baru').slice(0, 60)}`); } catch {}
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        const n = new Notification(`H4SX Live Chat — ${session.buyerName || 'Pelawat'}`, {
+          body: String(session.lastMessage || 'Mesej baru masuk').slice(0, 120),
+          icon: LOGO_URL,
+          tag: 'h4sx-lc-admin-' + session.id
+        });
+        n.onclick = () => {
+          try { window.focus(); } catch {}
+          document.querySelector('[data-tab="livechat"]')?.click();
+          openSession(session.id);
+          n.close();
+        };
+      } catch {}
+    }
   }
 
   function updateBadge() {
@@ -34,32 +117,53 @@
     badge.hidden = total <= 0;
   }
 
+  function filteredSessions() {
+    const q = searchQuery.trim().toLowerCase();
+    return sessions.filter(s => {
+      const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
+      if (activeFilter === 'unread' && !(Number(s.unreadForAdmin) > 0)) return false;
+      if (activeFilter === 'spam' && !(s.spamFlag || s.blocked || isIpBanned)) return false;
+      if (activeFilter === 'closed' && s.status !== 'closed') return false;
+      if (!q) return true;
+      const hay = `${s.buyerName || ''} ${s.lastMessage || ''} ${s.context || ''} ${s.id || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
   function renderSessionList() {
     const box = document.getElementById('lc-admin-sessions');
     if (!box) return;
-    if (!sessions.length) {
-      box.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-size:13px;">Belum ada mesej Live Chat masuk.</div>';
+    const list = filteredSessions();
+    if (!list.length) {
+      box.innerHTML = `<div class="h4lca-empty"><i class="fa-regular fa-comment-dots"></i><span>${sessions.length ? 'Tiada sesi sepadan dengan carian/penapis.' : 'Belum ada mesej Live Chat masuk.'}</span></div>`;
       return;
     }
-    box.innerHTML = sessions.map(s => {
+    box.innerHTML = list.map(s => {
       const unread = Number(s.unreadForAdmin) || 0;
       const isAct = s.id === activeSid;
       const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
-      const badges = [];
-      if (unread) badges.push(`<b style="background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:10px;">${unread}</b>`);
-      if (isIpBanned) badges.push('<span style="background:#fee2e2;color:#b91c1c;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;">IP Diban</span>');
-      else if (s.spamFlag) badges.push('<span style="background:#fef3c7;color:#b45309;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;">SPAM</span>');
-      const statusPill = s.blocked
-        ? '<span style="color:#dc2626;font-weight:800;">Disekat</span>'
-        : (s.status === 'closed' ? '<span style="color:#64748b;">Tutup</span>' : '<span style="color:#059669;font-weight:800;">Aktif</span>');
-      return `<button type="button" class="lc-admin-session${isAct ? ' active' : ''}" data-sid="${esc(s.id)}" style="width:100%;text-align:left;padding:11px 12px;border:1px solid ${isAct ? '#0ea5e9' : '#e2ecf5'};border-radius:12px;background:${isAct ? '#f0f9ff' : '#ffffff'};cursor:pointer;display:grid;gap:4px;margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <strong style="font-size:13px;color:#0a1f36;">${esc(s.buyerName || 'Pelawat')}</strong>
-          <span style="font-size:11px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">${badges.join('')}${statusPill}</span>
+      const typing = isRecent(s.buyerTypingAt);
+      const dotClass = s.blocked || isIpBanned ? 'is-blocked' : (s.status === 'closed' ? 'is-closed' : '');
+      const tags = [];
+      if (unread) tags.push(`<span class="h4lca-pill unread">${unread} baru</span>`);
+      if (typing) tags.push('<span class="h4lca-pill typing">menaip…</span>');
+      if (isIpBanned) tags.push('<span class="h4lca-pill banned">IP Diban</span>');
+      else if (s.spamFlag) tags.push('<span class="h4lca-pill spam">SPAM</span>');
+      if (s.blocked && !isIpBanned) tags.push('<span class="h4lca-pill banned">Disekat</span>');
+      else if (s.status === 'closed') tags.push('<span class="h4lca-pill closed">Tutup</span>');
+      else if (!unread && !typing) tags.push('<span class="h4lca-pill open">Aktif</span>');
+
+      return `<button type="button" class="h4lca-session${isAct ? ' active' : ''}" data-sid="${esc(s.id)}">
+        <div class="h4lca-avatar">${esc(getInitial(s.buyerName))}<span class="h4lca-avatar-dot ${dotClass}"></span></div>
+        <div class="h4lca-session-body">
+          <div class="h4lca-session-row">
+            <span class="h4lca-session-name">${esc(s.buyerName || 'Pelawat')}</span>
+            <span class="h4lca-session-time">${esc(fmtTime(s.updatedAt))}</span>
+          </div>
+          ${s.context ? `<div class="h4lca-session-ctx">📌 ${esc(s.context)}</div>` : ''}
+          <div class="h4lca-session-preview">${typing ? 'Sedang menaip mesej…' : esc(s.lastMessage || '')}</div>
+          <div class="h4lca-session-tags">${tags.join('')}</div>
         </div>
-        ${s.context ? `<small style="color:#0284c7;font-weight:700;font-size:11px;">📌 ${esc(s.context)}</small>` : ''}
-        <div style="font-size:12px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.lastMessage || '')}</div>
-        <small style="color:#94a3b8;font-size:10px;">${esc(fmtTime(s.updatedAt))}</small>
       </button>`;
     }).join('');
   }
@@ -67,15 +171,31 @@
   function renderActiveHeader() {
     const db = getDb();
     const head = document.getElementById('lc-admin-head');
-    if (!head || !activeSid) return;
+    if (!head) return;
+    if (!activeSid) {
+      head.innerHTML = '<div class="h4lca-head-sub">Pilih sesi pelanggan di sebelah kiri untuk mula membalas.</div>';
+      return;
+    }
     const s = sessions.find(x => x.id === activeSid) || { id: activeSid };
     const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
-    head.innerHTML = `<div><strong style="font-size:14px;color:#0a1f36;">${esc(s.buyerName || 'Pelawat')}</strong>${s.context ? `<small style="display:block;color:#0284c7;font-weight:700;">📌 ${esc(s.context)}</small>` : ''}${s.ipHash ? `<small style="display:block;color:#64748b;font-size:10px;">ID Rangkaian: <code>${esc(s.ipHash.slice(0, 12))}</code>${isIpBanned ? ' • <b style="color:#dc2626;">IP Diban</b>' : ''}</small>` : ''}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="ghost" id="lc-admin-toggle-close">${s.status === 'closed' ? 'Buka Semula' : 'Tutup Sesi'}</button>
-        <button type="button" class="ghost" id="lc-admin-toggle-block" style="color:${s.blocked ? '#059669' : '#dc2626'};">${s.blocked ? 'Nyahsekat' : 'Sekat'}</button>
-        ${s.ipHash ? `<button type="button" class="ghost" id="lc-admin-toggle-ip-ban" style="color:${isIpBanned ? '#059669' : '#b91c1c'};border-color:${isIpBanned ? '#bbf7d0' : '#fecaca'};"><i class="fa-solid fa-ban"></i> ${isIpBanned ? 'Nyahban IP' : 'Ban IP'}</button>` : ''}
-        <button type="button" class="ghost" id="lc-admin-delete" style="color:#dc2626;" title="Padam sesi ini"><i class="fa-solid fa-trash"></i></button>
+    const typing = isRecent(s.buyerTypingAt);
+    const dotClass = s.blocked || isIpBanned ? 'is-blocked' : (s.status === 'closed' ? 'is-closed' : '');
+    head.innerHTML = `
+      <div class="h4lca-head-left">
+        <div class="h4lca-avatar">${esc(getInitial(s.buyerName))}<span class="h4lca-avatar-dot ${dotClass}"></span></div>
+        <div>
+          <div class="h4lca-head-title">${esc(s.buyerName || 'Pelawat')}${typing ? ' <span class="h4lca-pill typing">menaip…</span>' : ''}</div>
+          <div class="h4lca-head-sub">
+            ${s.context ? `<span>📌 ${esc(s.context)}</span>` : ''}
+            ${s.ipHash ? `<span>ID: <code>${esc(s.ipHash.slice(0, 10))}</code>${isIpBanned ? ' • <b style="color:#b91c1c;">IP Diban</b>' : ''}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="h4lca-head-actions">
+        <button type="button" class="h4lca-act-btn ${s.status === 'closed' ? 'ok' : ''}" id="lc-admin-toggle-close"><i class="fa-solid ${s.status === 'closed' ? 'fa-lock-open' : 'fa-circle-check'}"></i> ${s.status === 'closed' ? 'Buka Semula' : 'Tutup Sesi'}</button>
+        <button type="button" class="h4lca-act-btn ${s.blocked ? 'ok' : 'warn'}" id="lc-admin-toggle-block"><i class="fa-solid ${s.blocked ? 'fa-unlock' : 'fa-hand'}"></i> ${s.blocked ? 'Nyahsekat' : 'Sekat'}</button>
+        ${s.ipHash ? `<button type="button" class="h4lca-act-btn ${isIpBanned ? 'ok' : 'danger'}" id="lc-admin-toggle-ip-ban"><i class="fa-solid fa-ban"></i> ${isIpBanned ? 'Nyahban IP' : 'Ban IP'}</button>` : ''}
+        <button type="button" class="h4lca-act-btn danger" id="lc-admin-delete" title="Padam sesi ini"><i class="fa-solid fa-trash"></i></button>
       </div>`;
     document.getElementById('lc-admin-toggle-close')?.addEventListener('click', () => {
       db?.ref(`store/live_chat/sessions/${activeSid}`).update({ status: s.status === 'closed' ? 'open' : 'closed' });
@@ -89,7 +209,7 @@
         db.ref(`store/live_chat/banned_ips/${s.ipHash}`).remove();
         db.ref(`store/live_chat/sessions/${activeSid}`).update({ blocked: false, status: 'open' });
       } else {
-        if (!confirm('Ban IP pelanggan ini? Dia takkan boleh guna Live Chat lagi dan akan diarahkan ke WhatsApp.')) return;
+        if (!confirm('Ban IP pelanggan ini? Dia takkan boleh guna Live Chat lagi dan akan diarahkan terus ke WhatsApp.')) return;
         db.ref(`store/live_chat/banned_ips/${s.ipHash}`).set({ bannedAt: Date.now(), reason: 'spam', sid: activeSid });
         db.ref(`store/live_chat/sessions/${activeSid}`).update({ blocked: true, status: 'closed', spamFlag: true });
       }
@@ -99,10 +219,35 @@
       db.ref(`store/live_chat/sessions/${activeSid}`).remove();
       db.ref(`store/live_chat/messages/${activeSid}`).remove();
       activeSid = '';
-      const box = document.getElementById('lc-admin-messages');
-      if (box) box.innerHTML = '<div style="padding:20px;color:#64748b;text-align:center;">Pilih sesi chat di sebelah kiri.</div>';
-      head.innerHTML = '';
+      activeMsgList = [];
+      renderActiveHeader();
+      renderMessages();
     });
+  }
+
+  function renderMessages() {
+    const box = document.getElementById('lc-admin-messages');
+    if (!box) return;
+    if (!activeSid) {
+      box.innerHTML = '<div class="h4lca-empty"><i class="fa-regular fa-comments"></i><span>Pilih sesi chat di sebelah kiri untuk lihat perbualan.</span></div>';
+      return;
+    }
+    const s = sessions.find(x => x.id === activeSid);
+    const typing = Boolean(s && isRecent(s.buyerTypingAt));
+    const html = activeMsgList.length ? activeMsgList.map(m => {
+      const isAdm = m.sender === 'admin';
+      return `<div class="h4lca-msg ${isAdm ? 'admin' : 'buyer'}">
+        <div class="h4lca-bubble">${linkify(m.text)}</div>
+        <span class="h4lca-meta">${isAdm ? 'Admin H4SX' : esc(s?.buyerName || 'Pelawat')} • ${esc(fmtTime(m.createdAt))}</span>
+      </div>`;
+    }).join('') : '<div class="h4lca-empty"><i class="fa-regular fa-envelope-open"></i><span>Tiada mesej lagi dalam sesi ini.</span></div>';
+
+    const typingHtml = typing
+      ? `<div class="h4lca-typing"><span>Pelanggan sedang menaip</span><span class="h4lca-typing-dots"><span></span><span></span><span></span></span></div>`
+      : '';
+
+    box.innerHTML = html + typingHtml;
+    box.scrollTop = box.scrollHeight;
   }
 
   function openSession(sid) {
@@ -118,19 +263,30 @@
     if (activeMsgRef) activeMsgRef.off();
     activeMsgRef = db.ref(`store/live_chat/messages/${sid}`);
     activeMsgRef.limitToLast(100).on('value', snap => {
-      const box = document.getElementById('lc-admin-messages');
-      if (!box) return;
       const raw = snap.val() || {};
-      const list = Object.values(raw).filter(m => m && m.text).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
-      box.innerHTML = list.length ? list.map(m => {
-        const isAdm = m.sender === 'admin';
-        return `<div style="align-self:${isAdm ? 'flex-end' : 'flex-start'};max-width:78%;background:${isAdm ? '#0ea5e9' : '#f1f5f9'};color:${isAdm ? '#fff' : '#0a1f36'};padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.45;">
-          <div style="white-space:pre-wrap;word-break:break-word;">${esc(m.text)}</div>
-          <small style="display:block;margin-top:3px;font-size:10px;opacity:0.78;">${isAdm ? 'Admin' : 'Buyer'} • ${esc(fmtTime(m.createdAt))}</small>
-        </div>`;
-      }).join('') : '<div style="padding:18px;color:#64748b;text-align:center;">Tiada mesej lagi.</div>';
-      box.scrollTop = box.scrollHeight;
+      activeMsgList = Object.values(raw).filter(m => m && m.text).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      renderMessages();
     });
+  }
+
+  function setAdminTyping(isTyping) {
+    const db = getDb();
+    if (!db || !activeSid) return;
+    if (typingClearTimer) {
+      clearTimeout(typingClearTimer);
+      typingClearTimer = 0;
+    }
+    if (!isTyping) {
+      lastTypingWrite = 0;
+      db.ref(`store/live_chat/sessions/${activeSid}/adminTypingAt`).remove().catch(() => {});
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTypingWrite >= 1800) {
+      lastTypingWrite = now;
+      db.ref(`store/live_chat/sessions/${activeSid}`).update({ adminTypingAt: now }).catch(() => {});
+    }
+    typingClearTimer = setTimeout(() => setAdminTyping(false), 3600);
   }
 
   function sendAdminReply(text) {
@@ -139,11 +295,13 @@
     if (!db || !activeSid || !clean) return;
     const now = Date.now();
     const s = sessions.find(x => x.id === activeSid);
+    setAdminTyping(false);
     db.ref(`store/live_chat/messages/${activeSid}`).push({ sender: 'admin', text: clean, createdAt: now });
     db.ref(`store/live_chat/sessions/${activeSid}`).update({
       lastMessage: clean,
       lastSender: 'admin',
       updatedAt: now,
+      adminTypingAt: null,
       unreadForAdmin: 0,
       unreadForBuyer: (Number(s?.unreadForBuyer) || 0) + 1
     });
@@ -164,15 +322,11 @@
     oldList.forEach(s => {
       updates[`store/live_chat/sessions/${s.id}`] = null;
       updates[`store/live_chat/messages/${s.id}`] = null;
-      if (s.id === activeSid) activeSid = '';
+      if (s.id === activeSid) { activeSid = ''; activeMsgList = []; }
     });
     await db.ref().update(updates);
-    if (!activeSid) {
-      const box = document.getElementById('lc-admin-messages');
-      if (box) box.innerHTML = '<div style="padding:20px;color:#64748b;text-align:center;">Pilih sesi chat di sebelah kiri.</div>';
-      const head = document.getElementById('lc-admin-head');
-      if (head) head.innerHTML = '';
-    }
+    renderActiveHeader();
+    renderMessages();
     alert(`Berjaya padam ${oldList.length} sesi chat lama.`);
   }
 
@@ -190,10 +344,9 @@
       'store/live_chat/messages': null
     });
     activeSid = '';
-    const box = document.getElementById('lc-admin-messages');
-    if (box) box.innerHTML = '<div style="padding:20px;color:#64748b;text-align:center;">Semua chat telah dipadam.</div>';
-    const head = document.getElementById('lc-admin-head');
-    if (head) head.innerHTML = '';
+    activeMsgList = [];
+    renderActiveHeader();
+    renderMessages();
     alert('Semua chat pelanggan telah dipadam.');
   }
 
@@ -202,41 +355,96 @@
     const db = getDb();
     if (!db) return;
     started = true;
+    updateNotifBtn();
+
+    document.getElementById('lc-admin-notif-btn')?.addEventListener('click', async () => {
+      playChime();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch {}
+      }
+      updateNotifBtn();
+    });
+
     const quick = document.getElementById('lc-admin-quick');
     if (quick) {
-      quick.innerHTML = QUICK_REPLIES.map(q => `<button type="button" class="ghost" style="font-size:11px;padding:5px 9px;" data-qr="${esc(q)}">${esc(q.slice(0, 32))}${q.length > 32 ? '…' : ''}</button>`).join('');
+      quick.innerHTML = QUICK_REPLIES.map(q => `<button type="button" class="h4lca-qr-btn" data-qr="${esc(q)}">${esc(q.slice(0, 34))}${q.length > 34 ? '…' : ''}</button>`).join('');
       quick.addEventListener('click', e => {
         const b = e.target.closest('[data-qr]');
         if (b) sendAdminReply(b.dataset.qr);
       });
     }
+
+    document.getElementById('lc-admin-filters')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      activeFilter = btn.dataset.filter || 'all';
+      document.querySelectorAll('#lc-admin-filters .h4lca-filter').forEach(el => el.classList.toggle('active', el === btn));
+      renderSessionList();
+    });
+
+    document.getElementById('lc-admin-search')?.addEventListener('input', e => {
+      searchQuery = e.target.value || '';
+      renderSessionList();
+    });
+
     document.getElementById('lc-admin-sessions')?.addEventListener('click', e => {
       const btn = e.target.closest('[data-sid]');
       if (btn) openSession(btn.dataset.sid);
     });
+
+    const input = document.getElementById('lc-admin-input');
+    input?.addEventListener('input', () => {
+      setAdminTyping(Boolean(input.value.trim()));
+    });
+    input?.addEventListener('blur', () => setAdminTyping(false));
+
     document.getElementById('lc-admin-form')?.addEventListener('submit', e => {
       e.preventDefault();
-      const input = document.getElementById('lc-admin-input');
       if (!input || !input.value.trim()) return;
       sendAdminReply(input.value);
       input.value = '';
     });
+
     document.getElementById('lc-admin-prune-old')?.addEventListener('click', pruneOldSessions);
     document.getElementById('lc-admin-delete-all')?.addEventListener('click', deleteAllSessions);
+
+    // Keep typing indicators expiring cleanly even if no DB write occurs
+    if (!typingRefreshTimer) {
+      typingRefreshTimer = setInterval(() => {
+        if (sessions.some(s => s.buyerTypingAt)) {
+          renderSessionList();
+          if (activeSid) { renderActiveHeader(); renderMessages(); }
+        }
+      }, 2500);
+    }
 
     db.ref('store/live_chat/banned_ips').on('value', snap => {
       bannedIps = snap.val() || {};
       renderSessionList();
       if (activeSid) renderActiveHeader();
     });
+
     db.ref('store/live_chat/sessions').on('value', snap => {
       const raw = snap.val() || {};
-      sessions = Object.entries(raw)
+      const next = Object.entries(raw)
         .map(([id, v]) => ({ id, ...(v || {}) }))
         .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+
+      if (initialSessionsLoaded) {
+        next.forEach(s => {
+          const prev = prevUnreadBySid.get(s.id) || 0;
+          const cur = Number(s.unreadForAdmin) || 0;
+          if (cur > prev && s.lastSender === 'buyer') {
+            notifyAdminNewMessage(s);
+          }
+        });
+      }
+      prevUnreadBySid = new Map(next.map(s => [s.id, Number(s.unreadForAdmin) || 0]));
+      initialSessionsLoaded = true;
+      sessions = next;
       updateBadge();
       renderSessionList();
-      if (activeSid) renderActiveHeader();
+      if (activeSid) { renderActiveHeader(); renderMessages(); }
     });
   }
 

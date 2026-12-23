@@ -27,6 +27,13 @@
   let cooldownUntil = 0;
   let cooldownTimer = 0;
   let spamStrikes = 0;
+  const TYPING_TTL_MS = 5000;
+  let lastMsgList = [];
+  let buyerTypingLast = 0;
+  let buyerTypingTimer = 0;
+  let typingRefreshTimer = 0;
+  let lcAudioCtx = null;
+  let toastTimer = 0;
 
   function randomId() {
     const arr = new Uint8Array(8);
@@ -216,6 +223,11 @@
 
     document.getElementById('h4lc-open-btn').addEventListener('click', () => open());
     document.getElementById('h4lc-close-btn').addEventListener('click', () => close());
+    const buyerInputEl = document.getElementById('h4lc-input');
+    if (buyerInputEl) {
+      buyerInputEl.addEventListener('input', () => setBuyerTyping(Boolean(buyerInputEl.value.trim())));
+      buyerInputEl.addEventListener('blur', () => setBuyerTyping(false));
+    }
     document.getElementById('h4lc-backdrop').addEventListener('click', () => close());
     document.getElementById('h4lc-wa-btn').addEventListener('click', () => window.open(buildWhatsAppUrl(), '_blank', 'noopener'));
     document.getElementById('h4lc-banner-wa').addEventListener('click', () => window.open(buildWhatsAppUrl(), '_blank', 'noopener'));
@@ -276,6 +288,104 @@
     bar.hidden = false;
   }
 
+  function isRecentTyping(ts) {
+    return Boolean(ts && (Date.now() - Number(ts)) < TYPING_TTL_MS);
+  }
+
+  function playBuyerChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!lcAudioCtx) lcAudioCtx = new AC();
+      if (lcAudioCtx.state === 'suspended') lcAudioCtx.resume().catch(() => {});
+      const now = lcAudioCtx.currentTime;
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = lcAudioCtx.createOscillator();
+        const gain = lcAudioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.075, now + idx * 0.1 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.1 + 0.22);
+        osc.connect(gain);
+        gain.connect(lcAudioCtx.destination);
+        osc.start(now + idx * 0.1);
+        osc.stop(now + idx * 0.1 + 0.24);
+      });
+    } catch {}
+  }
+
+  function showBuyerToast(text) {
+    let el = document.getElementById('h4lc-toast');
+    if (el) el.remove();
+    el = document.createElement('div');
+    el.id = 'h4lc-toast';
+    el.className = 'h4lc-toast';
+    el.innerHTML = `<img src="${LOGO_URL}" alt="H4SX Store"><div><strong>Admin H4SX membalas</strong><span>${escapeText(String(text || '').slice(0, 90))}</span></div>`;
+    el.addEventListener('click', () => {
+      el.remove();
+      open();
+    });
+    document.body.appendChild(el);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.remove(), 6000);
+  }
+
+  function notifyBuyerReply(text) {
+    playBuyerChime();
+    if (!isOpen) showBuyerToast(text);
+    if ((document.hidden || !isOpen) && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        const n = new Notification('Admin H4SX membalas', {
+          body: String(text || 'Anda menerima balasan baru').slice(0, 120),
+          icon: LOGO_URL,
+          tag: 'h4sx-lc-buyer'
+        });
+        n.onclick = () => {
+          try { window.focus(); } catch {}
+          open();
+          n.close();
+        };
+      } catch {}
+    }
+  }
+
+  function setBuyerTyping(isTyping) {
+    if (!sessionRef || ipBanned || (sessionMeta && sessionMeta.blocked === true)) return;
+    if (buyerTypingTimer) { clearTimeout(buyerTypingTimer); buyerTypingTimer = 0; }
+    if (!isTyping) {
+      buyerTypingLast = 0;
+      sessionRef.child('buyerTypingAt').remove().catch(() => {});
+      return;
+    }
+    const now = Date.now();
+    if (now - buyerTypingLast >= 2000) {
+      buyerTypingLast = now;
+      sessionRef.update({ buyerTypingAt: now }).catch(() => {});
+    }
+    buyerTypingTimer = setTimeout(() => setBuyerTyping(false), 3600);
+  }
+
+  function linkifyText(rawText) {
+    return escapeText(rawText).replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi, raw => {
+      const clean = raw.replace(/[.,!?;:)\]]+$/, '');
+      const trail = raw.slice(clean.length);
+      const href = /^https?:\/\//i.test(clean) ? clean : ('https://' + clean);
+      return `<a class="h4lc-link" href="${href}" target="_blank" rel="noopener noreferrer">${clean}</a>${trail}`;
+    }).replace(/\n/g, '<br>');
+  }
+
+  function shouldAutoOpenFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('chat') || params.has('livechat')) {
+        const val = String(params.get('chat') || params.get('livechat') || '1').toLowerCase();
+        if (val !== '0' && val !== 'false' && val !== 'off') return true;
+      }
+      const hash = String(window.location.hash || '').toLowerCase();
+      return hash === '#chat' || hash === '#livechat';
+    } catch { return false; }
+  }
   function updateUnreadBadge() {
     const badge = document.getElementById('h4lc-unread');
     if (!badge) return;
@@ -298,9 +408,14 @@
       const meta = role === 'admin'
         ? `Admin H4SX • ${formatTime(m.createdAt)}`
         : `${formatTime(m.createdAt)} <span class="h4lc-tick">✓✓</span>`;
-      return `<div class="h4lc-msg ${role}"><div class="h4lc-bubble">${escapeText(m.text)}</div><span class="h4lc-meta">${meta}</span></div>`;
+      return `<div class="h4lc-msg ${role}"><div class="h4lc-bubble">${linkifyText(m.text)}</div><span class="h4lc-meta">${meta}</span></div>`;
     }).join('');
-    host.innerHTML = welcome + html;
+    lastMsgList = list;
+    const adminTyping = Boolean(sessionMeta && isRecentTyping(sessionMeta.adminTypingAt));
+    const typingHtml = adminTyping
+      ? `<div class="h4lc-typing" aria-live="polite"><div class="h4lc-typing-avatar"><img src="${LOGO_URL}" alt=""></div><span>Admin H4SX sedang menaip</span><span class="h4lc-typing-dots"><span></span><span></span><span></span></span></div>`
+      : '';
+    host.innerHTML = welcome + html + typingHtml;
     host.scrollTop = host.scrollHeight;
   }
 
@@ -388,7 +503,16 @@
     sessionRef.on('value', snap => {
       sessionMeta = snap.val() || null;
       updateLockUI();
+      if (isOpen) renderMessages(lastMsgList);
     }, () => {});
+
+    if (!typingRefreshTimer) {
+      typingRefreshTimer = setInterval(() => {
+        if (isOpen && sessionMeta && sessionMeta.adminTypingAt) {
+          renderMessages(lastMsgList);
+        }
+      }, 2500);
+    }
 
     messagesRef.limitToLast(60).on('value', snap => {
       const raw = snap.val() || {};
@@ -398,9 +522,13 @@
         .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
       renderMessages(list);
       const adminMsgs = list.filter(m => m.sender === 'admin').length;
-      if (!isOpen && adminMsgs > lastSeenCount && lastSeenCount > 0) {
-        unreadCount += (adminMsgs - lastSeenCount);
-        updateUnreadBadge();
+      if (adminMsgs > lastSeenCount && lastSeenCount > 0) {
+        const latestAdmin = [...list].reverse().find(m => m.sender === 'admin');
+        if (!isOpen) {
+          unreadCount += (adminMsgs - lastSeenCount);
+          updateUnreadBadge();
+        }
+        notifyBuyerReply(latestAdmin?.text || 'Anda menerima balasan baru.');
       }
       if (isOpen) {
         lastSeenCount = adminMsgs;
@@ -489,6 +617,11 @@
     refreshContext();
     bindFirebase();
     document.getElementById('h4lc-root')?.classList.add('is-open');
+    document.getElementById('h4lc-toast')?.remove();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    renderMessages(lastMsgList);
     setTimeout(() => document.getElementById('h4lc-input')?.focus(), 200);
     if (sessionRef && sessionMeta && sessionMeta.unreadForBuyer) {
       sessionRef.update({ unreadForBuyer: 0 }).catch(() => {});
@@ -504,9 +637,16 @@
   window.openAiHelper = open;
   window.closeAiHelper = close;
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountWidget);
-  } else {
+  function initLiveChat() {
     mountWidget();
+    if (shouldAutoOpenFromUrl()) {
+      setTimeout(() => open(), 180);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initLiveChat);
+  } else {
+    initLiveChat();
   }
 })();
