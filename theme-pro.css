@@ -1758,11 +1758,11 @@ body.market-layout-v2 #shop-section > .platform-filter-bar .platform-card.active
   box-shadow: 0 5px 14px rgba(14, 165, 233, 0.40) !important;
 }
 
-/* Game Grid — Kad Menegak Moden 3 Kolum (PC), Tiada Ruang Kosong & Tiada Pudar */
+/* Game Grid — Kad 4 Segi (Square) Moden (PC), Tiada Ruang Kosong & Tiada Pudar */
 body.market-layout-v2 #shop-section > #game-grid {
   display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 16px !important;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)) !important;
+  gap: 15px !important;
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -1798,7 +1798,7 @@ body.market-layout-v2 #shop-section #game-grid .gc-icon-wrap {
   position: relative !important;
   width: 100% !important;
   height: auto !important;
-  aspect-ratio: 16 / 10 !important;
+  aspect-ratio: 1 / 1 !important;
   border-radius: 13px !important;
   border: 0 !important;
   overflow: hidden !important;
@@ -1938,7 +1938,7 @@ body.market-layout-v2 #shop-section #game-grid .gc.oos .gc-name::after {
     border-radius: 15px !important;
   }
   body.market-layout-v2 #shop-section #game-grid .gc-icon-wrap {
-    aspect-ratio: 4 / 3 !important;
+    aspect-ratio: 1 / 1 !important;
     border-radius: 11px !important;
   }
   body.market-layout-v2 #shop-section #game-grid .gc-badge {
