@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261223-v101-hero-status-nav';
+const CACHE_NAME = 'h4sx-pwa-20261223-v103-hero-highlight-fit';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',

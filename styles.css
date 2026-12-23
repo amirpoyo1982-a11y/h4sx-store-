@@ -12041,6 +12041,26 @@ html.review-submit-direct .h4rf-dialog {
   display: block !important;
   object-fit: cover !important;
 }
+
+/* Let the hero grow to fit the highlight cards below its video. */
+#home-view .hero {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+#home-view .hero-right,
+.market-layout-v2 #home-view .hero-right,
+#home-view .hero-vid-wrap,
+#home-view .hero-vid {
+  height: auto !important;
+  overflow: visible !important;
+}
+#home-view .hero-vid video {
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 16 / 9 !important;
+  object-fit: cover !important;
+}
 @media (max-width: 820px) {
   #home-view .hero-right,
   .market-layout-v2 #home-view .hero-right {
