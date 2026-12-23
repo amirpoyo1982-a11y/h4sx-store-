@@ -6,21 +6,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a4fae">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:#0a4fae;font-family:Sora,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#intro{position:fixed;inset:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,#0a4fae 0%,#2b9cf0 60%,#8fd3ff 100%)}
-#intro.out{opacity:0;transform:scale(1.05);visibility:hidden;pointer-events:none;transition:opacity .75s ease,transform .75s ease,visibility 0s .75s}
-#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#intro{position:fixed;inset:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,#0a4fae 0%,#2b9cf0 60%,#8fd3ff 100%);will-change:opacity,transform}
+#intro.out{opacity:0;transform:scale(1.03);visibility:hidden;pointer-events:none;transition:opacity .65s ease,transform .65s ease,visibility 0s .65s}
+#fx{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform}
 .skip-btn{
   position:fixed;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));
-  z-index:5;border:1px solid rgba(255,255,255,.38);background:rgba(10,42,94,.34);color:#fff;
+  z-index:5;border:1px solid rgba(255,255,255,.42);background:rgba(10,42,94,.52);color:#fff;
   font:700 12.5px Sora,system-ui,sans-serif;letter-spacing:.04em;padding:9px 18px;border-radius:999px;
-  backdrop-filter:blur(8px);cursor:pointer;display:inline-flex;align-items:center;gap:6px;
-  box-shadow:0 8px 24px rgba(5,32,78,.28);transition:background .2s ease,transform .2s ease,opacity .35s ease;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  box-shadow:0 8px 22px rgba(5,32,78,.28);transition:background .2s ease,transform .2s ease,opacity .35s ease;
 }
-.skip-btn:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
+.skip-btn:hover{background:rgba(255,255,255,.26);transform:translateY(-1px)}
 .skip-btn:active{transform:scale(.96)}
 .skip-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #intro.out .skip-btn{opacity:0;pointer-events:none}
@@ -35,41 +35,50 @@ html,body{height:100%;overflow:hidden;background:#0a4fae;font-family:Sora,system
 (function(){
   const intro = document.getElementById('intro');
   const cv = document.getElementById('fx');
-  const ctx = cv.getContext('2d');
+  const ctx = cv.getContext('2d', { alpha: true });
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const eOut = u => 1 - Math.pow(1 - u, 3);
-  const DUR = 5300;
-  let W = 0, H = 0, DPR = 1, fs = 120, raf = 0, T0 = 0, done = false, P = [];
+  const clamp = (v, a = 0, b = 1) => v < a ? a : (v > b ? b : v);
+  const DUR = 5000;
+  const COLS = ['#ffffff', '#d6f1ff', '#9fdcff', '#5cc6ff'];
+  const STORE_CHARS = ['S', 'T', 'O', 'R', 'E'];
+  let W = 0, H = 0, DPR = 1, fs = 120, raf = 0, T0 = 0, done = false;
+  let buckets = [[], [], [], []];
+  let storeFont = '', storeWidths = [], storeBaseW = 0, glowCanvas = null, glowSize = 0;
 
   function size(){
-    DPR = Math.min(2, devicePixelRatio || 1);
     W = innerWidth;
     H = innerHeight;
-    cv.width = W * DPR;
-    cv.height = H * DPR;
+    // Cap DPR so phones render crisp without 4x-9x pixel overhead
+    DPR = W < 700 ? 1 : Math.min(1.5, devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     fs = Math.min(W * 0.26, H * 0.32);
-  }
 
-  function skyBg(){
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#0a4fae');
-    g.addColorStop(0.6, '#2b9cf0');
-    g.addColorStop(1, '#8fd3ff');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-  }
+    // Pre-measure STORE label once per resize
+    storeFont = `700 ${fs * 0.15}px Sora, system-ui, sans-serif`;
+    ctx.font = storeFont;
+    storeBaseW = 0;
+    storeWidths = STORE_CHARS.map(c => {
+      const w = ctx.measureText(c).width;
+      storeBaseW += w;
+      return w;
+    });
 
-  function spaced(s, x, y, sp, col){
-    ctx.fillStyle = col;
-    ctx.textAlign = 'left';
-    let w = 0;
-    const chars = [...s];
-    const ws = chars.map(c => { const m = ctx.measureText(c).width; w += m + sp; return m; });
-    let cx = x - (w - sp) / 2;
-    chars.forEach((c, i) => { ctx.fillText(c, cx, y); cx += ws[i] + sp; });
+    // Pre-render soft radial glow sprite once per resize
+    glowSize = Math.ceil(fs * 4.4);
+    glowCanvas = document.createElement('canvas');
+    glowCanvas.width = glowSize;
+    glowCanvas.height = glowSize;
+    const gc = glowCanvas.getContext('2d');
+    const half = glowSize / 2;
+    const gr = gc.createRadialGradient(half, half, 0, half, half, half);
+    gr.addColorStop(0, 'rgba(205,240,255,0.52)');
+    gr.addColorStop(0.5, 'rgba(175,228,255,0.18)');
+    gr.addColorStop(1, 'rgba(175,228,255,0)');
+    gc.fillStyle = gr;
+    gc.fillRect(0, 0, glowSize, glowSize);
   }
 
   function buildParticles(){
@@ -83,25 +92,29 @@ html,body{height:100%;overflow:hidden;background:#0a4fae;font-family:Sora,system
     o.textBaseline = 'middle';
     o.fillText('h4sx', W / 2, H * 0.46);
     const d = o.getImageData(0, 0, W, H).data;
-    const st = W < 700 ? 5 : 4;
+    const st = W < 700 ? 7 : 6;
     const cx = W / 2, cy = H * 0.46, R = Math.max(W, H);
-    const cols = ['#ffffff', '#d6f1ff', '#9fdcff', '#5cc6ff'];
-    P = [];
+    buckets = [[], [], [], []];
     for (let y = 0; y < H; y += st){
       for (let x = 0; x < W; x += st){
         if (d[(y * W + x) * 4 + 3] > 128){
-          const a = rnd(0, 6.283), r = R * rnd(0.6, 1.1);
-          P.push({
-            tx: x, ty: y,
-            sx: cx + Math.cos(a) * r,
-            sy: cy + Math.sin(a) * r,
-            d: rnd(0, 1000),
+          const a = rnd(0, 6.28318), r = R * rnd(0.58, 1.05);
+          const sx = cx + Math.cos(a) * r;
+          const sy = cy + Math.sin(a) * r;
+          const tx = x, ty = y;
+          const dx = tx - cx, dy = ty - cy;
+          const ang = Math.atan2(dy, dx);
+          const ci = Math.floor(Math.random() * 4);
+          buckets[ci].push({
+            tx, ty,
+            ox: sx - tx, oy: sy - ty,
+            dd: Math.hypot(dx, dy),
+            ca: Math.cos(ang), sa: Math.sin(ang),
+            d: rnd(0, 920),
             dir: Math.random() < 0.5 ? -1 : 1,
-            ph: rnd(0, 6.283),
-            c: cols[Math.floor(Math.random() * 4)],
-            z: rnd(2, 3.6),
-            sp: rnd(200, 800),
-            ang: Math.atan2(y - cy, x - cx)
+            ph: rnd(0, 6.28318),
+            z: W < 700 ? rnd(3.2, 5.2) : rnd(2.8, 4.6),
+            sp: rnd(220, 760)
           });
         }
       }
@@ -109,9 +122,7 @@ html,body{height:100%;overflow:hidden;background:#0a4fae;font-family:Sora,system
   }
 
   function notifyEnter(){
-    try {
-      window.parent.postMessage({ type: 'h4sx-intro-enter' }, '*');
-    } catch (e) {}
+    try { window.parent.postMessage({ type: 'h4sx-intro-enter' }, '*'); } catch (e) {}
   }
 
   function finish(){
@@ -119,88 +130,108 @@ html,body{height:100%;overflow:hidden;background:#0a4fae;font-family:Sora,system
     done = true;
     intro.classList.add('out');
     notifyEnter();
-    setTimeout(() => cancelAnimationFrame(raf), 850);
+    setTimeout(() => cancelAnimationFrame(raf), 700);
   }
 
   function frame(t){
     const cx = W / 2, cy = H * 0.46;
-    skyBg();
-    const gl = clamp((t - 1500) / 1500);
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, fs * 2.2);
-    g.addColorStop(0, `rgba(190,235,255,${0.55 * gl * (t > 4300 ? clamp(1 - (t - 4300) / 600) : 1)})`);
-    g.addColorStop(1, 'rgba(190,235,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    const maxR = Math.max(W, H);
 
-    const wr = t > 2700 ? (t - 2700) * 1.5 : -1;
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < P.length; i++){
-      const p = P[i];
-      const u = clamp((t - p.d) / 1700);
-      const e = eOut(u);
-      const k = 1 - e;
-      const a = k * 2.6 * p.dir;
-      const ox = p.sx - p.tx, oy = p.sy - p.ty;
-      let x = p.tx + (ox * Math.cos(a) - oy * Math.sin(a)) * k;
-      let y = p.ty + (ox * Math.sin(a) + oy * Math.cos(a)) * k;
-      let al = Math.min(1, u * 3);
-      if (u >= 1){
-        x += Math.sin(t * 0.003 + p.ph) * 1.1;
-        y += Math.cos(t * 0.0026 + p.ph) * 1.1;
-      }
-      if (wr > 0){
-        const dd = Math.hypot(p.tx - cx, p.ty - cy);
-        const df = Math.abs(dd - wr);
-        if (df < 70){
-          const f = (1 - df / 70) * 16;
-          x += Math.cos(p.ang) * f;
-          y += Math.sin(p.ang) * f;
+    // Pre-rendered glow sprite (super cheap drawImage)
+    const gl = clamp((t - 1400) / 1400) * (t > 4050 ? clamp(1 - (t - 4050) / 600) : 1);
+    if (gl > 0.01 && glowCanvas){
+      ctx.globalAlpha = gl;
+      ctx.drawImage(glowCanvas, cx - glowSize / 2, cy - glowSize / 2);
+      ctx.globalAlpha = 1;
+    }
+
+    const wr = t > 2550 ? (t - 2550) * 1.55 : -1;
+    const isExplode = t > 4050;
+    const tt = isExplode ? (t - 4050) / 1000 : 0;
+    const fadeOut = isExplode ? clamp(1 - tt / 0.85) : 1;
+
+    // Group by color bucket: only 4 fillStyle changes per frame
+    for (let c = 0; c < 4; c++){
+      const list = buckets[c];
+      if (!list.length) continue;
+      ctx.fillStyle = COLS[c];
+      for (let i = 0; i < list.length; i++){
+        const p = list[i];
+        const u = clamp((t - p.d) / 1550);
+        const inv = 1 - u;
+        const k = inv * inv * inv; // eOut cubic inline
+        let x = p.tx, y = p.ty;
+        if (k > 0.0005){
+          const a = k * 2.5 * p.dir;
+          const cosA = Math.cos(a), sinA = Math.sin(a);
+          x += (p.ox * cosA - p.oy * sinA) * k;
+          y += (p.ox * sinA + p.oy * cosA) * k;
+        } else {
+          x += Math.sin(t * 0.003 + p.ph) * 1.05;
+          y += Math.cos(t * 0.0026 + p.ph) * 1.05;
         }
+        if (wr > 0){
+          const df = Math.abs(p.dd - wr);
+          if (df < 70){
+            const f = (1 - df / 70) * 15;
+            x += p.ca * f;
+            y += p.sa * f;
+          }
+        }
+        if (isExplode){
+          const mult = p.sp * tt * (1 + tt);
+          x += p.ca * mult;
+          y += p.sa * mult - 55 * tt;
+        }
+        const al = (u < 0.34 ? u * 2.94 : 1) * fadeOut;
+        if (al <= 0.02) continue;
+        ctx.globalAlpha = al;
+        ctx.fillRect(x, y, p.z, p.z);
       }
-      if (t > 4300){
-        const tt = (t - 4300) / 1000;
-        x += Math.cos(p.ang) * p.sp * tt * (1 + tt);
-        y += Math.sin(p.ang) * p.sp * tt * (1 + tt) - 60 * tt;
-        al *= clamp(1 - tt / 0.85);
-      }
-      if (al <= 0) continue;
-      ctx.globalAlpha = al;
-      ctx.fillStyle = p.c;
-      ctx.fillRect(x, y, p.z, p.z);
     }
     ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
 
-    if (wr > 0 && wr < Math.max(W, H)){
-      ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - wr / Math.max(W, H))})`;
-      ctx.lineWidth = 3;
+    if (wr > 0 && wr < maxR){
+      ctx.strokeStyle = `rgba(255,255,255,${0.48 * (1 - wr / maxR)})`;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, wr, 0, 6.283);
+      ctx.arc(cx, cy, wr, 0, 6.28318);
       ctx.stroke();
     }
 
-    const sa = clamp((t - 2900) / 800) * (t > 4300 ? clamp(1 - (t - 4300) / 500) : 1);
-    if (sa > 0){
+    const sa = clamp((t - 2700) / 750) * (isExplode ? clamp(1 - tt / 0.5) : 1);
+    if (sa > 0.01){
+      const sp = fs * 0.12 + (1 - sa) * fs * 0.28;
       ctx.globalAlpha = sa;
-      ctx.font = `700 ${fs * 0.15}px Sora, system-ui, sans-serif`;
+      ctx.fillStyle = '#fff';
+      ctx.font = storeFont;
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      spaced('STORE', cx, cy + fs * 0.62, fs * 0.12 + (1 - sa) * fs * 0.3, '#fff');
+      let sx = cx - (storeBaseW + sp * (STORE_CHARS.length - 1)) / 2;
+      const sy = cy + fs * 0.62;
+      for (let i = 0; i < STORE_CHARS.length; i++){
+        ctx.fillText(STORE_CHARS[i], sx, sy);
+        sx += storeWidths[i] + sp;
+      }
       ctx.globalAlpha = 1;
     }
   }
 
   function loop(now){
+    if (done) return;
     const t = now - T0;
     ctx.clearRect(0, 0, W, H);
     frame(t);
-    if (!done && t >= DUR) finish();
-    if (!done) raf = requestAnimationFrame(loop);
+    if (t >= DUR){ finish(); return; }
+    raf = requestAnimationFrame(loop);
   }
 
+  let resizeTimer = 0;
   addEventListener('resize', () => {
-    size();
-    buildParticles();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { size(); buildParticles(); }, 120);
   });
+
   const skipBtn = document.getElementById('skip-btn');
   if (skipBtn) skipBtn.addEventListener('click', e => { e.stopPropagation(); finish(); });
   intro.addEventListener('click', finish);

@@ -8,6 +8,31 @@ import {isSupabaseConfigured,createSupabaseFirestore,listPublicReviewsFromSupaba
 export function createSubmitHandler(getServices=firebaseServices,captcha=verifyTurnstile){return async function(req,res){
   if(req.query?.notifyOrder==='1')return notifyOrderHandler(req,res);
   if(req.query?.antiAbuse==='1')return antiAbuseHandler(req,res);
+  if(req.query?.vapidKey==='1'){
+    res.setHeader('Cache-Control','public, s-maxage=3600');
+    if(req.method!=='GET')return res.status(405).json({error:'Method tidak dibenarkan.'});
+    return res.status(200).json({publicKey:String(process.env.VAPID_PUBLIC_KEY||'').trim()});
+  }
+  if(req.query?.reviewPush==='1'){
+    res.setHeader('Cache-Control','no-store');
+    if(req.method!=='POST')return res.status(405).json({error:'Method tidak dibenarkan.'});
+    if(!ORIGINS.has(String(req.headers?.origin||'')))return res.status(403).json({error:'Origin tidak dibenarkan.'});
+    const reviewId=String(req.body?.reviewId||'').trim();
+    const sub=req.body?.subscription;
+    if(!/^review_[A-Z0-9-]{4,40}$/.test(reviewId))return res.status(400).json({error:'ID ulasan tidak sah.'});
+    if(!sub||typeof sub.endpoint!=='string'||!/^https:\/\//i.test(sub.endpoint)||!sub.keys?.p256dh||!sub.keys?.auth){
+      return res.status(400).json({error:'Langganan notifikasi tidak sah.'});
+    }
+    try{
+      const reviewStore=isSupabaseConfigured()?createSupabaseFirestore():(await getServices()).firestore;
+      await reviewStore.doc('review_push_subs/'+reviewId).set({
+        reviewId,
+        subscription:{endpoint:sub.endpoint,keys:{p256dh:String(sub.keys.p256dh),auth:String(sub.keys.auth)}},
+        createdAt:new Date().toISOString()
+      });
+      return res.status(200).json({success:true});
+    }catch(error){console.error('Review push subscribe failed',error?.code||error?.message);return res.status(503).json({error:'Gagal aktifkan notifikasi.'});}
+  }
   const wantFresh=req.query?.fresh==='1';
   if(req.query?.publicConfig==='1'){
     res.setHeader('Cache-Control',wantFresh?'no-store':'public, s-maxage=30, stale-while-revalidate=60');

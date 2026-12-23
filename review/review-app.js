@@ -3461,7 +3461,42 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       const editNotice=submissionResult.editMinutes?` Edit tersedia selama ${submissionResult.editMinutes} minit dalam browser ini menggunakan kod asal, sehingga diluluskan admin.`:'';
       const anonymousNotice=submissionResult.anonymousName?'Nama ulasan anda: '+submissionResult.anonymousName+'. ':'';
       const submissionMessage=anonymousNotice+(submissionResult.status==='pending'?'Ulasan diterima dan menunggu semakan admin. Jika belum disemak, ia diluluskan selepas 30 minit.':'Ulasan berjaya diterbitkan. Terima kasih!')+editNotice;
-      document.getElementById('reviewSubmissionStatus').textContent=submissionMessage;showToast(submissionMessage,'success');
+      const statusHost=document.getElementById('reviewSubmissionStatus');
+      statusHost.textContent=submissionMessage;showToast(submissionMessage,'success');
+      if(submissionResult.status==='pending'&&submissionResult.id&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window){
+        const b64ToUint8=b64=>{const pad='='.repeat((4-b64.length%4)%4);const raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));};
+        const registerReviewPush=async(askPermission=false)=>{
+          let perm=Notification.permission;
+          if(perm==='default'&&askPermission)perm=await Notification.requestPermission();
+          if(perm!=='granted')return false;
+          const kRes=await fetch('/api/review-submit?vapidKey=1');
+          const kData=await kRes.json().catch(()=>({}));
+          if(!kData?.publicKey)return false;
+          const reg=await navigator.serviceWorker.register('/sw.js');
+          let sub=await reg.pushManager.getSubscription();
+          if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToUint8(kData.publicKey)});
+          const sRes=await fetch('/api/review-submit?reviewPush=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reviewId:submissionResult.id,subscription:sub.toJSON()})});
+          return sRes.ok;
+        };
+        if(Notification.permission==='granted'){
+          registerReviewPush(false).then(ok=>{if(ok)showToast('Notifikasi status ulasan diaktifkan pada peranti ini.','success');}).catch(()=>{});
+        }else if(Notification.permission==='default'){
+          const pushBtn=document.createElement('button');
+          pushBtn.type='button';
+          pushBtn.textContent='Aktifkan Notifikasi Status Ulasan';
+          pushBtn.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:9px 14px;border:0;border-radius:11px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;box-shadow:0 8px 18px rgba(2,132,199,.22);';
+          pushBtn.addEventListener('click',async()=>{
+            pushBtn.disabled=true;pushBtn.textContent='Mengaktifkan...';
+            try{
+              const ok=await registerReviewPush(true);
+              if(ok){pushBtn.textContent='Notifikasi Diaktifkan';pushBtn.style.background='#059669';showToast('Anda akan terima notis bila ulasan diluluskan atau ditolak.','success');}
+              else{pushBtn.disabled=false;pushBtn.textContent='Aktifkan Notifikasi Status Ulasan';showToast('Sila benarkan notifikasi dalam browser anda.','info');}
+            }catch(_){pushBtn.disabled=false;pushBtn.textContent='Aktifkan Notifikasi Status Ulasan';showToast('Gagal aktifkan notifikasi. Cuba lagi.','error');}
+          });
+          statusHost.appendChild(document.createElement('br'));
+          statusHost.appendChild(pushBtn);
+        }
+      }
       if(submissionResult.status==='published')setMobileReviewTab('reviews',true);
     } catch(err) {
       console.error("Ralat Firebase (Details):", err.code, err.message, err);
@@ -4781,8 +4816,14 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       return;
     }
     if(action==="delete"){if(!confirm(`Backup dan padam ${ids.length} ulasan secara kekal?`))return;const backup=await Promise.all(records.map(async record=>record.pendingSource?{...record,...(await moderationRequest({action:"detail",id:record.id})).review}:record));downloadAdminData(backup,`h4sx-review-backup-${Date.now()}.json`);}
+    let rejectReason="";
+    if(action==="reject"){
+      const input=prompt("Nota sebab ulasan ditolak (akan dihantar ke notifikasi buyer):","Ulasan tidak menepati garis panduan kedai.");
+      if(input===null)return;
+      rejectReason=String(input||"").replace(/[\r\n]+/g," ").trim().slice(0,220);
+    }
     let reply="";if(action==="reply"){reply=prompt("Balasan untuk ulasan dipilih:",getAdminReplyTemplate(records[0]?.bintang,records[0]?.nama));if(!reply?.trim())return;}
-    try{await Promise.all(records.map(r=>r.pendingSource?moderationRequest({action:action==="publish"?"approve":action==="hide"||action==="reject"?"reject":action,id:r.id}):action==="delete"?moderationRequest({action:"delete",id:r.id}):action==="publish"?(moderationRequest({action:"approve",id:r.id})):(action==="hide"||action==="reject")?sbUpdate("ratings",r.id,{moderationStatus:action==="reject"?"rejected":"hidden",moderatedAt:new Date().toISOString()}):action==="feature"?sbUpdate("ratings",r.id,{featured:!r.featured,featuredAt:new Date().toISOString()}):sbUpdate("ratings",r.id,{balasanAdmin:reply.trim(),balasanPada:new Date().toISOString(),balasanDibuang:false})));await logAdminAction(action,ids.join(","),`${ids.length} ulasan`);selectedAdminReviews.clear();await loadQueuedReviews();showToast("Tindakan admin berjaya disimpan ke Supabase.","success");}catch(err){console.error(err);showToast(err?.message||"Tindakan gagal.","error");}
+    try{await Promise.all(records.map(r=>r.pendingSource?moderationRequest({action:action==="publish"?"approve":action==="hide"||action==="reject"?"reject":action,id:r.id,...(action==="reject"?{reason:rejectReason}:{})}):action==="delete"?moderationRequest({action:"delete",id:r.id}):action==="publish"?(moderationRequest({action:"approve",id:r.id})):(action==="hide"||action==="reject")?sbUpdate("ratings",r.id,{moderationStatus:action==="reject"?"rejected":"hidden",moderatedAt:new Date().toISOString(),...(action==="reject"&&rejectReason?{rejectReason}:{})}):action==="feature"?sbUpdate("ratings",r.id,{featured:!r.featured,featuredAt:new Date().toISOString()}):sbUpdate("ratings",r.id,{balasanAdmin:reply.trim(),balasanPada:new Date().toISOString(),balasanDibuang:false})));await logAdminAction(action,ids.join(","),action==="reject"&&rejectReason?`${ids.length} ulasan · ${rejectReason}`:`${ids.length} ulasan`);selectedAdminReviews.clear();await loadQueuedReviews();showToast(action==="reject"?"Ulasan ditolak & notifikasi sebab dihantar.":action==="publish"?"Ulasan diluluskan & notifikasi dihantar.":"Tindakan admin berjaya disimpan ke Supabase.","success");}catch(err){console.error(err);showToast(err?.message||"Tindakan gagal.","error");}
   }
 
   const REPORT_HISTORY_KEY="h4sx_review_report_history_v2";

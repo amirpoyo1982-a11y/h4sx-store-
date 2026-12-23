@@ -1557,3 +1557,16 @@ footer {
   #changelog-modal .cl-release-card { animation: none !important; }
   #changelog-modal .changelog-x:hover { transform: none !important; }
 }
+
+/* 13. Phone: Header / Navbar jangan melekat (sticky) supaya skrin tak sempit */
+@media (max-width: 900px) {
+  .site-header-nav-wrap,
+  .site-header-nav-wrap nav,
+  .site-header-nav-wrap .nav-quick,
+  .site-header-nav-wrap .quick-nav,
+  header,
+  nav.nav {
+    position: relative !important;
+    top: auto !important;
+  }
+}
