@@ -3804,7 +3804,11 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     handleLowRatingAlerts(allDocs.filter(item => item.hideRating !== true));
   }
 
+  let lastAdminWriteAt = 0, reviewsFetchSeq = 0, configFetchSeq = 0;
   async function loadPublicReviewsFromApi(fresh = false) {
+    if (!fresh && lastAdminWriteAt && Date.now() - lastAdminWriteAt < 25000) return;
+    const seq = ++reviewsFetchSeq;
+    const startedAt = Date.now();
     try {
       const url = fresh
         ? `/api/review-submit?publicReviews=1&fresh=1&_t=${Date.now()}`
@@ -3812,13 +3816,14 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       const res = await fetch(url, { cache: 'no-store' });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(payload.reviews)) return;
+      if (seq < reviewsFetchSeq || (!fresh && startedAt < lastAdminWriteAt)) return;
       applyReviewsSnapshot(payload.reviews);
     } catch (err) {
       console.warn('Gagal memuatkan ulasan dari Supabase:', err?.message || err);
     }
   }
-  loadPublicReviewsFromApi();
-  setInterval(() => { if (!document.hidden) loadPublicReviewsFromApi(); }, 60000);
+  loadPublicReviewsFromApi(false);
+  setInterval(() => { if (!document.hidden) loadPublicReviewsFromApi(adminOk()); }, 60000);
 
   // ── Render ────────────────────────────────────────────────────
   function getCurrentReviewList() {
@@ -3842,9 +3847,9 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     // Ulasan yang di-pin sentiasa naik ke atas (pin terbaru dulu),
     // ikutan yang lain kekal ikut sortMode yang dipilih.
     const dipin = list.filter(d=>d.pinned===true)
-      .sort((a,b)=>(b.pinnedAt?.toMillis?.()||0)-(a.pinnedAt?.toMillis?.()||0));
+      .sort((a,b)=>(reviewRecordTime(b.pinnedAt)||0)-(reviewRecordTime(a.pinnedAt)||0));
     const pilihan = list.filter(d=>d.pinned!==true && d.featured===true)
-      .sort((a,b)=>(b.featuredAt?.toMillis?.()||0)-(a.featuredAt?.toMillis?.()||0));
+      .sort((a,b)=>(reviewRecordTime(b.featuredAt)||0)-(reviewRecordTime(a.featuredAt)||0));
     const takDipin = list.filter(d=>d.pinned!==true && d.featured!==true);
     list = [...dipin, ...pilihan, ...takDipin];
     return list;
@@ -4514,6 +4519,9 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     if(hideTimesEl) hideTimesEl.checked=reviewAdminSettings?.hideAllReviewTimes===true;
   }
   async function loadPublicConfigFromApi(fresh = false) {
+    if (!fresh && lastAdminWriteAt && Date.now() - lastAdminWriteAt < 25000) return;
+    const seq = ++configFetchSeq;
+    const startedAt = Date.now();
     try {
       const url = fresh
         ? `/api/review-submit?publicConfig=1&fresh=1&_t=${Date.now()}`
@@ -4521,6 +4529,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       const res = await fetch(url, { cache: 'no-store' });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.error || 'Gagal memuatkan tetapan.');
+      if (seq < configFetchSeq || (!fresh && startedAt < lastAdminWriteAt)) return;
       const remote = payload.reviewAdmin || {};
       reviewAdminSettings = {
         ...DEFAULT_REVIEW_ADMIN_SETTINGS,
@@ -4540,7 +4549,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     }
   }
   loadPublicConfigFromApi(false);
-  setInterval(() => { if (!document.hidden) loadPublicConfigFromApi(false); }, 60000);
+  setInterval(() => { if (!document.hidden) loadPublicConfigFromApi(adminOk()); }, 60000);
   function renderGlobalReplyThemeEditor(){const host=document.getElementById('adminReplyThemeEditor');if(!host)return;host.innerHTML=adminOk()?replyThemeEditorMarkup():'';if(adminOk())bindReplyThemeEditor(host);}
   function getAdminReplyTemplate(score,nama="pelanggan"){return String(reviewAdminSettings.replyTemplates?.[clampBintang(score)]||DEFAULT_REVIEW_ADMIN_SETTINGS.replyTemplates[clampBintang(score)]||"Terima kasih atas ulasan anda.").replaceAll("{nama}",nama);}
   function approvedRoleMarkup(data={}) {
@@ -4654,9 +4663,47 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     }
   }
   async function sbList(collection){const res=await moderationRequest({action:'collection-list',collection});return Array.isArray(res?.docs)?res.docs:[];}
-  async function sbSet(collection,id,data,merge=false){const serialized=sbSerialize(data);const res=await moderationRequest({action:'doc-set',collection,id,data:serialized,merge});applyOptimisticDocPatch(collection,id,serialized);if(collection==='ratings')loadPublicReviewsFromApi(true);if(collection==='config')loadPublicConfigFromApi(true);return res;}
-  async function sbUpdate(collection,id,patch){const serialized=sbSerialize(patch);const res=await moderationRequest({action:'doc-update',collection,id,patch:serialized});applyOptimisticDocPatch(collection,id,serialized);if(collection==='ratings')loadPublicReviewsFromApi(true);if(collection==='config')loadPublicConfigFromApi(true);return res;}
-  async function sbDelete(collection,id){const res=await moderationRequest({action:'doc-delete',collection,id});if(collection==='ratings'){allDocs=allDocs.filter(r=>r.id!==id);renderReviews();loadPublicReviewsFromApi(true);}return res;}
+  async function sbSet(collection,id,data,merge=false){
+    const serialized=sbSerialize(data);
+    lastAdminWriteAt=Date.now();
+    applyOptimisticDocPatch(collection,id,serialized);
+    try{
+      const res=await moderationRequest({action:'doc-set',collection,id,data:serialized,merge});
+      lastAdminWriteAt=Date.now();
+      return res;
+    }catch(err){
+      if(collection==='ratings')loadPublicReviewsFromApi(true);
+      if(collection==='config')loadPublicConfigFromApi(true);
+      throw err;
+    }
+  }
+  async function sbUpdate(collection,id,patch){
+    const serialized=sbSerialize(patch);
+    lastAdminWriteAt=Date.now();
+    applyOptimisticDocPatch(collection,id,serialized);
+    try{
+      const res=await moderationRequest({action:'doc-update',collection,id,patch:serialized});
+      lastAdminWriteAt=Date.now();
+      return res;
+    }catch(err){
+      if(collection==='ratings')loadPublicReviewsFromApi(true);
+      if(collection==='config')loadPublicConfigFromApi(true);
+      throw err;
+    }
+  }
+  async function sbDelete(collection,id){
+    lastAdminWriteAt=Date.now();
+    const prevDocs=allDocs;
+    if(collection==='ratings'){allDocs=allDocs.filter(r=>r.id!==id);renderReviews();}
+    try{
+      const res=await moderationRequest({action:'doc-delete',collection,id});
+      lastAdminWriteAt=Date.now();
+      return res;
+    }catch(err){
+      if(collection==='ratings'){allDocs=prevDocs;renderReviews();}
+      throw err;
+    }
+  }
   let adminHistoryRecords=[],adminHistoryCursor=null,adminHistoryLoading=false,adminHistoryVersion=0,adminHistoryController=null;
   function clearAdminReviewHistory(){
     adminHistoryVersion++;adminHistoryController?.abort();adminHistoryController=null;
