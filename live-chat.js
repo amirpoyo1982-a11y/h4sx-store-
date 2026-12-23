@@ -208,6 +208,7 @@
           <button type="button" class="h4lc-chip" data-msg="Macam mana cara bayar?">Cara bayar?</button>
           <button type="button" class="h4lc-chip" data-msg="Boleh semak order saya?">Semak order saya</button>
         </div>
+        <div class="h4lc-image-quota" id="h4lc-image-quota" aria-live="polite">Gambar buyer: 0 / 3</div>
         <div class="h4lc-blocked-note" id="h4lc-blocked-note" hidden>Sesi chat ini telah ditutup atau disekat oleh admin.</div>
         <div class="h4lc-attachment-preview" id="h4lc-attachment-preview" hidden></div>
         <form class="h4lc-form" id="h4lc-form">
@@ -413,6 +414,22 @@
     if (preview) { preview.hidden = true; preview.innerHTML = ''; }
   }
 
+  function getImageQuota() {
+    const quota = Number(sessionMeta?.imageQuota);
+    return Number.isFinite(quota) && quota >= 3 ? Math.min(99, Math.floor(quota)) : 3;
+  }
+
+  function updateImageQuotaUI() {
+    const used = Math.max(0, Number(sessionMeta?.buyerImageCount) || 0);
+    const quota = getImageQuota();
+    const label = document.getElementById('h4lc-image-quota');
+    const attach = document.getElementById('h4lc-attach-btn');
+    if (label) label.textContent = used >= quota
+      ? `Had gambar penuh (${used} / ${quota}). Minta admin tambah kuota jika perlu.`
+      : `Gambar buyer: ${used} / ${quota} · baki ${quota - used}`;
+    if (attach) attach.disabled = used >= quota || attach.disabled;
+  }
+
   function shouldAutoOpenFromUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -543,6 +560,7 @@
     sessionRef.on('value', snap => {
       sessionMeta = snap.val() || null;
       updateLockUI();
+      updateImageQuotaUI();
       if (isOpen) renderMessages(lastMsgList);
     }, () => {});
 
@@ -638,7 +656,22 @@
     if (!sessionMeta?.createdAt) sessionPatch.createdAt = now;
 
     try {
-      await sessionRef.update(sessionPatch);
+      if (image) {
+        let atQuota = false;
+        const quotaTx = await sessionRef.transaction(current => {
+          const state = current || {};
+          const quota = Number.isFinite(Number(state.imageQuota)) && Number(state.imageQuota) >= 3 ? Math.min(99, Math.floor(Number(state.imageQuota))) : 3;
+          const used = Math.max(0, Number(state.buyerImageCount) || 0);
+          if (used >= quota) { atQuota = true; return; }
+          return { ...state, ...sessionPatch, imageQuota: quota, buyerImageCount: used + 1 };
+        });
+        if (!quotaTx.committed) {
+          if (atQuota) { sessionMeta = quotaTx.snapshot.val() || sessionMeta; updateImageQuotaUI(); }
+          return;
+        }
+      } else {
+        await sessionRef.update(sessionPatch);
+      }
       await messagesRef.push({
         sender: 'buyer',
         text,
@@ -646,6 +679,7 @@
         createdAt: now
       });
     } catch (err) {
+      if (image) sessionRef.transaction(current => current ? { ...current, buyerImageCount: Math.max(0, (Number(current.buyerImageCount) || 1) - 1) } : current).catch(() => {});
       console.warn('Live chat gagal hantar:', err?.message || err);
     }
   }

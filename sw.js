@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261223-v106-notification-fix';
+const CACHE_NAME = 'h4sx-pwa-20261223-v107-live-chat-image-quota';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',

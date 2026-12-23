@@ -190,6 +190,8 @@
     const s = sessions.find(x => x.id === activeSid) || { id: activeSid };
     const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
     const typing = isRecent(s.buyerTypingAt);
+    const imageQuota = Number.isFinite(Number(s.imageQuota)) && Number(s.imageQuota) >= 3 ? Math.min(99, Math.floor(Number(s.imageQuota))) : 3;
+    const buyerImageCount = Math.max(0, Number(s.buyerImageCount) || 0);
     const dotClass = s.blocked || isIpBanned ? 'is-blocked' : (s.status === 'closed' ? 'is-closed' : '');
     head.innerHTML = `
       <div class="h4lca-head-left">
@@ -203,11 +205,28 @@
         </div>
       </div>
       <div class="h4lca-head-actions">
+        <span class="h4lca-image-quota">Gambar buyer ${buyerImageCount}/${imageQuota}</span>
+        ${imageQuota < 99 ? '<button type="button" class="h4lca-act-btn" id="lc-admin-add-image-quota"><i class="fa-solid fa-plus"></i> Tambah 1 kuota gambar</button>' : ''}
         <button type="button" class="h4lca-act-btn ${s.status === 'closed' ? 'ok' : ''}" id="lc-admin-toggle-close"><i class="fa-solid ${s.status === 'closed' ? 'fa-lock-open' : 'fa-circle-check'}"></i> ${s.status === 'closed' ? 'Buka Semula' : 'Tutup Sesi'}</button>
         <button type="button" class="h4lca-act-btn ${s.blocked ? 'ok' : 'warn'}" id="lc-admin-toggle-block"><i class="fa-solid ${s.blocked ? 'fa-unlock' : 'fa-hand'}"></i> ${s.blocked ? 'Nyahsekat' : 'Sekat'}</button>
         ${s.ipHash ? `<button type="button" class="h4lca-act-btn ${isIpBanned ? 'ok' : 'danger'}" id="lc-admin-toggle-ip-ban"><i class="fa-solid fa-ban"></i> ${isIpBanned ? 'Nyahban IP' : 'Ban IP'}</button>` : ''}
         <button type="button" class="h4lca-act-btn danger" id="lc-admin-delete" title="Padam sesi ini"><i class="fa-solid fa-trash"></i></button>
       </div>`;
+    document.getElementById('lc-admin-add-image-quota')?.addEventListener('click', async () => {
+      if (!db) return;
+      const button = document.getElementById('lc-admin-add-image-quota');
+      button.disabled = true;
+      try {
+        const result = await db.ref(`store/live_chat/sessions/${activeSid}`).transaction(current => {
+          if (!current) return;
+          const currentQuota = Number.isFinite(Number(current.imageQuota)) && Number(current.imageQuota) >= 3 ? Math.min(99, Math.floor(Number(current.imageQuota))) : 3;
+          if (currentQuota >= 99) return;
+          return { ...current, imageQuota: currentQuota + 1 };
+        });
+        if (result.committed) notify('Kuota gambar buyer ditambah 1.');
+      } catch (error) { notify(error?.message || 'Gagal tambah kuota gambar.', true); }
+      finally { if (button.isConnected) button.disabled = false; }
+    });
     document.getElementById('lc-admin-toggle-close')?.addEventListener('click', () => {
       db?.ref(`store/live_chat/sessions/${activeSid}`).update({ status: s.status === 'closed' ? 'open' : 'closed' });
     });

@@ -569,6 +569,8 @@
 }
 .h4lc-attachment-preview[hidden],
 .h4lca-attachment-preview[hidden] { display: none; }
+.h4lc-image-quota { padding: 4px 13px; color: #71869a; background: #fff; font-size: 10px; font-weight: 700; }
+.h4lc-attach:disabled { opacity: .45; cursor: not-allowed; }
 .h4lc-attachment-preview img,
 .h4lca-attachment-preview img { width: 42px; height: 42px; flex: 0 0 42px; object-fit: cover; border-radius: 8px; }
 .h4lc-attachment-preview button,
