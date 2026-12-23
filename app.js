@@ -2509,9 +2509,14 @@ function getGameFromUrl() {
     if (part) {
       const matchedPlatform = [...new Set(catalogGames(true).map(game => game.platform).filter(Boolean))]
         .find(platform => normalizeKey(platform) === normalizeKey(part));
-      if (matchedPlatform) activePlatform = matchedPlatform;
+      if (matchedPlatform) {
+        activePlatform = matchedPlatform;
+        platformGamesOpen = true;
+      }
     }
-    return (url.searchParams.get('game') || '').trim();
+    const gameParam = (url.searchParams.get('game') || '').trim();
+    if (gameParam) platformGamesOpen = true;
+    return gameParam;
   } catch(e) {
     return '';
   }
@@ -3466,6 +3471,7 @@ const DEFAULT_GAMES = [
 ];
 let gamesList = [...DEFAULT_GAMES];
 let activePlatform = 'Roblox';
+let platformGamesOpen = false;
 function normalizeKey(value) {
   return String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
@@ -3586,19 +3592,29 @@ function renderPlatformFilters() {
   const labels = {
     Roblox: { title: 'Roblox', sub: 'Game, item, akaun', icon: 'fa-cube' }
   };
-  bar.innerHTML = platforms.map(p =>
-    '<button type="button" aria-pressed="' + (activePlatform === p ? 'true' : 'false') + '" class="platform-chip platform-card' + (activePlatform === p ? ' active' : '') + '" onclick="setPlatform(\'' + p.replace(/'/g,"\\'") + '\')">' +
+  bar.innerHTML = platforms.map(p => {
+    const isActive = platformGamesOpen && activePlatform === p;
+    return '<button type="button" aria-pressed="' + (isActive ? 'true' : 'false') + '" class="platform-chip platform-card' + (isActive ? ' active' : '') + '" onclick="setPlatform(\'' + p.replace(/'/g,"\\'") + '\')">' +
       '<span class="platform-card-bg" style="background-image:url(\'' + escapeCssUrl(covers[p] || getProductScreenshotFallback()) + '\')"></span>' +
       '<span class="platform-card-icon"><i class="fa-solid ' + ((labels[p] && labels[p].icon) || 'fa-gamepad') + '"></i></span>' +
       '<span class="platform-card-copy"><strong>' + escapeHtml((labels[p] && labels[p].title) || p) + '</strong><small>' + escapeHtml((labels[p] && labels[p].sub) || 'Pilihan tersedia') + '</small></span>' +
       '<b>' + (counts[p] || 0) + '</b>' +
       '<span class="platform-card-action"><i class="fa-solid fa-box-open"></i> ' + (counts[p] || 0) + ' item tersedia <i class="fa-solid fa-arrow-right"></i></span>' +
-    '</button>'
-  ).join('');
+    '</button>';
+  }).join('');
 }
 function setPlatform(platform) {
   const allowed = [...new Set(catalogGames(true).map(g => g.platform).filter(Boolean))];
   activePlatform = allowed.find(item => samePlatform(item, platform)) || allowed[0] || platformDisplayName(platform) || 'Roblox';
+  platformGamesOpen = true;
+  renderGames();
+  const shopEl = document.getElementById('shop-section');
+  if (shopEl && window.scrollY > shopEl.offsetTop + 60) {
+    smoothScrollWithHeader(shopEl);
+  }
+}
+function closePlatformGames() {
+  platformGamesOpen = false;
   renderGames();
 }
 async function loadGames() {
@@ -8893,7 +8909,30 @@ function gameNameEmojiHTML(game) {
 }
 function renderGames() {
   renderPlatformFilters();
+  const shopSection = document.getElementById('shop-section');
+  const gameGrid = document.getElementById('game-grid');
   const visibleGames = catalogGames().sort((a, b) => Number(Boolean(a.oos)) - Number(Boolean(b.oos)));
+  if (shopSection) {
+    shopSection.classList.toggle('platform-open', platformGamesOpen);
+    shopSection.classList.toggle('platform-picker-mode', !platformGamesOpen);
+  }
+  if (gameGrid && gameGrid.parentNode) {
+    let subHead = document.getElementById('platform-subgames-head');
+    if (!subHead) {
+      subHead = document.createElement('div');
+      subHead.id = 'platform-subgames-head';
+      subHead.className = 'platform-subgames-head';
+      gameGrid.parentNode.insertBefore(subHead, gameGrid);
+    }
+    if (platformGamesOpen) {
+      const totalItems = visibleGames.reduce((sum, g) => sum + (Number(g.count) || 0), 0);
+      subHead.innerHTML =
+        '<button type="button" class="platform-back-btn" onclick="closePlatformGames()"><i class="fa-solid fa-arrow-left"></i> Semua Platform</button>' +
+        '<div class="platform-open-info"><strong>' + escapeHtml(activePlatform) + '</strong><span>' + visibleGames.length + ' pilihan • ' + totalItems + ' item</span></div>';
+    } else {
+      subHead.innerHTML = '';
+    }
+  }
   document.getElementById('game-grid').innerHTML = visibleGames.map(g => {
     const badgeMeta = getGameBadgeMeta(g.badge || g.badgeTitle || g.badgeText || g.titleBadge || g.label);
     const badge = badgeMeta ? '<div class="gc-badge ' + badgeMeta.key + '">' + customNameEmojiHTML(g.badgeEmoji) + escapeHtml(badgeMeta.text) + '</div>' : '';
