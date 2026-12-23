@@ -29,10 +29,18 @@
   --h4lc-status-text: #b91c1c;
 }
 
+.h4lc-root {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
 .h4lc-root,
 .h4lc-root * {
   box-sizing: border-box;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+.h4lc-root button,
+.h4lc-root input,
+.h4lc-root textarea,
+.h4lc-root select {
+  font-family: inherit;
 }
 
 /* Backdrop (Phone) */

@@ -8,3 +8,4 @@ public/
 *.log
 *-service-account*.json
 *serviceAccount*.json
+firebase-database.rules.json
