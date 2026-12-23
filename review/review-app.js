@@ -4549,8 +4549,8 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       refreshButton.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Loading';
     }
     try {
-      const snapshot = await getDocs(q);
-      const rawReviewRecords = snapshot.docs.map(item => ({ id:item.id, ...item.data() }));
+      const docs = await sbList("ratings");
+      const rawReviewRecords = docs.map(item => ({ id: item.id, ...(item.data || {}) }));
       syncUsedReviewCodeIds(rawReviewRecords);
       allDocs = uniqueReviewRecords(rawReviewRecords);
       if (latestCodeSnapshot) {
@@ -4560,10 +4560,10 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       renderReviews();
       await loadQueuedReviews();
       refreshAdminCenter();
-      if (showSuccess) showToast(`${allDocs.length} rekod Firebase dimuatkan.`, "success");
+      if (showSuccess) showToast(`${allDocs.length} rekod ulasan dimuatkan.`, "success");
     } catch (err) {
       console.error("Admin ratings load gagal:", err);
-      showToast(`Firebase ratings error: ${err?.code || err?.message || "ralat tidak diketahui"}`, "error");
+      showToast(`Gagal muatkan ulasan: ${err?.code || err?.message || "ralat tidak diketahui"}`, "error");
     } finally {
       adminReviewReloading = false;
       if (refreshButton) {
