@@ -12032,6 +12032,7 @@ html.review-submit-direct .h4rf-dialog {
 }
 #home-view .hero-vid {
   border-radius: 20px !important;
+  position: relative !important;
   overflow: hidden !important;
 }
 #home-view .hero-vid video {
@@ -12060,6 +12061,22 @@ html.review-submit-direct .h4rf-dialog {
   min-height: 0 !important;
   aspect-ratio: 16 / 9 !important;
   object-fit: cover !important;
+}
+@media (max-width: 1100px) {
+  .market-layout-v2 #home-view > .hero {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    padding: 18px !important;
+  }
+  .market-layout-v2 #home-view > .hero > .hero-right {
+    order: -1 !important;
+    width: 100% !important;
+  }
+  .market-layout-v2 #home-view > .hero > div:first-child {
+    width: 100%;
+    padding: 22px 4px 6px !important;
+  }
 }
 @media (max-width: 820px) {
   #home-view .hero-right,
