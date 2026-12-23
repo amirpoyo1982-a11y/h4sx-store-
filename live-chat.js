@@ -36,6 +36,7 @@
   let toastTimer = 0;
   let selectedImageData = '';
   let pendingReply = null;
+  let activeAdminCount = 0;
 
   function randomId() {
     const arr = new Uint8Array(8);
@@ -163,7 +164,7 @@
               <span class="h4lc-avatar-dot"></span>
             </div>
             <div class="h4lc-head-copy">
-              <strong>H4SX Support</strong>
+              <strong>H4SX Support <span class="h4lc-admin-count-badge" id="h4lc-admin-count-badge" hidden></span></strong>
               <span class="h4lc-status-pill"><i></i><span id="h4lc-status-text">Online • Balas 1–5 minit</span></span>
             </div>
           </div>
@@ -301,13 +302,28 @@
     root.dataset.status = mode;
     const textEl = document.getElementById('h4lc-status-text');
     const bannerEl = document.getElementById('h4lc-banner-text');
+    const badgeEl = document.getElementById('h4lc-admin-count-badge');
+    if (badgeEl) {
+      if (activeAdminCount > 0) {
+        badgeEl.hidden = false;
+        badgeEl.innerHTML = `<i class="fa-solid fa-user-shield"></i> ${activeAdminCount} Admin`;
+      } else {
+        badgeEl.hidden = true;
+      }
+    }
     if (mode === 'open') {
-      if (textEl) textEl.textContent = 'Online • Balas 1–5 minit';
+      if (textEl) textEl.textContent = activeAdminCount > 0
+        ? `Online • ${activeAdminCount} admin aktif • Balas 1–5 minit`
+        : 'Online • Balas 1–5 minit';
     } else if (mode === 'slow') {
-      if (textEl) textEl.textContent = 'Balasan ikut giliran';
+      if (textEl) textEl.textContent = activeAdminCount > 0
+        ? `${activeAdminCount} admin aktif • Ikut giliran`
+        : 'Balasan ikut giliran';
       if (bannerEl) bannerEl.textContent = 'Admin tengah layan giliran sekarang. Nak lebih pantas, tekan WhatsApp.';
     } else {
-      if (textEl) textEl.textContent = 'Closed • Tinggalkan mesej';
+      if (textEl) textEl.textContent = activeAdminCount > 0
+        ? `Closed • ${activeAdminCount} admin standby`
+        : 'Closed • Tinggalkan mesej';
       if (bannerEl) bannerEl.textContent = 'Kedai tengah tutup. Tinggalkan mesej atau terus ke WhatsApp.';
     }
   }
@@ -688,6 +704,11 @@
     sessionRef = db.ref(`store/live_chat/sessions/${sid}`);
     messagesRef = db.ref(`store/live_chat/messages/${sid}`);
     ensureIpHash(db);
+
+    db.ref('store/config/liveChatAdminCount').on('value', snap => {
+      activeAdminCount = Math.max(0, Math.min(99, Number(snap.val()) || 0));
+      syncStatus();
+    }, () => {});
 
     sessionRef.on('value', snap => {
       sessionMeta = snap.val() || null;

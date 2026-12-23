@@ -525,6 +525,29 @@
     started = true;
     updateNotifBtn();
 
+    const adminCountSelect = document.getElementById('lc-admin-online-count');
+    if (adminCountSelect) {
+      db.ref('store/config/liveChatAdminCount').on('value', snap => {
+        const count = Math.max(0, Math.min(99, Number(snap.val()) || 0));
+        if (String(count) !== adminCountSelect.value) {
+          const hasOpt = Array.from(adminCountSelect.options).some(opt => opt.value === String(count));
+          adminCountSelect.value = hasOpt ? String(count) : '0';
+        }
+      }, () => {});
+      adminCountSelect.addEventListener('change', () => {
+        const nextCount = Math.max(0, Math.min(99, Number(adminCountSelect.value) || 0));
+        db.ref('store/config/liveChatAdminCount').set(nextCount)
+          .then(() => {
+            if (typeof showToast === 'function') {
+              showToast(nextCount > 0 ? `Bilangan admin aktif dikemas kini: ${nextCount}` : 'Lencana bilangan admin aktif disembunyikan.');
+            }
+          })
+          .catch(() => {
+            if (typeof showToast === 'function') showToast('Gagal simpan bilangan admin aktif.', true);
+          });
+      });
+    }
+
     document.getElementById('lc-admin-notif-btn')?.addEventListener('click', async () => {
       playChime();
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {

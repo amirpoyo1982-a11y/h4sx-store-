@@ -452,12 +452,35 @@
   white-space: pre-wrap;
 }
 .h4lc-msg.admin .h4lc-bubble {
-  background: #ffffff;
-  color: var(--h4lc-ink);
-  border: 1px solid #dfebf5;
+  background: linear-gradient(145deg, #ffffff 0%, #f0f9ff 48%, #dff2ff 100%);
+  color: #0b2540;
+  border: 1px solid rgba(14, 165, 233, 0.3);
+  border-left: 4px solid #0ea5e9;
+  border-radius: 17px;
   border-bottom-left-radius: 5px;
-  box-shadow: 0 3px 10px rgba(10, 31, 54, 0.04);
+  padding: 11px 14px;
+  box-shadow: 0 8px 22px rgba(14, 165, 233, 0.14), 0 1px 2px rgba(10, 31, 54, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-weight: 500;
 }
+.h4lc-admin-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  font-size: 9.8px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+.h4lc-admin-count-badge[hidden] { display: none; }
+.h4lc-admin-count-badge i { font-size: 9px; }
 .h4lc-msg.buyer .h4lc-bubble {
   background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
   color: #ffffff;
