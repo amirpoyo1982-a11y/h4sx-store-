@@ -9,6 +9,7 @@
 
   let activeSid = '';
   let sessions = [];
+  let bannedIps = {};
   let activeMsgRef = null;
   let started = false;
 
@@ -43,11 +44,18 @@
     box.innerHTML = sessions.map(s => {
       const unread = Number(s.unreadForAdmin) || 0;
       const isAct = s.id === activeSid;
-      const statusPill = s.blocked ? '<span style="color:#dc2626;font-weight:800;">Disekat</span>' : (s.status === 'closed' ? '<span style="color:#64748b;">Tutup</span>' : '<span style="color:#059669;font-weight:800;">Aktif</span>');
+      const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
+      const badges = [];
+      if (unread) badges.push(`<b style="background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:10px;">${unread}</b>`);
+      if (isIpBanned) badges.push('<span style="background:#fee2e2;color:#b91c1c;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;">IP Diban</span>');
+      else if (s.spamFlag) badges.push('<span style="background:#fef3c7;color:#b45309;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;">SPAM</span>');
+      const statusPill = s.blocked
+        ? '<span style="color:#dc2626;font-weight:800;">Disekat</span>'
+        : (s.status === 'closed' ? '<span style="color:#64748b;">Tutup</span>' : '<span style="color:#059669;font-weight:800;">Aktif</span>');
       return `<button type="button" class="lc-admin-session${isAct ? ' active' : ''}" data-sid="${esc(s.id)}" style="width:100%;text-align:left;padding:11px 12px;border:1px solid ${isAct ? '#0ea5e9' : '#e2ecf5'};border-radius:12px;background:${isAct ? '#f0f9ff' : '#ffffff'};cursor:pointer;display:grid;gap:4px;margin-bottom:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <strong style="font-size:13px;color:#0a1f36;">${esc(s.buyerName || 'Pelawat')}</strong>
-          <span style="font-size:11px;">${unread ? `<b style="background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:10px;">${unread}</b> ` : ''}${statusPill}</span>
+          <span style="font-size:11px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">${badges.join('')}${statusPill}</span>
         </div>
         ${s.context ? `<small style="color:#0284c7;font-weight:700;font-size:11px;">📌 ${esc(s.context)}</small>` : ''}
         <div style="font-size:12px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.lastMessage || '')}</div>
@@ -56,37 +64,55 @@
     }).join('');
   }
 
+  function renderActiveHeader() {
+    const db = getDb();
+    const head = document.getElementById('lc-admin-head');
+    if (!head || !activeSid) return;
+    const s = sessions.find(x => x.id === activeSid) || { id: activeSid };
+    const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
+    head.innerHTML = `<div><strong style="font-size:14px;color:#0a1f36;">${esc(s.buyerName || 'Pelawat')}</strong>${s.context ? `<small style="display:block;color:#0284c7;font-weight:700;">📌 ${esc(s.context)}</small>` : ''}${s.ipHash ? `<small style="display:block;color:#64748b;font-size:10px;">ID Rangkaian: <code>${esc(s.ipHash.slice(0, 12))}</code>${isIpBanned ? ' • <b style="color:#dc2626;">IP Diban</b>' : ''}</small>` : ''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="ghost" id="lc-admin-toggle-close">${s.status === 'closed' ? 'Buka Semula' : 'Tutup Sesi'}</button>
+        <button type="button" class="ghost" id="lc-admin-toggle-block" style="color:${s.blocked ? '#059669' : '#dc2626'};">${s.blocked ? 'Nyahsekat' : 'Sekat'}</button>
+        ${s.ipHash ? `<button type="button" class="ghost" id="lc-admin-toggle-ip-ban" style="color:${isIpBanned ? '#059669' : '#b91c1c'};border-color:${isIpBanned ? '#bbf7d0' : '#fecaca'};"><i class="fa-solid fa-ban"></i> ${isIpBanned ? 'Nyahban IP' : 'Ban IP'}</button>` : ''}
+        <button type="button" class="ghost" id="lc-admin-delete" style="color:#dc2626;" title="Padam sesi ini"><i class="fa-solid fa-trash"></i></button>
+      </div>`;
+    document.getElementById('lc-admin-toggle-close')?.addEventListener('click', () => {
+      db?.ref(`store/live_chat/sessions/${activeSid}`).update({ status: s.status === 'closed' ? 'open' : 'closed' });
+    });
+    document.getElementById('lc-admin-toggle-block')?.addEventListener('click', () => {
+      db?.ref(`store/live_chat/sessions/${activeSid}`).update({ blocked: !s.blocked, status: !s.blocked ? 'closed' : 'open' });
+    });
+    document.getElementById('lc-admin-toggle-ip-ban')?.addEventListener('click', () => {
+      if (!db || !s.ipHash) return;
+      if (isIpBanned) {
+        db.ref(`store/live_chat/banned_ips/${s.ipHash}`).remove();
+        db.ref(`store/live_chat/sessions/${activeSid}`).update({ blocked: false, status: 'open' });
+      } else {
+        if (!confirm('Ban IP pelanggan ini? Dia takkan boleh guna Live Chat lagi dan akan diarahkan ke WhatsApp.')) return;
+        db.ref(`store/live_chat/banned_ips/${s.ipHash}`).set({ bannedAt: Date.now(), reason: 'spam', sid: activeSid });
+        db.ref(`store/live_chat/sessions/${activeSid}`).update({ blocked: true, status: 'closed', spamFlag: true });
+      }
+    });
+    document.getElementById('lc-admin-delete')?.addEventListener('click', () => {
+      if (!db || !confirm('Padam sesi chat ini?')) return;
+      db.ref(`store/live_chat/sessions/${activeSid}`).remove();
+      db.ref(`store/live_chat/messages/${activeSid}`).remove();
+      activeSid = '';
+      const box = document.getElementById('lc-admin-messages');
+      if (box) box.innerHTML = '<div style="padding:20px;color:#64748b;text-align:center;">Pilih sesi chat di sebelah kiri.</div>';
+      head.innerHTML = '';
+    });
+  }
+
   function openSession(sid) {
     const db = getDb();
     if (!db || !sid) return;
     activeSid = sid;
     renderSessionList();
-    const s = sessions.find(x => x.id === sid) || { id: sid };
-    const head = document.getElementById('lc-admin-head');
-    if (head) {
-      head.innerHTML = `<div><strong style="font-size:14px;color:#0a1f36;">${esc(s.buyerName || 'Pelawat')}</strong>${s.context ? `<small style="display:block;color:#0284c7;font-weight:700;">📌 ${esc(s.context)}</small>` : ''}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="ghost" id="lc-admin-toggle-close">${s.status === 'closed' ? 'Buka Semula' : 'Tutup Sesi'}</button>
-          <button type="button" class="ghost" id="lc-admin-toggle-block" style="color:${s.blocked ? '#059669' : '#dc2626'};">${s.blocked ? 'Nyahsekat' : 'Sekat'}</button>
-          <button type="button" class="ghost" id="lc-admin-delete" style="color:#dc2626;"><i class="fa-solid fa-trash"></i></button>
-        </div>`;
-      document.getElementById('lc-admin-toggle-close')?.addEventListener('click', () => {
-        db.ref(`store/live_chat/sessions/${sid}`).update({ status: s.status === 'closed' ? 'open' : 'closed' });
-      });
-      document.getElementById('lc-admin-toggle-block')?.addEventListener('click', () => {
-        db.ref(`store/live_chat/sessions/${sid}`).update({ blocked: !s.blocked, status: !s.blocked ? 'closed' : 'open' });
-      });
-      document.getElementById('lc-admin-delete')?.addEventListener('click', () => {
-        if (!confirm('Padam sesi chat ini?')) return;
-        db.ref(`store/live_chat/sessions/${sid}`).remove();
-        db.ref(`store/live_chat/messages/${sid}`).remove();
-        activeSid = '';
-        const box = document.getElementById('lc-admin-messages');
-        if (box) box.innerHTML = '<div style="padding:20px;color:#64748b;text-align:center;">Pilih sesi chat di sebelah kiri.</div>';
-        head.innerHTML = '';
-      });
-    }
-    if (s.unreadForAdmin) {
+    renderActiveHeader();
+    const s = sessions.find(x => x.id === sid);
+    if (s?.unreadForAdmin) {
       db.ref(`store/live_chat/sessions/${sid}`).update({ unreadForAdmin: 0 }).catch(() => {});
     }
     if (activeMsgRef) activeMsgRef.off();
@@ -123,6 +149,54 @@
     });
   }
 
+  async function pruneOldSessions() {
+    const db = getDb();
+    if (!db) return;
+    const days = Number(document.getElementById('lc-admin-prune-days')?.value || 30);
+    const cutoff = Date.now() - days * 86400000;
+    const oldList = sessions.filter(s => Number(s.updatedAt || s.createdAt || 0) < cutoff);
+    if (!oldList.length) {
+      alert(`Tiada chat yang lebih lama daripada ${days} hari.`);
+      return;
+    }
+    if (!confirm(`Padam ${oldList.length} sesi chat yang lebih lama daripada ${days} hari? Senarai IP diban tidak akan disentuh.`)) return;
+    const updates = {};
+    oldList.forEach(s => {
+      updates[`store/live_chat/sessions/${s.id}`] = null;
+      updates[`store/live_chat/messages/${s.id}`] = null;
+      if (s.id === activeSid) activeSid = '';
+    });
+    await db.ref().update(updates);
+    if (!activeSid) {
+      const box = document.getElementById('lc-admin-messages');
+      if (box) box.innerHTML = '<div style="padding:20px;color:#64748b;text-align:center;">Pilih sesi chat di sebelah kiri.</div>';
+      const head = document.getElementById('lc-admin-head');
+      if (head) head.innerHTML = '';
+    }
+    alert(`Berjaya padam ${oldList.length} sesi chat lama.`);
+  }
+
+  async function deleteAllSessions() {
+    const db = getDb();
+    if (!db) return;
+    if (!sessions.length) {
+      alert('Tiada sesi chat untuk dipadam.');
+      return;
+    }
+    const typed = prompt(`Taip PADAM untuk padam SEMUA (${sessions.length}) sesi chat pelanggan. Senarai IP diban akan dikekalkan.`);
+    if (String(typed || '').trim().toUpperCase() !== 'PADAM') return;
+    await db.ref().update({
+      'store/live_chat/sessions': null,
+      'store/live_chat/messages': null
+    });
+    activeSid = '';
+    const box = document.getElementById('lc-admin-messages');
+    if (box) box.innerHTML = '<div style="padding:20px;color:#64748b;text-align:center;">Semua chat telah dipadam.</div>';
+    const head = document.getElementById('lc-admin-head');
+    if (head) head.innerHTML = '';
+    alert('Semua chat pelanggan telah dipadam.');
+  }
+
   function startInbox() {
     if (started) return;
     const db = getDb();
@@ -147,6 +221,14 @@
       sendAdminReply(input.value);
       input.value = '';
     });
+    document.getElementById('lc-admin-prune-old')?.addEventListener('click', pruneOldSessions);
+    document.getElementById('lc-admin-delete-all')?.addEventListener('click', deleteAllSessions);
+
+    db.ref('store/live_chat/banned_ips').on('value', snap => {
+      bannedIps = snap.val() || {};
+      renderSessionList();
+      if (activeSid) renderActiveHeader();
+    });
     db.ref('store/live_chat/sessions').on('value', snap => {
       const raw = snap.val() || {};
       sessions = Object.entries(raw)
@@ -154,6 +236,7 @@
         .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
       updateBadge();
       renderSessionList();
+      if (activeSid) renderActiveHeader();
     });
   }
 

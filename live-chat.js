@@ -19,6 +19,14 @@
   let lastSeenCount = 0;
   let contextDismissed = false;
   let currentContext = null;
+  let clientIpHash = '';
+  let ipHashPromise = null;
+  let ipBanned = false;
+  let ipBanRef = null;
+  let recentSentTimes = [];
+  let cooldownUntil = 0;
+  let cooldownTimer = 0;
+  let spamStrikes = 0;
 
   function randomId() {
     const arr = new Uint8Array(8);
@@ -296,6 +304,74 @@
     host.scrollTop = host.scrollHeight;
   }
 
+  function updateLockUI() {
+    const blocked = Boolean(ipBanned || (sessionMeta && sessionMeta.blocked === true));
+    const closed = Boolean(!blocked && sessionMeta && sessionMeta.status === 'closed');
+    const cooling = !blocked && Date.now() < cooldownUntil;
+    const note = document.getElementById('h4lc-blocked-note');
+    const input = document.getElementById('h4lc-input');
+    const send = document.getElementById('h4lc-send');
+    const chips = document.querySelectorAll('#h4lc-chips .h4lc-chip');
+
+    if (note) {
+      note.classList.toggle('is-cooldown', cooling);
+      if (blocked) {
+        note.hidden = false;
+        note.innerHTML = `<span>${ipBanned ? 'Akses Live Chat telah disekat untuk rangkaian ini. Untuk urusan lanjut, sila terus ke WhatsApp.' : 'Akses Live Chat telah disekat oleh admin. Sila terus ke WhatsApp.'}</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Terus ke WhatsApp</a>`;
+      } else if (cooling) {
+        const secs = Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000));
+        note.hidden = false;
+        note.innerHTML = `<span>Laju sangat! Tunggu ${secs}s sebelum hantar lagi, atau terus ke WhatsApp.</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`;
+      } else if (closed) {
+        note.hidden = false;
+        note.innerHTML = `<span>Sesi chat ini telah ditutup. Anda masih boleh terus ke WhatsApp jika perlu.</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Terus ke WhatsApp</a>`;
+      } else {
+        note.hidden = true;
+        note.innerHTML = '';
+      }
+    }
+    const lockInput = blocked || cooling;
+    if (input) input.disabled = lockInput;
+    if (send) send.disabled = lockInput;
+    chips.forEach(btn => { btn.disabled = lockInput; });
+  }
+
+  function startCooldown(ms) {
+    cooldownUntil = Date.now() + ms;
+    updateLockUI();
+    if (cooldownTimer) clearInterval(cooldownTimer);
+    cooldownTimer = setInterval(() => {
+      if (Date.now() >= cooldownUntil) {
+        clearInterval(cooldownTimer);
+        cooldownTimer = 0;
+      }
+      updateLockUI();
+    }, 1000);
+  }
+
+  function ensureIpHash(db) {
+    if (ipHashPromise) return ipHashPromise;
+    ipHashPromise = fetch('/api/verify-turnstile?action=ip-hash', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        const h = String(data?.ipHash || '').trim();
+        if (/^[a-f0-9]{16,64}$/i.test(h)) {
+          clientIpHash = h;
+          const activeDb = db || getDb();
+          if (activeDb && !ipBanRef) {
+            ipBanRef = activeDb.ref(`store/live_chat/banned_ips/${clientIpHash}`);
+            ipBanRef.on('value', snap => {
+              ipBanned = Boolean(snap.exists() && snap.val());
+              updateLockUI();
+            }, () => {});
+          }
+        }
+        return clientIpHash;
+      })
+      .catch(() => '');
+    return ipHashPromise;
+  }
+
   function bindFirebase() {
     if (boundDb) return true;
     const db = getDb();
@@ -307,22 +383,11 @@
     const sid = getSessionId();
     sessionRef = db.ref(`store/live_chat/sessions/${sid}`);
     messagesRef = db.ref(`store/live_chat/messages/${sid}`);
+    ensureIpHash(db);
 
     sessionRef.on('value', snap => {
       sessionMeta = snap.val() || null;
-      const blocked = Boolean(sessionMeta && sessionMeta.blocked === true);
-      const closed = Boolean(sessionMeta && sessionMeta.status === 'closed');
-      const note = document.getElementById('h4lc-blocked-note');
-      const input = document.getElementById('h4lc-input');
-      const send = document.getElementById('h4lc-send');
-      if (note) {
-        note.hidden = !(blocked || closed);
-        note.textContent = blocked
-          ? 'Sesi chat ini telah disekat oleh admin.'
-          : 'Sesi chat ini telah ditutup. Anda masih boleh WhatsApp admin jika perlu.';
-      }
-      if (input) input.disabled = blocked;
-      if (send) send.disabled = blocked;
+      updateLockUI();
     }, () => {});
 
     messagesRef.limitToLast(60).on('value', snap => {
@@ -355,13 +420,35 @@
   async function sendMessage(rawText) {
     const text = String(rawText || '').trim().slice(0, MAX_LEN);
     if (!text) return;
-    if (sessionMeta && sessionMeta.blocked === true) return;
+    if (ipBanned || (sessionMeta && sessionMeta.blocked === true)) {
+      updateLockUI();
+      return;
+    }
     const now = Date.now();
+    if (now < cooldownUntil) {
+      updateLockUI();
+      return;
+    }
+    recentSentTimes = recentSentTimes.filter(t => now - t < 10000);
+    if (recentSentTimes.length >= 5) {
+      spamStrikes += 1;
+      startCooldown(30000);
+      if (spamStrikes >= 2 && sessionRef && sessionMeta) {
+        sessionRef.update({ spamFlag: true, updatedAt: now }).catch(() => {});
+      }
+      return;
+    }
     if (now - lastSentAt < MIN_INTERVAL_MS) return;
     lastSentAt = now;
+    recentSentTimes.push(now);
 
     if (!bindFirebase()) {
       window.open(buildWhatsAppUrl(), '_blank', 'noopener');
+      return;
+    }
+    if (!clientIpHash) await ensureIpHash(getDb());
+    if (ipBanned) {
+      updateLockUI();
       return;
     }
 
@@ -377,6 +464,8 @@
       unreadForAdmin: (Number(sessionMeta?.unreadForAdmin) || 0) + 1,
       context: ctxText
     };
+    if (clientIpHash) sessionPatch.ipHash = clientIpHash;
+    if (spamStrikes >= 1) sessionPatch.spamFlag = true;
     if (!sessionMeta?.createdAt) sessionPatch.createdAt = now;
 
     try {
