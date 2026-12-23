@@ -1,9 +1,9 @@
-const CACHE_NAME = 'h4sx-pwa-20261224-v115-live-fixes';
+const CACHE_NAME = 'h4sx-pwa-20261224-v116-live-fixes-v2';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
-  './styles.css?v=20261224-live-fixes-v1',
+  './styles.css?v=20261224-live-fixes-v2',
   './theme-pro.css?v=20261223-pro-v21',
   './app.js?v=20261224-update-detect-v2',
   './changelog-loader.js?v=changelog-v69-20261222',
