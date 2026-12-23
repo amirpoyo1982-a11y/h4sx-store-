@@ -490,6 +490,8 @@
 
 .h4lca-msg {
   max-width: 74%;
+  width: fit-content;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -499,12 +501,16 @@
 .h4lca-msg.buyer { align-self: flex-start; align-items: flex-start; }
 
 .h4lca-bubble {
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: 16px;
   font-size: 13px;
   line-height: 1.48;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  user-select: text;
+  -webkit-user-select: text;
   box-shadow: 0 3px 10px rgba(10, 31, 54, 0.05);
 }
 
@@ -520,6 +526,7 @@
   border: 1px solid #e1ecf6;
   border-bottom-left-radius: 5px;
 }
+.h4lca-message-image { display: block; width: min(100%, 280px); max-height: 300px; margin-top: 7px; object-fit: contain; border-radius: 11px; background: rgba(255,255,255,.9); }
 
 .h4lca-meta {
   font-size: 10px;
@@ -596,14 +603,45 @@
 
 .h4lca-form {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
   padding: 11px 14px;
   border-top: 1px solid var(--lca-line);
   background: #ffffff;
 }
+.h4lca-attach {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 0;
+  border-radius: 12px;
+  background: #e4f3fd;
+  color: #0284c7;
+  cursor: pointer;
+}
+.h4lca-attachment-preview {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--lca-line);
+  background: #fff;
+  color: #42617a;
+  font-size: 11px;
+}
+.h4lca-attachment-preview[hidden] { display: none; }
+.h4lca-attachment-preview img { width: 42px; height: 42px; flex: 0 0 42px; object-fit: cover; border-radius: 8px; }
+.h4lca-attachment-preview button { margin-left: auto; border: 0; background: transparent; color: #647b8e; font-size: 20px; cursor: pointer; }
 
 .h4lca-input {
   flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 140px;
+  resize: vertical;
+  overflow-y: auto;
+  font-family: inherit;
+  line-height: 1.45;
   padding: 11px 14px;
   border-radius: 13px;
   border: 1.5px solid #d5e4f1;

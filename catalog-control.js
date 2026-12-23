@@ -276,10 +276,46 @@ function markSynced() {
   byId('sync-status').textContent = 'Live • ' + new Date().toLocaleTimeString('ms-MY', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
 }
 
+const ADMIN_ORDER_VAPID_PUBLIC_KEY = 'BJRR_FSYHvTWIVO_9ZDoQLcUMCoN7VW7VQ_MBsdXl0dR33V3Pg09gXxr1LxmJaqKnA8iShSUvVOEZZGp7GZ5wK8';
+async function syncCatalogAdminPushSubscription(force = false) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+  const user = auth.currentUser;
+  if (!user?.getIdToken) return false;
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const padding = '='.repeat((4 - ADMIN_ORDER_VAPID_PUBLIC_KEY.length % 4) % 4);
+      const raw = atob((ADMIN_ORDER_VAPID_PUBLIC_KEY + padding).replace(/-/g, '+').replace(/_/g, '/'));
+      const key = Uint8Array.from(raw, ch => ch.charCodeAt(0));
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    if (!sub) return false;
+    const syncTag = user.uid + '::' + sub.endpoint;
+    if (!force && localStorage.getItem('h4sx_admin_order_push_synced_v2') === syncTag) return true;
+    const response = await fetch('/api/review-submit?notifyOrder=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() },
+      body: JSON.stringify({ action: 'admin-push-subscribe', subscription: sub.toJSON() })
+    });
+    if (!response.ok) throw new Error('Server tak dapat simpan langganan notis admin.');
+    localStorage.setItem('h4sx_admin_order_push_synced_v2', syncTag);
+    return true;
+  } catch (error) {
+    console.warn('Admin order push subscribe gagal:', error?.message || error);
+    return false;
+  }
+}
+
+window.addEventListener('h4sx:notification-permission', () => {
+  syncCatalogAdminPushSubscription(true).then(ok => notify(ok ? 'Notis admin pesanan dah diaktifkan.' : 'Notis live chat aktif; push pesanan gagal disambungkan.', !ok));
+});
+
 auth.onAuthStateChanged(user => {
   byId('login-view').hidden = !!user;
   byId('control-view').hidden = !user;
   if (user) {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') syncCatalogAdminPushSubscription(false);
     startListeners();
     renderDrafts();
     updateUndoButton();

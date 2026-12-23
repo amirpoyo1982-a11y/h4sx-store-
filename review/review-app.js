@@ -4895,9 +4895,23 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       const input=prompt("Nota sebab ulasan ditolak (akan dihantar ke notifikasi buyer):","Ulasan tidak menepati garis panduan kedai.");
       if(input===null)return;
       rejectReason=String(input||"").replace(/[\r\n]+/g," ").trim().slice(0,220);
+      if(!rejectReason){showToast("Masukkan alasan penolakan supaya buyer tahu apa yang perlu dibaiki.","error");return;}
     }
     let reply="";if(action==="reply"){reply=prompt("Balasan untuk ulasan dipilih:",getAdminReplyTemplate(records[0]?.bintang,records[0]?.nama));if(!reply?.trim())return;}
-    try{await Promise.all(records.map(r=>r.pendingSource?moderationRequest({action:action==="publish"?"approve":action==="hide"||action==="reject"?"reject":action,id:r.id,...(action==="reject"?{reason:rejectReason}:{})}):action==="delete"?moderationRequest({action:"delete",id:r.id}):action==="publish"?(moderationRequest({action:"approve",id:r.id})):(action==="hide"||action==="reject")?sbUpdate("ratings",r.id,{moderationStatus:action==="reject"?"rejected":"hidden",moderatedAt:new Date().toISOString(),...(action==="reject"&&rejectReason?{rejectReason}:{})}):action==="feature"?sbUpdate("ratings",r.id,{featured:!r.featured,featuredAt:new Date().toISOString()}):sbUpdate("ratings",r.id,{balasanAdmin:reply.trim(),balasanPada:new Date().toISOString(),balasanDibuang:false})));await logAdminAction(action,ids.join(","),action==="reject"&&rejectReason?`${ids.length} ulasan · ${rejectReason}`:`${ids.length} ulasan`);selectedAdminReviews.clear();await loadQueuedReviews();showToast(action==="reject"?"Ulasan ditolak & notifikasi sebab dihantar.":action==="publish"?"Ulasan diluluskan & notifikasi dihantar.":"Tindakan admin berjaya disimpan ke Supabase.","success");}catch(err){console.error(err);showToast(err?.message||"Tindakan gagal.","error");}
+    try{
+      await Promise.all(records.map(r=>{
+        if(action==="reject")return moderationRequest({action:"reject",id:r.id,reason:rejectReason});
+        if(r.pendingSource)return moderationRequest({action:action==="publish"?"approve":action==="hide"?"reject":action,id:r.id});
+        if(action==="delete")return moderationRequest({action:"delete",id:r.id});
+        if(action==="publish")return moderationRequest({action:"approve",id:r.id});
+        if(action==="hide")return sbUpdate("ratings",r.id,{moderationStatus:"hidden",moderatedAt:new Date().toISOString()});
+        if(action==="feature")return sbUpdate("ratings",r.id,{featured:!r.featured,featuredAt:new Date().toISOString()});
+        return sbUpdate("ratings",r.id,{balasanAdmin:reply.trim(),balasanPada:new Date().toISOString(),balasanDibuang:false});
+      }));
+      await logAdminAction(action,ids.join(","),action==="reject"&&rejectReason?`${ids.length} ulasan · ${rejectReason}`:`${ids.length} ulasan`);
+      selectedAdminReviews.clear();await loadQueuedReviews();
+      showToast(action==="reject"?"Ulasan ditolak & notifikasi sebab dihantar.":action==="publish"?"Ulasan diluluskan & notifikasi dihantar.":"Tindakan admin berjaya disimpan ke Supabase.","success");
+    }catch(err){console.error(err);showToast(err?.message||"Tindakan gagal.","error");}
   }
 
   const REPORT_HISTORY_KEY="h4sx_review_report_history_v2";

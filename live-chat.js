@@ -34,6 +34,7 @@
   let typingRefreshTimer = 0;
   let lcAudioCtx = null;
   let toastTimer = 0;
+  let selectedImageData = '';
 
   function randomId() {
     const arr = new Uint8Array(8);
@@ -208,8 +209,11 @@
           <button type="button" class="h4lc-chip" data-msg="Boleh semak order saya?">Semak order saya</button>
         </div>
         <div class="h4lc-blocked-note" id="h4lc-blocked-note" hidden>Sesi chat ini telah ditutup atau disekat oleh admin.</div>
+        <div class="h4lc-attachment-preview" id="h4lc-attachment-preview" hidden></div>
         <form class="h4lc-form" id="h4lc-form">
           <div class="h4lc-input-wrap">
+            <button type="button" class="h4lc-attach" id="h4lc-attach-btn" aria-label="Pilih gambar"><i class="fa-regular fa-image"></i></button>
+            <input type="file" id="h4lc-image-input" accept="image/*" hidden>
             <input type="text" class="h4lc-input" id="h4lc-input" placeholder="Tulis mesej anda..." maxlength="${MAX_LEN}" autocomplete="off" />
           </div>
           <button type="submit" class="h4lc-send" id="h4lc-send" aria-label="Hantar mesej">
@@ -228,6 +232,24 @@
       buyerInputEl.addEventListener('input', () => setBuyerTyping(Boolean(buyerInputEl.value.trim())));
       buyerInputEl.addEventListener('blur', () => setBuyerTyping(false));
     }
+    const imageInput = document.getElementById('h4lc-image-input');
+    document.getElementById('h4lc-attach-btn')?.addEventListener('click', () => imageInput?.click());
+    imageInput?.addEventListener('change', async () => {
+      const file = imageInput.files?.[0];
+      imageInput.value = '';
+      if (!file) return;
+      const preview = document.getElementById('h4lc-attachment-preview');
+      try {
+        if (!window.H4SXLiveChatMedia) throw new Error('Fungsi gambar belum siap. Muat semula halaman.');
+        if (preview) { preview.hidden = false; preview.textContent = 'Sedang kecilkan gambar…'; }
+        selectedImageData = await window.H4SXLiveChatMedia.compressImage(file);
+        if (preview) preview.innerHTML = `<img src="${selectedImageData}" alt="Pratonton lampiran"><span>Gambar sedia dihantar</span><button type="button" id="h4lc-remove-image" aria-label="Buang gambar">×</button>`;
+        document.getElementById('h4lc-remove-image')?.addEventListener('click', clearSelectedImage);
+      } catch (error) {
+        clearSelectedImage();
+        if (preview) { preview.hidden = false; preview.textContent = error.message || 'Gambar gagal diproses.'; }
+      }
+    });
     document.getElementById('h4lc-backdrop').addEventListener('click', () => close());
     document.getElementById('h4lc-wa-btn').addEventListener('click', () => window.open(buildWhatsAppUrl(), '_blank', 'noopener'));
     document.getElementById('h4lc-banner-wa').addEventListener('click', () => window.open(buildWhatsAppUrl(), '_blank', 'noopener'));
@@ -245,9 +267,11 @@
       e.preventDefault();
       const input = document.getElementById('h4lc-input');
       const text = String(input.value || '').trim();
-      if (!text) return;
-      sendMessage(text);
+      if (!text && !selectedImageData) return;
+      const image = selectedImageData;
+      sendMessage(text, image);
       input.value = '';
+      clearSelectedImage();
     });
 
     syncStatus();
@@ -335,18 +359,15 @@
     playBuyerChime();
     if (!isOpen) showBuyerToast(text);
     if ((document.hidden || !isOpen) && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try {
-        const n = new Notification('Admin H4SX membalas', {
+      const options = {
           body: String(text || 'Anda menerima balasan baru').slice(0, 120),
           icon: LOGO_URL,
-          tag: 'h4sx-lc-buyer'
-        });
-        n.onclick = () => {
-          try { window.focus(); } catch {}
-          open();
-          n.close();
-        };
-      } catch {}
+          tag: 'h4sx-lc-buyer',
+          data: { url: window.location.href }
+      };
+      navigator.serviceWorker?.ready
+        .then(reg => reg.showNotification('Admin H4SX membalas', options))
+        .catch(() => { try { new Notification('Admin H4SX membalas', options); } catch {} });
     }
   }
 
@@ -373,6 +394,23 @@
       const href = /^https?:\/\//i.test(clean) ? clean : ('https://' + clean);
       return `<a class="h4lc-link" href="${href}" target="_blank" rel="noopener noreferrer">${clean}</a>${trail}`;
     }).replace(/\n/g, '<br>');
+  }
+
+  function safeImageData(value) {
+    const data = String(value || '');
+    return data.length <= 520000 && /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(data) ? data : '';
+  }
+
+  function messageContent(message) {
+    const text = message?.text ? `<div>${linkifyText(message.text)}</div>` : '';
+    const image = safeImageData(message?.image);
+    return text + (image ? `<img class="h4lc-message-image" src="${image}" alt="Gambar dalam mesej" loading="lazy">` : '');
+  }
+
+  function clearSelectedImage() {
+    selectedImageData = '';
+    const preview = document.getElementById('h4lc-attachment-preview');
+    if (preview) { preview.hidden = true; preview.innerHTML = ''; }
   }
 
   function shouldAutoOpenFromUrl() {
@@ -408,7 +446,7 @@
       const meta = role === 'admin'
         ? `Admin H4SX • ${formatTime(m.createdAt)}`
         : `${formatTime(m.createdAt)} <span class="h4lc-tick">✓✓</span>`;
-      return `<div class="h4lc-msg ${role}"><div class="h4lc-bubble">${linkifyText(m.text)}</div><span class="h4lc-meta">${meta}</span></div>`;
+      return `<div class="h4lc-msg ${role}"><div class="h4lc-bubble">${messageContent(m)}</div><span class="h4lc-meta">${meta}</span></div>`;
     }).join('');
     lastMsgList = list;
     const adminTyping = Boolean(sessionMeta && isRecentTyping(sessionMeta.adminTypingAt));
@@ -426,6 +464,7 @@
     const note = document.getElementById('h4lc-blocked-note');
     const input = document.getElementById('h4lc-input');
     const send = document.getElementById('h4lc-send');
+    const attach = document.getElementById('h4lc-attach-btn');
     const chips = document.querySelectorAll('#h4lc-chips .h4lc-chip');
 
     if (note) {
@@ -448,6 +487,7 @@
     const lockInput = blocked || cooling;
     if (input) input.disabled = lockInput;
     if (send) send.disabled = lockInput;
+    if (attach) attach.disabled = lockInput;
     chips.forEach(btn => { btn.disabled = lockInput; });
   }
 
@@ -518,7 +558,7 @@
       const raw = snap.val() || {};
       const list = Object.entries(raw)
         .map(([id, m]) => ({ id, ...(m || {}) }))
-        .filter(m => m && m.text)
+        .filter(m => m && (m.text || m.image))
         .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
       renderMessages(list);
       const adminMsgs = list.filter(m => m.sender === 'admin').length;
@@ -545,9 +585,10 @@
     return true;
   }
 
-  async function sendMessage(rawText) {
+  async function sendMessage(rawText, imageData = '') {
     const text = String(rawText || '').trim().slice(0, MAX_LEN);
-    if (!text) return;
+    const image = safeImageData(imageData);
+    if (!text && !image) return;
     if (ipBanned || (sessionMeta && sessionMeta.blocked === true)) {
       updateLockUI();
       return;
@@ -585,7 +626,7 @@
     const sessionPatch = {
       id: sid,
       buyerName: getBuyerLabel(),
-      lastMessage: text,
+      lastMessage: text || '📷 Gambar',
       lastSender: 'buyer',
       updatedAt: now,
       status: 'open',
@@ -601,6 +642,7 @@
       await messagesRef.push({
         sender: 'buyer',
         text,
+        ...(image ? { image } : {}),
         createdAt: now
       });
     } catch (err) {

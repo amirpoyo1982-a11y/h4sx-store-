@@ -527,6 +527,21 @@
   border: 1.5px solid #d9e8f5;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
+.h4lc-attach,
+.h4lca-attach {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  background: #e4f3fd;
+  color: #0284c7;
+  cursor: pointer;
+}
+.h4lc-attach:hover,
+.h4lca-attach:hover { background: #d4edfc; }
 .h4lc-input-wrap:focus-within {
   border-color: var(--h4lc-sky);
   background: #ffffff;
@@ -541,6 +556,25 @@
   color: var(--h4lc-ink);
 }
 .h4lc-input::placeholder { color: #839ab0; }
+.h4lc-attachment-preview,
+.h4lca-attachment-preview {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  border-top: 1px solid #e6f0f8;
+  background: #fff;
+  color: #42617a;
+  font-size: 11px;
+}
+.h4lc-attachment-preview[hidden],
+.h4lca-attachment-preview[hidden] { display: none; }
+.h4lc-attachment-preview img,
+.h4lca-attachment-preview img { width: 42px; height: 42px; flex: 0 0 42px; object-fit: cover; border-radius: 8px; }
+.h4lc-attachment-preview button,
+.h4lca-attachment-preview button { margin-left: auto; border: 0; background: transparent; color: #647b8e; font-size: 20px; cursor: pointer; }
+.h4lc-message-image,
+.h4lca-message-image { display: block; width: min(100%, 260px); max-height: 280px; margin-top: 7px; object-fit: contain; border-radius: 11px; background: rgba(255,255,255,.85); }
 .h4lc-send {
   width: 40px;
   height: 40px;

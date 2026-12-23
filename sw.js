@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261223-v104-hero-responsive-fix';
+const CACHE_NAME = 'h4sx-pwa-20261223-v106-notification-fix';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',
   './review-submit-client.js?v=review-submit-recovery2-20261222',
+  './live-chat-media.js?v=20261223-chat-image-v1',
   './manifest.webmanifest'
 ];
 

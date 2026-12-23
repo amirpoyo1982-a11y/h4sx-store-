@@ -1,4 +1,3 @@
-import webpush from 'web-push';
 import {firebaseServices} from './admin-sessions.js';
 import {ADMIN_UID,ORIGINS,decideSubmission,queuePreview,editReviewFeedback,editMinutes,MAX_EDIT_MINUTES} from '../lib/review-moderation.js';
 import {setReportControl} from '../lib/review-reports.js';
@@ -6,42 +5,7 @@ import {listReviewHistory} from '../lib/review-history.js';
 import {reactivateCustomerEdit} from '../lib/review-edit.js';
 import {listReviewNameCensors,setReviewNameCensor} from '../lib/review-name-censor.js';
 import {isSupabaseConfigured,createSupabaseFirestore,migrateReviewsFromFirestoreToSupabase} from '../lib/supabase-firestore.js';
-
-async function sendReviewStatusPush(reviewStore,reviewId,resultStatus,reason=''){
-  try{
-    if(!['published','rejected'].includes(resultStatus))return;
-    const pub=String(process.env.VAPID_PUBLIC_KEY||'').trim();
-    const priv=String(process.env.VAPID_PRIVATE_KEY||'').trim();
-    const subject=String(process.env.VAPID_SUBJECT||'mailto:admin@h4sxmy.xyz').trim();
-    if(!pub||!priv)return;
-    const subRef=reviewStore.doc('review_push_subs/'+reviewId);
-    const subSnap=await subRef.get();
-    const sub=subSnap.data()?.subscription;
-    if(!sub?.endpoint||!sub?.keys?.p256dh||!sub?.keys?.auth)return;
-    webpush.setVapidDetails(subject,pub,priv);
-    const cleanReason=String(reason||'').replace(/[\r\n]+/g,' ').trim().slice(0,180);
-    const payload=resultStatus==='published'
-      ?{
-        title:'✅ Ulasan Anda Diluluskan!',
-        body:'Terima kasih! Ulasan anda di H4SX STORE telah diluluskan dan kini dipaparkan.',
-        tag:'h4sx-review-status-'+reviewId,
-        url:'/review'
-      }
-      :{
-        title:'❌ Ulasan Anda Ditolak',
-        body:cleanReason?`Sebab: ${cleanReason}`:'Sila semak semula ulasan anda atau hubungi admin H4SX STORE.',
-        tag:'h4sx-review-status-'+reviewId,
-        url:'/review'
-      };
-    await webpush.sendNotification(sub,JSON.stringify(payload));
-  }catch(err){
-    if(err?.statusCode===404||err?.statusCode===410){
-      try{await reviewStore.doc('review_push_subs/'+reviewId).delete();}catch(_){}
-    }else{
-      console.warn('Review status push gagal:',err?.statusCode||err?.message);
-    }
-  }
-}
+import {sendReviewStatusPush} from '../lib/review-push.js';
 
 export function createModerationHandler(getServices=firebaseServices){return async function(req,res){
   res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'Method tidak dibenarkan.'});

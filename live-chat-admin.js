@@ -23,6 +23,7 @@
   let lastTypingWrite = 0;
   let typingClearTimer = 0;
   let typingRefreshTimer = 0;
+  let selectedImageData = '';
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({
@@ -39,6 +40,20 @@
   }  function fmtTime(ts) {
     try { return new Date(ts || Date.now()).toLocaleString('ms-MY', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' }); }
     catch { return ''; }
+  }
+  function safeImageData(value) {
+    const data = String(value || '');
+    return data.length <= 520000 && /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(data) ? data : '';
+  }
+  function messageContent(message) {
+    const text = message?.text ? `<div>${linkify(message.text)}</div>` : '';
+    const image = safeImageData(message?.image);
+    return text + (image ? `<img class="h4lca-message-image" src="${image}" alt="Gambar dalam mesej" loading="lazy">` : '');
+  }
+  function clearSelectedImage() {
+    selectedImageData = '';
+    const preview = document.getElementById('lc-admin-attachment-preview');
+    if (preview) { preview.hidden = true; preview.innerHTML = ''; }
   }
   function getInitial(name) {
     const clean = String(name || 'P').trim();
@@ -93,19 +108,15 @@
       try { showToast(`💬 ${session.buyerName || 'Pelawat'}: ${String(session.lastMessage || 'Mesej baru').slice(0, 60)}`); } catch {}
     }
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try {
-        const n = new Notification(`H4SX Live Chat — ${session.buyerName || 'Pelawat'}`, {
+      const options = {
           body: String(session.lastMessage || 'Mesej baru masuk').slice(0, 120),
           icon: LOGO_URL,
-          tag: 'h4sx-lc-admin-' + session.id
-        });
-        n.onclick = () => {
-          try { window.focus(); } catch {}
-          document.querySelector('[data-tab="livechat"]')?.click();
-          openSession(session.id);
-          n.close();
-        };
-      } catch {}
+          tag: 'h4sx-lc-admin-' + session.id,
+          data: { url: window.location.origin + '/catalog-control.htm?tab=livechat' }
+      };
+      navigator.serviceWorker?.ready
+        .then(reg => reg.showNotification(`H4SX Live Chat — ${session.buyerName || 'Pelawat'}`, options))
+        .catch(() => { try { new Notification(`H4SX Live Chat — ${session.buyerName || 'Pelawat'}`, options); } catch {} });
     }
   }
 
@@ -237,7 +248,7 @@
     const html = activeMsgList.length ? activeMsgList.map(m => {
       const isAdm = m.sender === 'admin';
       return `<div class="h4lca-msg ${isAdm ? 'admin' : 'buyer'}">
-        <div class="h4lca-bubble">${linkify(m.text)}</div>
+        <div class="h4lca-bubble">${messageContent(m)}</div>
         <span class="h4lca-meta">${isAdm ? 'Admin H4SX' : esc(s?.buyerName || 'Pelawat')} • ${esc(fmtTime(m.createdAt))}</span>
       </div>`;
     }).join('') : '<div class="h4lca-empty"><i class="fa-regular fa-envelope-open"></i><span>Tiada mesej lagi dalam sesi ini.</span></div>';
@@ -264,7 +275,7 @@
     activeMsgRef = db.ref(`store/live_chat/messages/${sid}`);
     activeMsgRef.limitToLast(100).on('value', snap => {
       const raw = snap.val() || {};
-      activeMsgList = Object.values(raw).filter(m => m && m.text).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      activeMsgList = Object.values(raw).filter(m => m && (m.text || m.image)).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
       renderMessages();
     });
   }
@@ -289,16 +300,17 @@
     typingClearTimer = setTimeout(() => setAdminTyping(false), 3600);
   }
 
-  function sendAdminReply(text) {
+  function sendAdminReply(text, imageData = '') {
     const db = getDb();
     const clean = String(text || '').trim().slice(0, 500);
-    if (!db || !activeSid || !clean) return;
+    const image = safeImageData(imageData);
+    if (!db || !activeSid || (!clean && !image)) return;
     const now = Date.now();
     const s = sessions.find(x => x.id === activeSid);
     setAdminTyping(false);
-    db.ref(`store/live_chat/messages/${activeSid}`).push({ sender: 'admin', text: clean, createdAt: now });
+    db.ref(`store/live_chat/messages/${activeSid}`).push({ sender: 'admin', text: clean, ...(image ? { image } : {}), createdAt: now });
     db.ref(`store/live_chat/sessions/${activeSid}`).update({
-      lastMessage: clean,
+      lastMessage: clean || '📷 Gambar',
       lastSender: 'admin',
       updatedAt: now,
       adminTypingAt: null,
@@ -363,6 +375,9 @@
         try { await Notification.requestPermission(); } catch {}
       }
       updateNotifBtn();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        window.dispatchEvent(new CustomEvent('h4sx:notification-permission'));
+      }
     });
 
     const quick = document.getElementById('lc-admin-quick');
@@ -397,12 +412,39 @@
       setAdminTyping(Boolean(input.value.trim()));
     });
     input?.addEventListener('blur', () => setAdminTyping(false));
+    input?.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        input.closest('form')?.requestSubmit();
+      }
+    });
+
+    const imageInput = document.getElementById('lc-admin-image-input');
+    document.getElementById('lc-admin-attach-btn')?.addEventListener('click', () => imageInput?.click());
+    imageInput?.addEventListener('change', async () => {
+      const file = imageInput.files?.[0];
+      imageInput.value = '';
+      if (!file) return;
+      const preview = document.getElementById('lc-admin-attachment-preview');
+      try {
+        if (!window.H4SXLiveChatMedia) throw new Error('Fungsi gambar belum siap. Muat semula halaman.');
+        if (preview) { preview.hidden = false; preview.textContent = 'Sedang kecilkan gambar…'; }
+        selectedImageData = await window.H4SXLiveChatMedia.compressImage(file);
+        if (preview) preview.innerHTML = `<img src="${selectedImageData}" alt="Pratonton lampiran"><span>Gambar sedia dihantar</span><button type="button" id="lc-admin-remove-image" aria-label="Buang gambar">×</button>`;
+        document.getElementById('lc-admin-remove-image')?.addEventListener('click', clearSelectedImage);
+      } catch (error) {
+        clearSelectedImage();
+        if (preview) { preview.hidden = false; preview.textContent = error.message || 'Gambar gagal diproses.'; }
+      }
+    });
 
     document.getElementById('lc-admin-form')?.addEventListener('submit', e => {
       e.preventDefault();
-      if (!input || !input.value.trim()) return;
-      sendAdminReply(input.value);
+      if (!input || (!input.value.trim() && !selectedImageData)) return;
+      sendAdminReply(input.value, selectedImageData);
       input.value = '';
+      clearSelectedImage();
     });
 
     document.getElementById('lc-admin-prune-old')?.addEventListener('click', pruneOldSessions);

@@ -10,12 +10,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
   <link rel="stylesheet" href="catalog-control.css?v=admin-smooth-20261115">
   <link rel="stylesheet" href="catalog-control-light.css?v=20261223-note-presets">
-  <link rel="stylesheet" href="live-chat-admin.css?v=20261223-lc-v4">
+  <link rel="stylesheet" href="live-chat-admin.css?v=20261223-lc-image-v1">
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-  <script defer src="catalog-control.js?v=note-presets-20261223"></script>
-  <script defer src="live-chat-admin.js?v=20261223-lc-v4"></script>
+  <script defer src="live-chat-media.js?v=20261223-chat-image-v1"></script>
+  <script defer src="catalog-control.js?v=20261223-push-notifications"></script>
+  <script defer src="live-chat-admin.js?v=20261223-lc-notification-v2"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -271,7 +272,7 @@
             </div>
             <div>
               <h2>H4SX Live Chat Inbox</h2>
-              <p>Balas masa nyata, indikator menaip, notis bunyi &amp; kawalan anti-spam/IP.</p>
+              <p>Balas masa nyata, notis chat dan push pesanan/ulasan untuk admin, serta kawalan anti-spam/IP.</p>
             </div>
           </div>
           <div class="h4lca-toolbar-actions">
@@ -317,8 +318,11 @@
               </div>
             </div>
             <div id="lc-admin-quick" class="h4lca-quick"></div>
+            <div class="h4lca-attachment-preview" id="lc-admin-attachment-preview" hidden></div>
             <form id="lc-admin-form" class="h4lca-form">
-              <input id="lc-admin-input" type="text" class="h4lca-input" maxlength="500" placeholder="Tulis balasan untuk pelanggan..." autocomplete="off">
+              <button type="button" class="h4lca-attach" id="lc-admin-attach-btn" aria-label="Pilih gambar"><i class="fa-regular fa-image"></i></button>
+              <input type="file" id="lc-admin-image-input" accept="image/*" hidden>
+              <textarea id="lc-admin-input" class="h4lca-input" maxlength="500" rows="2" placeholder="Tulis balasan untuk pelanggan... (Enter = baris baru, Ctrl+Enter = hantar)" autocomplete="off"></textarea>
               <button type="submit" class="h4lca-send-btn"><i class="fa-solid fa-paper-plane"></i> Hantar</button>
             </form>
           </div>
