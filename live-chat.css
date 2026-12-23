@@ -475,15 +475,21 @@
 /* Quick Chips */
 .h4lc-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
   padding: 8px 12px 5px;
   background: #ffffff;
   border-top: 1px solid #e6f0f8;
-  scrollbar-width: none;
   flex-shrink: 0;
 }
-.h4lc-chips::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) {
+  .h4lc-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .h4lc-chips::-webkit-scrollbar { display: none; }
+}
 .h4lc-chip {
   border: 1px solid #cce5f7;
   background: #f4faff;
