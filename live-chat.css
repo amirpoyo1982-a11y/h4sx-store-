@@ -205,11 +205,11 @@
 }
 .h4lc-avatar {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   border-radius: 14px;
   background: #ffffff;
-  padding: 4px;
+  padding: 0;
   display: grid;
   place-items: center;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
@@ -220,7 +220,8 @@
   height: 100%;
   object-fit: contain;
   display: block;
-  border-radius: 10px;
+  border-radius: 12px;
+  transform: scale(1.62);
 }
 .h4lc-avatar-dot {
   position: absolute;
