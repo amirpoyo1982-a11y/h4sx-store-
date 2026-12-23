@@ -312,18 +312,12 @@
       }
     }
     if (mode === 'open') {
-      if (textEl) textEl.textContent = activeAdminCount > 0
-        ? `Online • ${activeAdminCount} admin aktif • Balas 1–5 minit`
-        : 'Online • Balas 1–5 minit';
+      if (textEl) textEl.textContent = 'Online • Balas 1–5 minit';
     } else if (mode === 'slow') {
-      if (textEl) textEl.textContent = activeAdminCount > 0
-        ? `${activeAdminCount} admin aktif • Ikut giliran`
-        : 'Balasan ikut giliran';
+      if (textEl) textEl.textContent = 'Balasan ikut giliran';
       if (bannerEl) bannerEl.textContent = 'Admin tengah layan giliran sekarang. Nak lebih pantas, tekan WhatsApp.';
     } else {
-      if (textEl) textEl.textContent = activeAdminCount > 0
-        ? `Closed • ${activeAdminCount} admin standby`
-        : 'Closed • Tinggalkan mesej';
+      if (textEl) textEl.textContent = 'Closed • Tinggalkan mesej';
       if (bannerEl) bannerEl.textContent = 'Kedai tengah tutup. Tinggalkan mesej atau terus ke WhatsApp.';
     }
   }

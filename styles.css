@@ -11397,8 +11397,8 @@ html.h4sx-opening-active body { overflow:hidden !important; }
 .rv-card-name { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
 .rv-card-name strong { max-width: 100%; overflow: hidden; color: #12354f; font-size: 14px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .rv-card-roles { display: flex; flex-wrap: wrap; gap: 4px; }
-.rv-card-bought { display: inline-flex; align-items: center; gap: 4px; color: #6d8ba0; font-size: 9.5px; }
-.rv-card-bought i { color: #0ea5e9; font-size: 8px; }
+.rv-card-bought { display: block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #6d8ba0; font-size: 9.5px; }
+.rv-card-bought i { color: #0ea5e9; font-size: 8px; margin-right: 4px; }
 .rv-card-stars { display: flex; gap: 2px; font-size: 11px; }
 .rv-card-text { display: -webkit-box; margin: 0; padding: 13px 14px; overflow: hidden; border: 1px solid #cbdfea; border-radius: 12px; color: #254760; background: #f1f7fb; font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .rv-card-text .message-link,
@@ -11493,7 +11493,7 @@ html.h4sx-opening-active body { overflow:hidden !important; }
 }
 /* ===== PETUNJUK "ULASAN DAH PINDAH" (sekali sahaja) ===== */
 .rv-coach[hidden] { display: none !important; }
-.rv-coach-bubble { position: fixed; z-index: 2147483600; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 12px 36px 12px 14px; border: 1px solid #7dd3fc; border-radius: 14px; background: #fff; color: #0f3550; box-shadow: 0 20px 45px -12px rgba(4,56,86,.45), 0 2px 8px rgba(4,56,86,.08); }
+.rv-coach-bubble { position: fixed; z-index: 99900; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 12px 36px 12px 14px; border: 1px solid #7dd3fc; border-radius: 14px; background: #fff; color: #0f3550; box-shadow: 0 20px 45px -12px rgba(4,56,86,.45), 0 2px 8px rgba(4,56,86,.08); }
 .rv-coach-bubble strong { display: flex; align-items: center; gap: 7px; color: #0b6a8f; font-size: 12.5px; }
 .rv-coach-bubble strong i { color: #f59e0b; font-size: 12px; }
 .rv-coach-bubble span { display: block; margin-top: 5px; color: #4b6d83; font-size: 11px; line-height: 1.5; }

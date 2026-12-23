@@ -4877,6 +4877,10 @@ button, input, select, textarea { font-family: inherit !important; }
   color: var(--lounge-ink) !important;
   box-shadow: none !important;
 }
+.theme-toggle {
+  padding: 0 14px !important;
+  min-width: 68px !important;
+}
 .hard-refresh-review { background: var(--lounge-soft-blue) !important; color: var(--lounge-blue) !important; }
 
 .hero-band {
@@ -5322,9 +5326,10 @@ html.hide-review-replies .admin-reply-view-toggle, html.hide-review-replies .adm
 /* Keep the blue website link separate from the Helper banner. */
 @media (min-width: 601px) {
   .btn-main-site {
-    right: 18px !important; bottom: 84px !important;
-    padding: 10px 16px !important; border-radius: 10px !important;
-    box-shadow: none !important;
+    right: 18px !important; bottom: 82px !important;
+    padding: 8px 13px !important; border-radius: 10px !important;
+    font-size: 12px !important;
+    box-shadow: 0 6px 18px rgba(15, 42, 69, 0.22) !important;
   }
 }
 
