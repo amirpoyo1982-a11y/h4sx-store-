@@ -1,32 +1,35 @@
 const CHANGELOG_DATA = {
-  title: 'Changelog Baharu, Tema Sky Blue & Notifikasi Ulasan',
-  subtitle: 'Gabungan kemas kini besar v7.0 & v7.1 — wajah Putih, Sky Blue & Hijau Lembut, intro lebih lancar di telefon, skrin lebih luas, notifikasi status ulasan serta pembaikan paparan.',
+  title: 'Katalog 2 Langkah 4 Segi, Sky Blue & Notifikasi Ulasan',
+  subtitle: 'Kemas kini v7.2 — pilihan platform & game kini lebih kemas dengan aliran 2 langkah dan kad 4 segi (1:1) di PC serta telefon, ditambah dengan semua penambahbaikan v7.0 & v7.1.',
   date: '23 Disember 2026',
-  releasedAt: '2026-12-23T15:52:00+08:00',
-  time: 'Update besar v7.1',
-  version: 'v7.1',
+  releasedAt: '2026-12-23T16:54:00+08:00',
+  time: 'Update besar v7.2',
+  version: 'v7.2',
   sections: [
     {
       type: 'added',
       title: 'Ciri Baharu & Pengalaman Lebih Baik',
       items: [
-        { icon: 'fa-sparkles', text: '<strong>Rekaan Changelog baharu & tapis kategori</strong><br>Paparan update kini lebih moden dengan warna Putih, Sky Blue &amp; Hijau Lembut, siap butang tapis <em>Semua</em>, <em>Baru</em>, dan <em>Fix</em>.' },
+        { icon: 'fa-layer-group', text: '<strong>Katalog 2 langkah lebih kemas</strong><br>Mula-mula pilih platform dulu (<em>Roblox, Redfinger, Car Parking Multiplayer</em>), tekan barulah keluar senarai game di dalamnya siap butang <em>&larr; Semua Platform</em>.' },
+        { icon: 'fa-table-cells-large', text: '<strong>Kad platform &amp; game 4 segi (1:1)</strong><br>Rekaan kad kini berbentuk empat segi sama di PC &amp; grid 2 kolum padat di telefon supaya skrin tak cepat penuh dan lebih kemas.' },
+        { icon: 'fa-sparkles', text: '<strong>Rekaan Changelog baharu &amp; tapis kategori</strong><br>Paparan update kini lebih moden dengan warna Putih, Sky Blue &amp; Hijau Lembut, siap butang tapis <em>Semua</em>, <em>Baru</em>, dan <em>Fix</em>.' },
         { icon: 'fa-bell', text: '<strong>Notifikasi status ulasan terus ke telefon</strong><br>Pelanggan boleh aktifkan notifikasi selepas hantar ulasan untuk tahu sebaik sahaja ulasan diluluskan atau ditolak (beserta nota sebab).' },
         { icon: 'fa-clock-rotate-left', text: '<strong>Ulasan terbaru sentiasa di atas</strong><br>Senarai ulasan kini disusun dari yang paling terkini supaya pelanggan mudah melihat maklum balas terbaharu.' },
-        { icon: 'fa-sun', text: '<strong>Wajah utama Putih & Sky Blue</strong><br>Bahagian utama (Hero) diperbaharui dengan latar cerah, tulisan lebih jelas, dan butang yang lebih kemas di telefon serta PC.' },
-        { icon: 'fa-leaf', text: '<strong>Sentuhan Hijau Lembut pada Panduan & CTA</strong><br>Bahagian <em>Cara Membeli</em> dan jalur ajakan di bawah kini menggunakan hijau lembut yang lebih tenang dan selesa dilihat.' },
+        { icon: 'fa-sun', text: '<strong>Wajah utama Putih &amp; Sky Blue</strong><br>Bahagian utama (Hero) diperbaharui dengan latar cerah, tulisan lebih jelas, dan butang yang lebih kemas di telefon serta PC.' },
+        { icon: 'fa-leaf', text: '<strong>Sentuhan Hijau Lembut pada Panduan &amp; CTA</strong><br>Bahagian <em>Cara Membeli</em> dan jalur ajakan di bawah kini menggunakan hijau lembut yang lebih tenang dan selesa dilihat.' },
         { icon: 'fa-heart', text: '<strong>Bar Status Kedai dengan halo beranimasi</strong><br>Ikon status kini lebih kemas (squircle) dan dikelilingi cahaya animasi mengikut keadaan kedai (Hijau: Open, Jingga: Slow Response, Merah: Closed).' },
         { icon: 'fa-arrows-rotate', text: '<strong>Menu "Update Baharu Dikesan" lebih kemas</strong><br>Kad notis kemas kini laman kini berwajah putih &amp; sky blue dengan ikon refresh beranimasi dan pilihan butang yang lebih jelas.' },
-        { icon: 'fa-compass', text: '<strong>Panduan pelawat baharu & Tutorial Phone / PC</strong><br>Pengunjung kali pertama boleh terus ke panduan cara membeli atau menonton video tutorial mengikut peranti.' }
+        { icon: 'fa-compass', text: '<strong>Panduan pelawat baharu &amp; Tutorial Phone / PC</strong><br>Pengunjung kali pertama boleh terus ke panduan cara membeli atau menonton video tutorial mengikut peranti.' }
       ]
     },
     {
       type: 'fixed',
       title: 'Prestasi, Ulasan & Pembaikan Pepijat',
       items: [
+        { icon: 'fa-wand-magic-sparkles', text: '<strong>Fix jalur gelap &amp; kad game pudar</strong><br>Jalur petak gelap di belakang teks platform dibuang, semua kad game kini terang dan tajam, siap butang <em>Cari item</em> yang jelas di penjuru kanan.' },
         { icon: 'fa-bolt', text: '<strong>Intro Partikel jauh lebih lancar</strong><br>Animasi masuk laman dioptimumkan supaya lebih ringan, cepat dimuatkan, dan tidak tersangkut-sangkut pada telefon.' },
-        { icon: 'fa-mobile-screen', text: '<strong>Skrin telefon lebih luas & selesa</strong><br>Bar menu atas tidak lagi melekat semasa menatal di telefon supaya ruang paparan produk lebih lapang.' },
-        { icon: 'fa-check-double', text: '<strong>Sistem ulasan & kod pengesahan lebih stabil</strong><br>Penghantaran ulasan menggunakan kod serta pautan auto-isi kini berjalan lebih pantas dan kemas.' },
+        { icon: 'fa-mobile-screen', text: '<strong>Skrin telefon lebih luas &amp; selesa</strong><br>Bar menu atas tidak lagi melekat semasa menatal di telefon supaya ruang paparan produk lebih lapang.' },
+        { icon: 'fa-check-double', text: '<strong>Sistem ulasan &amp; kod pengesahan lebih stabil</strong><br>Penghantaran ulasan menggunakan kod serta pautan auto-isi kini berjalan lebih pantas dan kemas.' },
         { icon: 'fa-comment-dots', text: '<strong>Fix butang "Baca lagi" / "Sembunyi" ulasan</strong><br>Butang kembang/kecilkan ulasan kini hanya muncul pada ulasan yang betul-betul panjang dan dipotong.' },
         { icon: 'fa-user-shield', text: '<strong>Label ulasan privasi lebih kemas</strong><br>Ulasan tanpa nama kini dipaparkan sebagai <em>Pelanggan #N</em> supaya lebih jelas dan profesional.' },
         { icon: 'fa-language', text: '<strong>Bahasa Melayu Malaysia lebih konsisten</strong><br>Istilah kedai diselaraskan termasuk <em>Sejarah Transaksi</em>, <em>akaun</em>, dan <em>peranti</em>.' }
