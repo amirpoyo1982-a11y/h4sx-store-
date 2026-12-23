@@ -4276,7 +4276,7 @@ body {
 .review-rewrite-v3 .topbar {
   top: 0 !important;
   border-bottom: 1px solid rgba(2,132,199,.14) !important;
-  background: rgba(255,255,255,.9) !important;
+  background: #ffffff !important;
   box-shadow: 0 12px 36px rgba(7,26,45,.07) !important;
 }
 .review-rewrite-v3 .topbar-inner {
@@ -4843,13 +4843,13 @@ html { background: var(--lounge-paper) !important; }
 body {
   background: var(--lounge-paper) !important;
   color: var(--lounge-ink) !important;
-  font-family: "Manrope", sans-serif !important;
+  font-family: "Plus Jakarta Sans", "Manrope", sans-serif !important;
 }
 button, input, select, textarea { font-family: inherit !important; }
 .hero-band h1, .sc-val, .form-section-title, .reviews-col-title,
 .review-card .reviewer-name, .review-helper-head h2 {
-  font-family: "Space Grotesk", sans-serif !important;
-  letter-spacing: 0 !important;
+  font-family: "Plus Jakarta Sans", "Manrope", sans-serif !important;
+  letter-spacing: -0.02em !important;
 }
 
 .top-announcement { border: 0 !important; background: var(--lounge-coral) !important; color: #fff !important; }
@@ -4866,7 +4866,7 @@ button, input, select, textarea { font-family: inherit !important; }
   border: 0 !important;
   border-bottom: 1px solid var(--lounge-line) !important;
   border-radius: 0 !important;
-  background: rgba(255,255,255,.96) !important;
+  background: #ffffff !important;
   box-shadow: 0 8px 28px rgba(23,32,51,.06) !important;
   backdrop-filter: blur(18px) saturate(1.15);
 }
