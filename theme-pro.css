@@ -2088,3 +2088,110 @@ body.market-layout-v2 #shop-section .platform-open-info span {
     padding: 2px 7px;
   }
 }
+
+/* 16. Ikon Beranimasi — Cara Membeli (#guide) & Kenapa Pilih H4SX (#why-h4sx) */
+@keyframes h4sxIconScan {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-2.5px, -1.5px) rotate(-10deg); }
+  55% { transform: translate(2.5px, -1px) rotate(10deg); }
+  80% { transform: translate(0, 1px) rotate(-3deg); }
+}
+@keyframes h4sxIconChatPing {
+  0%, 60%, 100% { transform: scale(1) rotate(0deg); }
+  68% { transform: scale(1.16) rotate(-11deg); }
+  76% { transform: scale(1.12) rotate(11deg); }
+  84% { transform: scale(1.06) rotate(-6deg); }
+  92% { transform: scale(1.02) rotate(4deg); }
+}
+@keyframes h4sxIconReceiptFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.05); }
+}
+@keyframes h4sxIconCheckPop {
+  0%, 65%, 100% { transform: scale(1); }
+  75% { transform: scale(1.22); }
+  85% { transform: scale(0.95); }
+  92% { transform: scale(1.06); }
+}
+@keyframes h4sxIconBoltZap {
+  0%, 58%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  64% { transform: scale(1.22) rotate(-8deg); opacity: 0.85; }
+  70% { transform: scale(0.96) rotate(4deg); opacity: 1; }
+  76% { transform: scale(1.18) rotate(-4deg); opacity: 0.92; }
+}
+@keyframes h4sxIconShieldHover {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.08); }
+}
+@keyframes h4sxIconBellRing {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  62% { transform: rotate(18deg); }
+  69% { transform: rotate(-16deg); }
+  76% { transform: rotate(12deg); }
+  83% { transform: rotate(-8deg); }
+  90% { transform: rotate(4deg); }
+}
+@keyframes h4sxIconStarTwinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.18) rotate(14deg); }
+  65% { transform: scale(0.96) rotate(-10deg); }
+}
+@keyframes h4sxHaloGreen {
+  0%, 100% { box-shadow: 0 10px 20px rgba(16, 185, 129, 0.24), 0 0 0 0 rgba(16, 185, 129, 0.28); }
+  60% { box-shadow: 0 10px 22px rgba(16, 185, 129, 0.26), 0 0 0 7px rgba(16, 185, 129, 0); }
+}
+@keyframes h4sxHaloCyan {
+  0%, 100% { box-shadow: 0 10px 20px rgba(14, 165, 233, 0.24), 0 0 0 0 rgba(6, 182, 212, 0.28); }
+  60% { box-shadow: 0 10px 22px rgba(14, 165, 233, 0.26), 0 0 0 7px rgba(6, 182, 212, 0); }
+}
+
+#guide .step-icon,
+#why-h4sx .trust-card-icon {
+  position: relative !important;
+  overflow: visible !important;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease !important;
+}
+#guide .step-icon {
+  animation: h4sxHaloGreen 3.2s ease-in-out infinite;
+}
+#why-h4sx .trust-card-icon {
+  animation: h4sxHaloCyan 3.2s ease-in-out infinite;
+}
+#guide .step:nth-child(2) .step-icon,
+#why-h4sx .trust-card-v2:nth-child(2) .trust-card-icon { animation-delay: 0.45s; }
+#guide .step:nth-child(3) .step-icon,
+#why-h4sx .trust-card-v2:nth-child(3) .trust-card-icon { animation-delay: 0.9s; }
+#guide .step:nth-child(4) .step-icon,
+#why-h4sx .trust-card-v2:nth-child(4) .trust-card-icon { animation-delay: 1.35s; }
+
+#guide .step-icon i,
+#why-h4sx .trust-card-icon i {
+  display: inline-block !important;
+  will-change: transform;
+}
+#guide .step:nth-child(1) .step-icon i { animation: h4sxIconScan 2.8s ease-in-out infinite; }
+#guide .step:nth-child(2) .step-icon i { animation: h4sxIconChatPing 2.6s ease-in-out infinite; }
+#guide .step:nth-child(3) .step-icon i { animation: h4sxIconReceiptFloat 2.4s ease-in-out infinite; }
+#guide .step:nth-child(4) .step-icon i { animation: h4sxIconCheckPop 2.8s ease-in-out infinite; }
+
+#why-h4sx .trust-card-v2:nth-child(1) .trust-card-icon i { animation: h4sxIconBoltZap 2.5s ease-in-out infinite; }
+#why-h4sx .trust-card-v2:nth-child(2) .trust-card-icon i { animation: h4sxIconShieldHover 2.8s ease-in-out infinite; }
+#why-h4sx .trust-card-v2:nth-child(3) .trust-card-icon i {
+  transform-origin: 50% 15%;
+  animation: h4sxIconBellRing 2.6s ease-in-out infinite;
+}
+#why-h4sx .trust-card-v2:nth-child(4) .trust-card-icon i { animation: h4sxIconStarTwinkle 3.0s ease-in-out infinite; }
+
+#guide .step:hover .step-icon,
+#why-h4sx .trust-card-v2:hover .trust-card-icon {
+  transform: translateY(-2px) scale(1.09) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #guide .step-icon,
+  #guide .step-icon i,
+  #why-h4sx .trust-card-icon,
+  #why-h4sx .trust-card-icon i {
+    animation: none !important;
+  }
+}
