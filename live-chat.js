@@ -1,0 +1,423 @@
+/* H4SX STORE OFFICIAL — Custom Live Chat Widget (Firebase RTDB Real-Time) */
+(() => {
+  if (window.H4SXLiveChat) return;
+
+  const LOGO_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
+  const SID_KEY = 'h4sx_live_chat_sid';
+  const NAME_KEY = 'h4sx_live_chat_name';
+  const MAX_LEN = 300;
+  const MIN_INTERVAL_MS = 1400;
+
+  let isOpen = false;
+  let lastSentAt = 0;
+  let sessionId = '';
+  let sessionMeta = null;
+  let messagesRef = null;
+  let sessionRef = null;
+  let boundDb = false;
+  let unreadCount = 0;
+  let lastSeenCount = 0;
+  let contextDismissed = false;
+  let currentContext = null;
+
+  function randomId() {
+    const arr = new Uint8Array(8);
+    crypto.getRandomValues(arr);
+    const hex = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    return 'lc_' + Date.now().toString(36) + '_' + hex;
+  }
+
+  function getSessionId() {
+    if (sessionId) return sessionId;
+    try {
+      let stored = localStorage.getItem(SID_KEY) || '';
+      if (!/^lc_[a-z0-9_]{8,48}$/i.test(stored)) {
+        stored = randomId();
+        localStorage.setItem(SID_KEY, stored);
+      }
+      sessionId = stored;
+    } catch {
+      sessionId = randomId();
+    }
+    return sessionId;
+  }
+
+  function getBuyerLabel() {
+    try {
+      const saved = localStorage.getItem(NAME_KEY);
+      if (saved) return saved;
+      const tail = getSessionId().slice(-4).toUpperCase();
+      const label = 'Pelawat #' + tail;
+      localStorage.setItem(NAME_KEY, label);
+      return label;
+    } catch {
+      return 'Pelawat';
+    }
+  }
+
+  function escapeText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts || Date.now()).toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
+
+  function getStoreStatusMode() {
+    const statusEl = document.getElementById('bh-status');
+    if (statusEl) {
+      if (statusEl.classList.contains('is-closed')) return 'closed';
+      if (statusEl.classList.contains('is-slow')) return 'slow';
+      if (statusEl.classList.contains('is-open')) return 'open';
+    }
+    const text = String(document.getElementById('bh-status-text')?.textContent || '').toUpperCase();
+    if (text.includes('CLOSED')) return 'closed';
+    if (text.includes('GILIRAN') || text.includes('SLOW')) return 'slow';
+    return 'open';
+  }
+
+  function detectContext() {
+    const orderId = (typeof window.activeCustomerOrderId === 'string' && window.activeCustomerOrderId.trim())
+      || new URLSearchParams(location.search).get('order')
+      || '';
+    if (orderId) {
+      return { type: 'order', icon: '#', label: 'ORDER ID SEMASA', title: String(orderId).trim().slice(0, 60) };
+    }
+    const modal = document.getElementById('img-modal');
+    if (modal && modal.classList.contains('show')) {
+      const name = String(document.getElementById('modal-title')?.textContent || '').trim();
+      const price = String(document.getElementById('modal-price')?.textContent || '').trim();
+      if (name) {
+        return {
+          type: 'product',
+          icon: 'R',
+          label: 'TANYA TENTANG PRODUK',
+          title: (price ? name + ' • ' + price : name).slice(0, 80)
+        };
+      }
+    }
+    return null;
+  }
+
+  function buildWhatsAppUrl() {
+    const waNumber = (typeof window.WA_NUMBER === 'string' && window.WA_NUMBER.trim()) || '601164151096';
+    const ctx = currentContext ? ` [${currentContext.title}]` : '';
+    const msg = `Salam admin H4SX STORE, saya perlukan bantuan${ctx}.`;
+    return `https://wa.me/${waNumber.replace(/[^\d]/g, '')}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function getDb() {
+    if (typeof window.realtimeDb !== 'undefined' && window.realtimeDb) return window.realtimeDb;
+    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length && typeof firebase.database === 'function') {
+      return firebase.database();
+    }
+    return null;
+  }
+
+  function mountWidget() {
+    if (document.getElementById('h4lc-root')) return;
+    const root = document.createElement('div');
+    root.id = 'h4lc-root';
+    root.className = 'h4lc-root';
+    root.dataset.status = 'open';
+    root.innerHTML = `
+      <div class="h4lc-backdrop" id="h4lc-backdrop"></div>
+      <div class="h4lc-launcher-wrap">
+        <div class="h4lc-tooltip"><i></i>Tanya Admin?</div>
+        <button type="button" class="h4lc-launcher" id="h4lc-open-btn" aria-label="Buka Live Chat H4SX">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="h4lc-unread" id="h4lc-unread" hidden>0</span>
+          <span class="h4lc-launcher-dot"></span>
+        </button>
+      </div>
+      <section class="h4lc-panel" role="dialog" aria-modal="false" aria-label="H4SX Live Chat">
+        <header class="h4lc-head">
+          <div class="h4lc-head-left">
+            <div class="h4lc-avatar">
+              <img src="${LOGO_URL}" alt="H4SX Store Official" decoding="async" />
+              <span class="h4lc-avatar-dot"></span>
+            </div>
+            <div class="h4lc-head-copy">
+              <strong>H4SX Support</strong>
+              <span class="h4lc-status-pill"><i></i><span id="h4lc-status-text">Online • Balas 1–5 minit</span></span>
+            </div>
+          </div>
+          <div class="h4lc-head-actions">
+            <button type="button" class="h4lc-icon-btn wa" id="h4lc-wa-btn" title="Teruskan ke WhatsApp" aria-label="WhatsApp">
+              <i class="fa-brands fa-whatsapp"></i>
+            </button>
+            <button type="button" class="h4lc-icon-btn" id="h4lc-close-btn" title="Kecilkan" aria-label="Tutup">
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+          </div>
+        </header>
+        <div class="h4lc-context" id="h4lc-context" hidden>
+          <div class="h4lc-context-left">
+            <div class="h4lc-context-ico" id="h4lc-ctx-ico">R</div>
+            <div class="h4lc-context-copy">
+              <small id="h4lc-ctx-label">TANYA TENTANG PRODUK</small>
+              <strong id="h4lc-ctx-title"></strong>
+            </div>
+          </div>
+          <button type="button" class="h4lc-context-x" id="h4lc-ctx-x" aria-label="Buang konteks">×</button>
+        </div>
+        <div class="h4lc-banner" id="h4lc-banner">
+          <span id="h4lc-banner-text">Admin tengah layan giliran sekarang. Nak lebih pantas, tekan WhatsApp.</span>
+          <button type="button" class="h4lc-banner-btn" id="h4lc-banner-wa">WhatsApp</button>
+        </div>
+        <div class="h4lc-body-wrap">
+          <div class="h4lc-watermark" aria-hidden="true">
+            <img src="${LOGO_URL}" alt="" loading="lazy" decoding="async" />
+            <span>H4SX STORE OFFICIAL</span>
+          </div>
+          <div class="h4lc-messages" id="h4lc-messages">
+            <div class="h4lc-date">Hari ini</div>
+            <div class="h4lc-msg admin">
+              <div class="h4lc-bubble">Hai! Ada soalan pasal stok, harga atau pesanan? Terus tanya dekat sini ya 👋</div>
+              <span class="h4lc-meta">Admin H4SX • Rasmi</span>
+            </div>
+          </div>
+        </div>
+        <div class="h4lc-chips" id="h4lc-chips">
+          <button type="button" class="h4lc-chip" data-msg="Stok ada lagi?">Stok ada lagi?</button>
+          <button type="button" class="h4lc-chip" data-msg="Berapa lama siap?">Berapa lama siap?</button>
+          <button type="button" class="h4lc-chip" data-msg="Macam mana cara bayar?">Cara bayar?</button>
+          <button type="button" class="h4lc-chip" data-msg="Boleh semak order saya?">Semak order saya</button>
+        </div>
+        <div class="h4lc-blocked-note" id="h4lc-blocked-note" hidden>Sesi chat ini telah ditutup atau disekat oleh admin.</div>
+        <form class="h4lc-form" id="h4lc-form">
+          <div class="h4lc-input-wrap">
+            <input type="text" class="h4lc-input" id="h4lc-input" placeholder="Tulis mesej anda..." maxlength="${MAX_LEN}" autocomplete="off" />
+          </div>
+          <button type="submit" class="h4lc-send" id="h4lc-send" aria-label="Hantar mesej">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+        <div class="h4lc-foot">H4SX STORE OFFICIAL • Live Chat</div>
+      </section>
+    `;
+    document.body.appendChild(root);
+
+    document.getElementById('h4lc-open-btn').addEventListener('click', () => open());
+    document.getElementById('h4lc-close-btn').addEventListener('click', () => close());
+    document.getElementById('h4lc-backdrop').addEventListener('click', () => close());
+    document.getElementById('h4lc-wa-btn').addEventListener('click', () => window.open(buildWhatsAppUrl(), '_blank', 'noopener'));
+    document.getElementById('h4lc-banner-wa').addEventListener('click', () => window.open(buildWhatsAppUrl(), '_blank', 'noopener'));
+    document.getElementById('h4lc-ctx-x').addEventListener('click', () => {
+      contextDismissed = true;
+      currentContext = null;
+      document.getElementById('h4lc-context').hidden = true;
+    });
+    document.getElementById('h4lc-chips').addEventListener('click', e => {
+      const btn = e.target.closest('.h4lc-chip');
+      if (!btn) return;
+      sendMessage(btn.dataset.msg || btn.textContent.trim());
+    });
+    document.getElementById('h4lc-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('h4lc-input');
+      const text = String(input.value || '').trim();
+      if (!text) return;
+      sendMessage(text);
+      input.value = '';
+    });
+
+    syncStatus();
+    setInterval(syncStatus, 5000);
+    setTimeout(bindFirebase, 600);
+  }
+
+  function syncStatus() {
+    const root = document.getElementById('h4lc-root');
+    if (!root) return;
+    const mode = getStoreStatusMode();
+    root.dataset.status = mode;
+    const textEl = document.getElementById('h4lc-status-text');
+    const bannerEl = document.getElementById('h4lc-banner-text');
+    if (mode === 'open') {
+      if (textEl) textEl.textContent = 'Online • Balas 1–5 minit';
+    } else if (mode === 'slow') {
+      if (textEl) textEl.textContent = 'Balasan ikut giliran';
+      if (bannerEl) bannerEl.textContent = 'Admin tengah layan giliran sekarang. Nak lebih pantas, tekan WhatsApp.';
+    } else {
+      if (textEl) textEl.textContent = 'Closed • Tinggalkan mesej';
+      if (bannerEl) bannerEl.textContent = 'Kedai tengah tutup. Tinggalkan mesej atau terus ke WhatsApp.';
+    }
+  }
+
+  function refreshContext() {
+    if (contextDismissed) return;
+    currentContext = detectContext();
+    const bar = document.getElementById('h4lc-context');
+    if (!bar) return;
+    if (!currentContext) {
+      bar.hidden = true;
+      return;
+    }
+    document.getElementById('h4lc-ctx-ico').textContent = currentContext.icon;
+    document.getElementById('h4lc-ctx-label').textContent = currentContext.label;
+    document.getElementById('h4lc-ctx-title').textContent = currentContext.title;
+    bar.hidden = false;
+  }
+
+  function updateUnreadBadge() {
+    const badge = document.getElementById('h4lc-unread');
+    if (!badge) return;
+    badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+    badge.hidden = unreadCount <= 0 || isOpen;
+  }
+
+  function renderMessages(list) {
+    const host = document.getElementById('h4lc-messages');
+    if (!host) return;
+    const welcome = `
+      <div class="h4lc-date">Hari ini</div>
+      <div class="h4lc-msg admin">
+        <div class="h4lc-bubble">Hai! Ada soalan pasal stok, harga atau pesanan? Terus tanya dekat sini ya 👋</div>
+        <span class="h4lc-meta">Admin H4SX • Rasmi</span>
+      </div>
+    `;
+    const html = list.map(m => {
+      const role = m.sender === 'admin' ? 'admin' : 'buyer';
+      const meta = role === 'admin'
+        ? `Admin H4SX • ${formatTime(m.createdAt)}`
+        : `${formatTime(m.createdAt)} <span class="h4lc-tick">✓✓</span>`;
+      return `<div class="h4lc-msg ${role}"><div class="h4lc-bubble">${escapeText(m.text)}</div><span class="h4lc-meta">${meta}</span></div>`;
+    }).join('');
+    host.innerHTML = welcome + html;
+    host.scrollTop = host.scrollHeight;
+  }
+
+  function bindFirebase() {
+    if (boundDb) return true;
+    const db = getDb();
+    if (!db) {
+      setTimeout(bindFirebase, 1200);
+      return false;
+    }
+    boundDb = true;
+    const sid = getSessionId();
+    sessionRef = db.ref(`store/live_chat/sessions/${sid}`);
+    messagesRef = db.ref(`store/live_chat/messages/${sid}`);
+
+    sessionRef.on('value', snap => {
+      sessionMeta = snap.val() || null;
+      const blocked = Boolean(sessionMeta && sessionMeta.blocked === true);
+      const closed = Boolean(sessionMeta && sessionMeta.status === 'closed');
+      const note = document.getElementById('h4lc-blocked-note');
+      const input = document.getElementById('h4lc-input');
+      const send = document.getElementById('h4lc-send');
+      if (note) {
+        note.hidden = !(blocked || closed);
+        note.textContent = blocked
+          ? 'Sesi chat ini telah disekat oleh admin.'
+          : 'Sesi chat ini telah ditutup. Anda masih boleh WhatsApp admin jika perlu.';
+      }
+      if (input) input.disabled = blocked;
+      if (send) send.disabled = blocked;
+    }, () => {});
+
+    messagesRef.limitToLast(60).on('value', snap => {
+      const raw = snap.val() || {};
+      const list = Object.entries(raw)
+        .map(([id, m]) => ({ id, ...(m || {}) }))
+        .filter(m => m && m.text)
+        .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      renderMessages(list);
+      const adminMsgs = list.filter(m => m.sender === 'admin').length;
+      if (!isOpen && adminMsgs > lastSeenCount && lastSeenCount > 0) {
+        unreadCount += (adminMsgs - lastSeenCount);
+        updateUnreadBadge();
+      }
+      if (isOpen) {
+        lastSeenCount = adminMsgs;
+        unreadCount = 0;
+        updateUnreadBadge();
+        if (sessionRef && sessionMeta && sessionMeta.unreadForBuyer) {
+          sessionRef.update({ unreadForBuyer: 0 }).catch(() => {});
+        }
+      } else if (lastSeenCount === 0) {
+        lastSeenCount = adminMsgs;
+      }
+    }, () => {});
+
+    return true;
+  }
+
+  async function sendMessage(rawText) {
+    const text = String(rawText || '').trim().slice(0, MAX_LEN);
+    if (!text) return;
+    if (sessionMeta && sessionMeta.blocked === true) return;
+    const now = Date.now();
+    if (now - lastSentAt < MIN_INTERVAL_MS) return;
+    lastSentAt = now;
+
+    if (!bindFirebase()) {
+      window.open(buildWhatsAppUrl(), '_blank', 'noopener');
+      return;
+    }
+
+    const sid = getSessionId();
+    const ctxText = currentContext ? currentContext.title : (sessionMeta?.context || '');
+    const sessionPatch = {
+      id: sid,
+      buyerName: getBuyerLabel(),
+      lastMessage: text,
+      lastSender: 'buyer',
+      updatedAt: now,
+      status: 'open',
+      unreadForAdmin: (Number(sessionMeta?.unreadForAdmin) || 0) + 1,
+      context: ctxText
+    };
+    if (!sessionMeta?.createdAt) sessionPatch.createdAt = now;
+
+    try {
+      await sessionRef.update(sessionPatch);
+      await messagesRef.push({
+        sender: 'buyer',
+        text,
+        createdAt: now
+      });
+    } catch (err) {
+      console.warn('Live chat gagal hantar:', err?.message || err);
+    }
+  }
+
+  function open() {
+    mountWidget();
+    isOpen = true;
+    unreadCount = 0;
+    updateUnreadBadge();
+    syncStatus();
+    refreshContext();
+    bindFirebase();
+    document.getElementById('h4lc-root')?.classList.add('is-open');
+    setTimeout(() => document.getElementById('h4lc-input')?.focus(), 200);
+    if (sessionRef && sessionMeta && sessionMeta.unreadForBuyer) {
+      sessionRef.update({ unreadForBuyer: 0 }).catch(() => {});
+    }
+  }
+
+  function close() {
+    isOpen = false;
+    document.getElementById('h4lc-root')?.classList.remove('is-open');
+  }
+
+  window.H4SXLiveChat = { open, close, toggle: () => (isOpen ? close() : open()) };
+  window.openAiHelper = open;
+  window.closeAiHelper = close;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountWidget);
+  } else {
+    mountWidget();
+  }
+})();

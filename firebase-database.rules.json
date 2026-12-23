@@ -77,6 +77,28 @@
       "anti_abuse_push_locks": {
         ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
         ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
+      },
+      "live_chat": {
+        "sessions": {
+          ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+          ".indexOn": ["updatedAt", "status"],
+          "$sid": {
+            ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3' || true",
+            ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3' || (!data.exists() && newData.child('id').val() === $sid && newData.child('status').val() === 'open' && !newData.child('blocked').val()) || (data.exists() && newData.exists() && data.child('blocked').val() !== true && newData.child('id').val() === $sid && newData.child('blocked').val() === data.child('blocked').val())",
+            ".validate": "newData.hasChildren(['id','createdAt','updatedAt','status']) && newData.child('id').isString() && newData.child('id').val().length >= 8 && newData.child('id').val().length <= 80 && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber() && (newData.child('status').val() === 'open' || newData.child('status').val() === 'closed')"
+          }
+        },
+        "messages": {
+          ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+          "$sid": {
+            ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3' || true",
+            ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+            "$mid": {
+              ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3' || (!data.exists() && newData.child('sender').val() === 'buyer' && root.child('store/live_chat/sessions/' + $sid + '/blocked').val() !== true && root.child('store/live_chat/sessions/' + $sid + '/status').val() !== 'closed')",
+              ".validate": "newData.hasChildren(['sender','text','createdAt']) && (newData.child('sender').val() === 'buyer' || (newData.child('sender').val() === 'admin' && auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3')) && newData.child('text').isString() && newData.child('text').val().length > 0 && ((newData.child('sender').val() === 'buyer' && newData.child('text').val().length <= 300) || (newData.child('sender').val() === 'admin' && newData.child('text').val().length <= 500)) && newData.child('createdAt').isNumber()"
+            }
+          }
+        }
       }
     },
     "customer_order_private": {

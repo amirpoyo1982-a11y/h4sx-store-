@@ -14,6 +14,7 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
   <script defer src="catalog-control.js?v=note-presets-20261223"></script>
+  <script defer src="live-chat-admin.js?v=20261223-lc-v1"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -55,6 +56,7 @@
         <button data-tab="games"><i class="fa-solid fa-gamepad"></i> Game</button>
         <button data-tab="promos"><i class="fa-solid fa-ticket"></i> Promo Code</button>
         <button data-tab="orders"><i class="fa-solid fa-file-invoice-dollar"></i> Pesanan <span id="pending-order-count" class="tab-count" hidden>0</span></button>
+        <button data-tab="livechat"><i class="fa-solid fa-comments"></i> Live Chat <span id="livechat-unread-count" class="tab-count" hidden>0</span></button>
         <button data-tab="security"><i class="fa-solid fa-shield-halved"></i> Keselamatan &amp; Ban <span id="security-alert-count" class="tab-count" hidden>0</span></button>
         <button data-tab="leaderboard"><i class="fa-solid fa-ranking-star"></i> Leaderboard</button>
         <button data-tab="settings"><i class="fa-solid fa-sliders"></i> Tetapan Kedai</button>
@@ -219,7 +221,7 @@
               <select id="quick-status-mode" style="padding:7px 10px;border-radius:10px;border:1px solid #cbd5e1;font-weight:700;">
                 <option value="auto">Auto (Ikut Jadual)</option>
                 <option value="open">Hijau — Open</option>
-                <option value="slow">Oren — Slow Response</option>
+                <option value="slow">Oren — Balasan ikut giliran</option>
                 <option value="closed">Merah — Closed</option>
               </select>
             </label>
@@ -248,7 +250,7 @@
           <div class="settings-group-head"><span>IKON STATUS KEDAI</span><h3 id="status-emoji-settings-title">Emoji custom ikut status (Hijau / Kuning / Merah)</h3><p>Masukkan emoji biasa (contoh: 💚, ⏳, 😴) atau pautan gambar/GIF terus (<code>https://...</code> atau <code>assets/...</code>). Kosongkan untuk guna ikon asal dalam laman.</p></div>
           <div class="announcement-settings-grid">
             <label>🟢 Status OPEN (Hijau)<input id="status-emoji-open" type="text" maxlength="400" placeholder="Contoh: 💚 atau https://.../open.gif" autocomplete="off"></label>
-            <label>🟡 Status SLOW RESPONSE (Kuning/Oren)<input id="status-emoji-slow" type="text" maxlength="400" placeholder="Contoh: ⏳ atau https://.../slow.gif" autocomplete="off"></label>
+            <label>🟡 Status BALASAN IKUT GILIRAN (Kuning/Oren)<input id="status-emoji-slow" type="text" maxlength="400" placeholder="Contoh: ⏳ atau https://.../slow.gif" autocomplete="off"></label>
             <label class="wide">🔴 Status CLOSED (Merah)<input id="status-emoji-closed" type="text" maxlength="400" placeholder="Contoh: 😴 atau https://.../closed.gif" autocomplete="off"></label>
           </div>
           <div class="theme-preview-actions"><button type="button" class="primary" id="save-status-emoji"><i class="fa-solid fa-floppy-disk"></i> Simpan emoji status kedai</button></div>
@@ -258,6 +260,22 @@
           <label class="editor-label">JSON tetapan penuh<textarea id="config-editor" class="json-editor" spellcheck="false"></textarea></label>
           <p class="hint">Perubahan quick toggle dan borang khusus dikekalkan dalam konfigurasi ini; simpan perubahan JSON menggunakan butang “Simpan realtime” di atas.</p>
         </section>
+      </section>
+
+      <section class="panel" data-panel="livechat">
+        <div class="panel-head"><div><h2>Inbox Live Chat</h2><p>Balas mesej pelanggan terus dari panel admin secara masa nyata.</p></div></div>
+        <div style="display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:14px;min-height:460px;">
+          <div id="lc-admin-sessions" style="border:1px solid #e2ecf5;border-radius:14px;padding:10px;background:#f8fbff;overflow-y:auto;max-height:560px;"></div>
+          <div style="border:1px solid #e2ecf5;border-radius:14px;background:#fff;display:flex;flex-direction:column;overflow:hidden;max-height:560px;">
+            <div id="lc-admin-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid #e2ecf5;background:#f8fbff;min-height:52px;"></div>
+            <div id="lc-admin-messages" style="flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:260px;"><div style="padding:20px;color:#64748b;text-align:center;">Pilih sesi chat di sebelah kiri.</div></div>
+            <div id="lc-admin-quick" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid #eef2f7;background:#fbfdff;"></div>
+            <form id="lc-admin-form" style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e2ecf5;background:#fff;">
+              <input id="lc-admin-input" type="text" maxlength="500" placeholder="Tulis balasan untuk pelanggan..." autocomplete="off" style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;">
+              <button type="submit" class="primary"><i class="fa-solid fa-paper-plane"></i> Hantar</button>
+            </form>
+          </div>
+        </div>
       </section>
 
       <section class="panel" data-panel="migration">

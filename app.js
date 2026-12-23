@@ -3211,7 +3211,7 @@ function updateBusinessHoursDisplay(config, isOpen, showSchedule = true) {
       statusDotEl.classList.add('open');
       statusEl.classList.add('is-open');
     } else if (mode === 'slow') {
-      statusTextEl.textContent = 'SLOW RESPONSE';
+      statusTextEl.textContent = 'BALASAN IKUT GILIRAN';
       statusDotEl.classList.add('slow');
       statusEl.classList.add('is-slow');
     } else {

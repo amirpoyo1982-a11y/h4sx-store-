@@ -76,6 +76,7 @@
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
   <link rel="stylesheet" href="theme-pro.css?v=20261223-pro-v21">
+  <link rel="stylesheet" href="live-chat.css?v=20261223-lc-v1">
 </head>
 <body class="market-layout-v2">
 <div id="h4sx-intro-host" class="h4sx-intro-host" role="dialog" aria-modal="true" aria-label="Selamat datang ke H4SX Store">
@@ -844,37 +845,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
     <div class="bh-schedule-note" id="bh-schedule-note"></div>
   </div>
 </div>
-<!-- H4SX HELPER -->
-<div class="ai-side-assistant" id="ai-side-assistant" aria-live="polite">
-  <button class="ai-float-bubble" id="ai-float-bubble" onclick="openAiHelper()" aria-label="Buka H4SX Helper">
-    <img src="assets/h4sx-helper-logo.webp" alt="H4SX Helper" class="ai-helper-logo-img" decoding="async" onerror="this.onerror=null;this.src='assets/h4sx-helper-logo.png'">
-    <span class="ai-float-dot"></span>
-  </button>
-  <aside class="ai-chat-panel" id="ai-helper-modal" role="dialog" aria-modal="false" aria-labelledby="ai-helper-title">
-    <div class="ai-chat-head">
-      <div class="ai-avatar"><img src="assets/h4sx-helper-logo.webp" alt="H4SX Helper" class="ai-helper-logo-img" decoding="async" onerror="this.onerror=null;this.src='assets/h4sx-helper-logo.png'"></div>
-      <div>
-        <div class="ai-helper-kicker">H4SX Helper</div>
-        <h2 id="ai-helper-title">Tanya tentang H4SX</h2>
-      </div>
-      <button class="ai-helper-close" onclick="closeAiHelper()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="ai-chat-status"><span></span> Helper pantas tanpa API: cara beli, stok, harga, resit & support.</div>
-    <div class="ai-helper-suggestions">
-      <button onclick="askAiPreset('Harga paling murah apa?')">Murah</button>
-      <button onclick="askAiPreset('Macam mana cara beli dekat H4SX?')">Cara beli</button>
-      <button onclick="askAiPreset('Berapa lama proses order?')">Proses</button>
-      <button onclick="askAiPreset('Lepas bayar saya kena buat apa?')">Resit</button>
-      <button onclick="askAiPreset('Beli dekat H4SX safe tak?')">Safe</button>
-      <button onclick="askAiPreset('Boleh bagi link review pelanggan?')">Review</button>
-      <button onclick="askAiPreset('Boleh bagi link channel WhatsApp H4SX?')">Channel</button>
-      <button onclick="askAiPreset('Saya nak tanya admin untuk maklumat lanjut.')">Admin</button>
-    </div>
-    <div class="ai-chat-messages" id="ai-chat-messages">
-      <div class="ai-msg ai-msg-bot">Hai, saya H4SX Helper. Tanya pasal cara beli, stok, harga, resit, checkout, review, channel WhatsApp atau link website H4SX.</div>
-    </div>
-  </aside>
-</div>
 <!-- CART -->
 <div class="overlay" id="cart-overlay" onclick="ocClose(event)">
   <div class="cart-box">
@@ -1445,7 +1415,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=review-identity-fix-20261110"></script>
-<script defer src="app.js?v=20261223-hero-status-nav"></script>
+<script defer src="app.js?v=20261223-lc-v1"></script>
+<script defer src="live-chat.js?v=20261223-lc-v1"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>
