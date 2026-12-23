@@ -24,6 +24,7 @@
   let typingClearTimer = 0;
   let typingRefreshTimer = 0;
   let selectedImageData = '';
+  let pendingReply = null;
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({
@@ -45,10 +46,122 @@
     const data = String(value || '');
     return data.length <= 520000 && /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(data) ? data : '';
   }
-  function messageContent(message) {
+  function safeReplyMeta(reply) {
+    if (!reply || typeof reply !== 'object') return null;
+    const id = String(reply.id || '').trim().slice(0, 80);
+    const sender = reply.sender === 'admin' ? 'admin' : 'buyer';
+    const text = String(reply.text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    const hasImage = Boolean(reply.hasImage);
+    if (!text && !hasImage) return null;
+    return { id, sender, text, hasImage };
+  }
+  function replyLabel(reply, sessionObj) {
+    return reply.sender === 'admin' ? 'Admin H4SX' : (sessionObj?.buyerName || 'Pelawat');
+  }
+  function ensureReplyBar() {
+    let bar = document.getElementById('lc-admin-reply-bar');
+    if (bar) return bar;
+    const form = document.getElementById('lc-admin-form');
+    if (!form || !form.parentElement) return null;
+    bar = document.createElement('div');
+    bar.id = 'lc-admin-reply-bar';
+    bar.className = 'h4lca-reply-bar';
+    bar.hidden = true;
+    bar.innerHTML = `<div class="h4lca-reply-bar-copy"><strong id="lc-admin-reply-sender">Balas mesej</strong><span id="lc-admin-reply-text"></span></div><button type="button" class="h4lca-reply-bar-close" id="lc-admin-reply-cancel" aria-label="Batal balas">×</button>`;
+    form.parentElement.insertBefore(bar, form);
+    bar.querySelector('#lc-admin-reply-cancel')?.addEventListener('click', clearReplyTarget);
+    return bar;
+  }
+  function clearReplyTarget() {
+    pendingReply = null;
+    const bar = document.getElementById('lc-admin-reply-bar');
+    if (bar) bar.hidden = true;
+  }
+  function setReplyTarget(msg) {
+    if (!msg) return;
+    const clean = safeReplyMeta({ id: msg.id, sender: msg.sender, text: msg.text, hasImage: Boolean(msg.image) });
+    if (!clean) return;
+    pendingReply = clean;
+    const s = sessions.find(x => x.id === activeSid);
+    const bar = ensureReplyBar();
+    if (bar) {
+      bar.hidden = false;
+      const senderEl = bar.querySelector('#lc-admin-reply-sender');
+      const textEl = bar.querySelector('#lc-admin-reply-text');
+      if (senderEl) senderEl.textContent = 'Balas ' + replyLabel(clean, s);
+      if (textEl) textEl.textContent = clean.text || (clean.hasImage ? '📷 Gambar' : '');
+    }
+    document.getElementById('lc-admin-input')?.focus();
+  }
+  function jumpToMessage(targetId) {
+    if (!targetId) return;
+    const box = document.getElementById('lc-admin-messages');
+    const el = box?.querySelector(`[data-msg-id="${CSS.escape ? CSS.escape(targetId) : targetId}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('is-reply-target');
+    void el.offsetWidth;
+    el.classList.add('is-reply-target');
+    setTimeout(() => el.classList.remove('is-reply-target'), 1400);
+  }
+  function bindSwipeToReply(container) {
+    if (!container) return;
+    container.querySelectorAll('.h4lca-msg').forEach(el => {
+      const msgId = el.getAttribute('data-msg-id') || '';
+      const msg = activeMsgList.find(m => m.id === msgId);
+      if (!msg) return;
+      el.querySelector('.h4lca-reply-btn')?.addEventListener('click', e => {
+        e.stopPropagation();
+        setReplyTarget(msg);
+      });
+      el.querySelector('.h4lca-quote')?.addEventListener('click', e => {
+        e.stopPropagation();
+        const tid = el.querySelector('.h4lca-quote')?.getAttribute('data-reply-id') || '';
+        jumpToMessage(tid);
+      });
+      let startX = 0, startY = 0, dx = 0, tracking = false, fired = false;
+      const onStart = e => {
+        if (e.target.closest('button, a')) return;
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX; startY = pt.clientY; dx = 0; tracking = true; fired = false;
+      };
+      const onMove = e => {
+        if (!tracking) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const diffX = pt.clientX - startX;
+        const diffY = Math.abs(pt.clientY - startY);
+        if (diffY > 28 && Math.abs(diffX) < 18) { tracking = false; return; }
+        if (diffX > 6) {
+          dx = Math.min(64, diffX * 0.72);
+          el.classList.add('is-swiping');
+          el.style.transform = `translateX(${dx}px)`;
+          const ready = dx >= 42;
+          el.classList.toggle('is-reply-ready', ready);
+          if (ready && !fired) { fired = true; navigator.vibrate?.(16); }
+        }
+      };
+      const onEnd = () => {
+        if (!tracking) return;
+        tracking = false;
+        el.classList.remove('is-swiping', 'is-reply-ready');
+        el.style.transform = '';
+        if (dx >= 42) setReplyTarget(msg);
+        dx = 0;
+      };
+      el.addEventListener('touchstart', onStart, { passive: true });
+      el.addEventListener('touchmove', onMove, { passive: true });
+      el.addEventListener('touchend', onEnd);
+      el.addEventListener('touchcancel', onEnd);
+    });
+  }
+  function messageContent(message, sessionObj) {
+    const reply = safeReplyMeta(message?.replyTo);
+    const quoteHtml = reply
+      ? `<button type="button" class="h4lca-quote" data-reply-id="${esc(reply.id)}"><span class="h4lca-quote-sender">${esc(replyLabel(reply, sessionObj))}</span><span class="h4lca-quote-text">${esc(reply.text || (reply.hasImage ? '📷 Gambar' : ''))}</span></button>`
+      : '';
     const text = message?.text ? `<div>${linkify(message.text)}</div>` : '';
     const image = safeImageData(message?.image);
-    return text + (image ? `<img class="h4lca-message-image" src="${image}" alt="Gambar dalam mesej" loading="lazy">` : '');
+    return quoteHtml + text + (image ? `<img class="h4lca-message-image" src="${image}" alt="Gambar dalam mesej" loading="lazy">` : '');
   }
   function clearSelectedImage() {
     selectedImageData = '';
@@ -266,8 +379,13 @@
     const typing = Boolean(s && isRecent(s.buyerTypingAt));
     const html = activeMsgList.length ? activeMsgList.map(m => {
       const isAdm = m.sender === 'admin';
-      return `<div class="h4lca-msg ${isAdm ? 'admin' : 'buyer'}">
-        <div class="h4lca-bubble">${messageContent(m)}</div>
+      const msgId = esc(m.id || '');
+      return `<div class="h4lca-msg ${isAdm ? 'admin' : 'buyer'}" data-msg-id="${msgId}">
+        <span class="h4lca-swipe-icon" aria-hidden="true"><i class="fa-solid fa-reply"></i></span>
+        <div class="h4lca-msg-row">
+          <div class="h4lca-bubble">${messageContent(m, s)}</div>
+          <button type="button" class="h4lca-reply-btn" title="Balas mesej" aria-label="Balas mesej"><i class="fa-solid fa-reply"></i></button>
+        </div>
         <span class="h4lca-meta">${isAdm ? 'Admin H4SX' : esc(s?.buyerName || 'Pelawat')} • ${esc(fmtTime(m.createdAt))}</span>
       </div>`;
     }).join('') : '<div class="h4lca-empty"><i class="fa-regular fa-envelope-open"></i><span>Tiada mesej lagi dalam sesi ini.</span></div>';
@@ -277,6 +395,7 @@
       : '';
 
     box.innerHTML = html + typingHtml;
+    bindSwipeToReply(box);
     box.scrollTop = box.scrollHeight;
   }
 
@@ -284,6 +403,7 @@
     const db = getDb();
     if (!db || !sid) return;
     activeSid = sid;
+    clearReplyTarget();
     renderSessionList();
     renderActiveHeader();
     const s = sessions.find(x => x.id === sid);
@@ -294,7 +414,10 @@
     activeMsgRef = db.ref(`store/live_chat/messages/${sid}`);
     activeMsgRef.limitToLast(100).on('value', snap => {
       const raw = snap.val() || {};
-      activeMsgList = Object.values(raw).filter(m => m && (m.text || m.image)).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      activeMsgList = Object.entries(raw)
+        .map(([id, m]) => ({ id, ...(m || {}) }))
+        .filter(m => m && (m.text || m.image))
+        .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
       renderMessages();
     });
   }
@@ -326,8 +449,16 @@
     if (!db || !activeSid || (!clean && !image)) return;
     const now = Date.now();
     const s = sessions.find(x => x.id === activeSid);
+    const replyTo = pendingReply ? { ...pendingReply } : null;
     setAdminTyping(false);
-    db.ref(`store/live_chat/messages/${activeSid}`).push({ sender: 'admin', text: clean, ...(image ? { image } : {}), createdAt: now });
+    db.ref(`store/live_chat/messages/${activeSid}`).push({
+      sender: 'admin',
+      text: clean,
+      ...(image ? { image } : {}),
+      ...(replyTo ? { replyTo } : {}),
+      createdAt: now
+    });
+    clearReplyTarget();
     db.ref(`store/live_chat/sessions/${activeSid}`).update({
       lastMessage: clean || '📷 Gambar',
       lastSender: 'admin',

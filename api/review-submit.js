@@ -56,7 +56,17 @@ export function createSubmitHandler(getServices=firebaseServices,captcha=verifyT
     }
     try{
       const reviewStore=isSupabaseConfigured()?createSupabaseFirestore():(await getServices()).firestore;
-      await reviewStore.doc('review_push_subs/'+reviewId).set({
+      const subRef=reviewStore.doc('review_push_subs/'+reviewId);
+      const existingSub=await subRef.get();
+      if(existingSub.exists){
+        const editToken=editSession(req);
+        const refCode=reviewId.slice(7).toUpperCase();
+        const grantSnap=editToken?await reviewStore.doc('review_edit_grants/'+editGrantId(editToken,refCode)).get():null;
+        if(!grantSnap?.exists||grantSnap.data()?.reviewId!==reviewId){
+          return res.status(403).json({error:'Tidak dibenarkan menukar langganan notifikasi ulasan ini.'});
+        }
+      }
+      await subRef.set({
         reviewId,
         subscription:{endpoint:sub.endpoint,keys:{p256dh:String(sub.keys.p256dh),auth:String(sub.keys.auth)}},
         createdAt:new Date().toISOString()
@@ -90,9 +100,10 @@ export function createSubmitHandler(getServices=firebaseServices,captcha=verifyT
         const reviews=await listPublicReviewsFromSupabase();
         return res.status(200).json({success:true,source:'supabase',reviews});
       }
+      const parseTs=v=>{if(!v)return 0;if(typeof v==='number')return Number.isFinite(v)?v:0;if(typeof v==='string'){const p=Date.parse(v);return Number.isFinite(p)?p:0;}if(typeof v.toDate==='function')return v.toDate().getTime()||0;if(typeof v._seconds==='number')return v._seconds*1000;if(typeof v.seconds==='number')return v.seconds*1000;return 0;};
       const {firestore}=await getServices();
       const snap=await firestore.collection('ratings').get();
-      const reviews=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(r=>r&&r.hidden!==true&&r.trashed!==true&&r.reportHidden!==true).sort((a,b)=>Number(b.diciptaPada||b.timestamp||b.createdAt||0)-Number(a.diciptaPada||a.timestamp||a.createdAt||0));
+      const reviews=snap.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(r=>r&&r.hidden!==true&&r.trashed!==true&&r.reportHidden!==true&&!['hidden','trash','rejected','pending'].includes(String(r.moderationStatus||'').toLowerCase())).sort((a,b)=>(parseTs(b.diciptaPada)||parseTs(b.timestamp)||parseTs(b.createdAt))-(parseTs(a.diciptaPada)||parseTs(a.timestamp)||parseTs(a.createdAt)));
       return res.status(200).json({success:true,source:'firestore',reviews});
     }catch(error){console.error('Public reviews failed',error?.code||error?.message);return res.status(503).json({error:'Gagal memuatkan ulasan.'});}
   }

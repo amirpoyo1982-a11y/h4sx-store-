@@ -2370,20 +2370,56 @@ function cleanHardRefreshParam() {
     window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
   } catch (e) {}
 }
+function isLocalAssetUrl(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return false;
+  if (/^(https?:)?\/\//i.test(value) || /^(data|blob|javascript):/i.test(value)) return false;
+  return true;
+}
+function normalizeAssetSignature(doc) {
+  const build = doc.querySelector('meta[name="h4sx-build"]')?.getAttribute('content') || '';
+  const styles = Array.from(doc.querySelectorAll('link[rel="stylesheet"][href]'))
+    .map(el => String(el.getAttribute('href') || '').trim())
+    .filter(isLocalAssetUrl)
+    .sort();
+  const scripts = Array.from(doc.querySelectorAll('script[src]'))
+    .map(el => String(el.getAttribute('src') || '').trim())
+    .filter(isLocalAssetUrl)
+    .sort();
+  return [build, ...styles, ...scripts].join('|');
+}
 function getLoadedAssetSignature() {
-  const build = document.querySelector('meta[name="h4sx-build"]')?.getAttribute('content') || '';
-  const style = document.querySelector('link[href*="styles.css"]')?.getAttribute('href') || '';
-  const app = document.querySelector('script[src*="app.js"]')?.getAttribute('src') || '';
-  const changelog = document.querySelector('script[src*="changelog-loader.js"]')?.getAttribute('src') || '';
-  return [build, style, app, changelog].join('|');
+  return normalizeAssetSignature(document);
 }
 function getHtmlAssetSignature(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  const build = doc.querySelector('meta[name="h4sx-build"]')?.getAttribute('content') || '';
-  const style = doc.querySelector('link[href*="styles.css"]')?.getAttribute('href') || '';
-  const app = doc.querySelector('script[src*="app.js"]')?.getAttribute('src') || '';
-  const changelog = doc.querySelector('script[src*="changelog-loader.js"]')?.getAttribute('src') || '';
-  return [build, style, app, changelog].join('|');
+  return normalizeAssetSignature(doc);
+}
+let initialIndexValidator = '';
+let siteUpdateSwBound = false;
+function bindServiceWorkerUpdateListeners(registration) {
+  if (!('serviceWorker' in navigator) || siteUpdateSwBound) return;
+  siteUpdateSwBound = true;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  const notifySwUpdate = tag => {
+    const sig = 'service-worker:' + String(tag || 'update');
+    markSiteUpdateAvailable(sig);
+  };
+  if (registration) {
+    if (registration.waiting && hadController) notifySwUpdate('waiting');
+    registration.addEventListener('updatefound', () => {
+      const installing = registration.installing;
+      if (!installing) return;
+      installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+          notifySwUpdate('installed-' + Date.now());
+        }
+      });
+    });
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) notifySwUpdate('controller-' + Date.now());
+  });
 }
 let siteUpdateNoticeSignature = '';
 function showSiteUpdateNotice(signature = 'website-update') {
@@ -2422,7 +2458,7 @@ async function checkSiteUpdateAvailable() {
   if (siteUpdateCheckRunning) return;
   siteUpdateCheckRunning = true;
   try {
-    const url = new URL('./index.htm', window.location.href);
+    const url = new URL('/index.htm', window.location.origin);
     url.searchParams.set('_check_update', Date.now().toString());
     const res = await fetch(url.toString(), {
       cache: 'no-store',
@@ -2433,14 +2469,25 @@ async function checkSiteUpdateAvailable() {
       }
     });
     if (!res.ok) return;
+    const validator = String(res.headers.get('etag') || res.headers.get('last-modified') || '').trim();
     const html = await res.text();
     const latest = getHtmlAssetSignature(html);
     const current = getLoadedAssetSignature();
-    if (latest && current && latest !== current) markSiteUpdateAvailable(latest);
+    if (latest && current && latest !== current) {
+      markSiteUpdateAvailable(latest);
+    } else if (validator) {
+      if (!initialIndexValidator) initialIndexValidator = validator;
+      else if (validator !== initialIndexValidator) markSiteUpdateAvailable('html:' + validator);
+    }
     if ('serviceWorker' in navigator) {
-      const registration = await navigator.serviceWorker.getRegistration('./');
-      if (registration?.waiting) markSiteUpdateAvailable('service-worker:' + (latest || 'waiting'));
-      await registration?.update().catch(() => null);
+      const registration = await navigator.serviceWorker.getRegistration('./') || await navigator.serviceWorker.getRegistration();
+      if (registration) {
+        bindServiceWorkerUpdateListeners(registration);
+        if (registration.waiting && navigator.serviceWorker.controller) {
+          markSiteUpdateAvailable('service-worker:' + (latest || validator || 'waiting'));
+        }
+        await registration.update().catch(() => null);
+      }
     }
   } catch (e) {
     console.warn('Semakan update H4SX gagal:', e);
@@ -7377,7 +7424,10 @@ function initPwaInstall() {
   syncPwaInstallButton();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js', { scope:'./' })
-      .then(registration => registration.update())
+      .then(registration => {
+        bindServiceWorkerUpdateListeners(registration);
+        return registration.update();
+      })
       .catch(error => console.warn('PWA service worker gagal didaftarkan:', error));
   }
 }

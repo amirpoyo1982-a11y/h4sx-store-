@@ -792,3 +792,147 @@
 }
 .h4lc-msg.admin .h4lc-link { color: #0284c7; }
 .h4lc-msg.buyer .h4lc-link { color: #ffffff; }
+
+/* WhatsApp-style Swipe-Right-to-Reply */
+.h4lc-msg {
+  position: relative;
+  touch-action: pan-y;
+  transition: transform 0.18s ease;
+}
+.h4lc-msg.is-swiping {
+  transition: none;
+}
+.h4lc-msg-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.h4lc-msg.buyer .h4lc-msg-row {
+  flex-direction: row-reverse;
+}
+.h4lc-swipe-icon {
+  position: absolute;
+  left: -30px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.7);
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0284c7;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.h4lc-msg.is-reply-ready .h4lc-swipe-icon {
+  opacity: 1;
+  transform: translateY(-50%) scale(1.05);
+}
+.h4lc-reply-btn {
+  opacity: 0;
+  border: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284c7;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.h4lc-msg:hover .h4lc-reply-btn,
+.h4lc-reply-btn:focus-visible {
+  opacity: 1;
+}
+.h4lc-reply-btn:hover {
+  background: rgba(14, 165, 233, 0.24);
+}
+.h4lc-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid #0ea5e9;
+  border-radius: 9px;
+  padding: 5px 8px;
+  margin-bottom: 6px;
+  background: rgba(14, 165, 233, 0.1);
+  cursor: pointer;
+  font: inherit;
+}
+.h4lc-msg.buyer .h4lc-quote {
+  border-left-color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.2);
+}
+.h4lc-quote-sender {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #0284c7;
+}
+.h4lc-msg.buyer .h4lc-quote-sender {
+  color: #ffffff;
+}
+.h4lc-quote-text {
+  font-size: 11.2px;
+  line-height: 1.3;
+  color: #334e68;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.h4lc-msg.buyer .h4lc-quote-text {
+  color: rgba(255, 255, 255, 0.92);
+}
+.h4lc-reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #f0f9ff;
+  border-top: 1px solid #cce5f7;
+  border-left: 4px solid #0ea5e9;
+}
+.h4lc-reply-bar[hidden] {
+  display: none;
+}
+.h4lc-reply-bar-copy {
+  flex: 1;
+  min-width: 0;
+}
+.h4lc-reply-bar-copy strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #0284c7;
+}
+.h4lc-reply-bar-copy span {
+  display: block;
+  font-size: 11.5px;
+  color: #334e68;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h4lc-reply-bar-close {
+  border: 0;
+  background: transparent;
+  color: #647b8e;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.h4lc-msg.is-reply-target .h4lc-bubble {
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.5), 0 8px 20px rgba(14, 165, 233, 0.25);
+  transition: box-shadow 0.25s ease;
+}
