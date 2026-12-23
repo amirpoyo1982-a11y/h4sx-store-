@@ -3596,8 +3596,17 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   let mobileReviewLimit = 12;
   let directReviewFocusHandled = false;
   function reviewRecordTime(value) {
+    if (!value) return 0;
+    if (typeof value === "number") return Number.isFinite(value) ? value : 0;
     if (typeof value?.toMillis === "function") return value.toMillis();
     if (typeof value?.toDate === "function") return value.toDate().getTime();
+    if (typeof value === "object") {
+      const sec = typeof value._seconds === "number" ? value._seconds : (typeof value.seconds === "number" ? value.seconds : null);
+      if (sec !== null) {
+        const ns = typeof value._nanoseconds === "number" ? value._nanoseconds : (typeof value.nanoseconds === "number" ? value.nanoseconds : 0);
+        return sec * 1000 + Math.floor(ns / 1e6);
+      }
+    }
     const time = new Date(value || "").getTime();
     return Number.isFinite(time) ? time : 0;
   }
