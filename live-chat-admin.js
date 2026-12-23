@@ -407,8 +407,9 @@
     renderSessionList();
     renderActiveHeader();
     const s = sessions.find(x => x.id === sid);
-    if (s?.unreadForAdmin) {
-      db.ref(`store/live_chat/sessions/${sid}`).update({ unreadForAdmin: 0 }).catch(() => {});
+    const now = Date.now();
+    if (s && (s.unreadForAdmin || !Number(s.adminLastReadAt))) {
+      db.ref(`store/live_chat/sessions/${sid}`).update({ unreadForAdmin: 0, adminLastReadAt: now }).catch(() => {});
     }
     if (activeMsgRef) activeMsgRef.off();
     activeMsgRef = db.ref(`store/live_chat/messages/${sid}`);
@@ -418,6 +419,11 @@
         .map(([id, m]) => ({ id, ...(m || {}) }))
         .filter(m => m && (m.text || m.image))
         .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      const latestBuyerTs = activeMsgList.reduce((max, m) => m.sender !== 'admin' ? Math.max(max, Number(m.createdAt || 0)) : max, 0);
+      const curSession = sessions.find(x => x.id === sid);
+      if (latestBuyerTs > (Number(curSession?.adminLastReadAt) || 0) || curSession?.unreadForAdmin) {
+        db.ref(`store/live_chat/sessions/${sid}`).update({ adminLastReadAt: Math.max(Date.now(), latestBuyerTs), unreadForAdmin: 0 }).catch(() => {});
+      }
       renderMessages();
     });
   }

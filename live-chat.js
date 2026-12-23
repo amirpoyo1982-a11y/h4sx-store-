@@ -575,12 +575,17 @@
         <span class="h4lc-meta">Admin H4SX • Rasmi</span>
       </div>
     `;
+    const adminLastReadAt = Number(sessionMeta?.adminLastReadAt) || 0;
     const html = list.map(m => {
       const role = m.sender === 'admin' ? 'admin' : 'buyer';
       const msgId = escapeText(m.id || '');
+      const isSeen = role === 'buyer' && adminLastReadAt > 0 && Number(m.createdAt || 0) <= adminLastReadAt;
+      const tickHtml = isSeen
+        ? '<span class="h4lc-tick is-read" title="Dilihat admin">✓✓</span>'
+        : '<span class="h4lc-tick is-sent" title="Dihantar">✓</span>';
       const meta = role === 'admin'
         ? `Admin H4SX • ${formatTime(m.createdAt)}`
-        : `${formatTime(m.createdAt)} <span class="h4lc-tick">✓✓</span>`;
+        : `${formatTime(m.createdAt)} ${tickHtml}`;
       return `<div class="h4lc-msg ${role}" data-msg-id="${msgId}">
         <span class="h4lc-swipe-icon" aria-hidden="true"><i class="fa-solid fa-reply"></i></span>
         <div class="h4lc-msg-row">

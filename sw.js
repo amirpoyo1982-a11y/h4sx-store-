@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261224-v110-lc-reply';
+const CACHE_NAME = 'h4sx-pwa-20261224-v111-lc-ticks';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
