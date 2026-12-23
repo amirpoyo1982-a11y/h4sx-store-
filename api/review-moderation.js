@@ -158,7 +158,7 @@ export function createModerationHandler(getServices=firebaseServices){return asy
       if(!Object.keys(patch).length)throw Error('Tetapan tidak sah.');
       await reviewStore.doc('config/review_moderation').set(patch,{merge:true});return res.status(200).json({success:true});
     }
-    if(action==='detail'){if(!/^review_[A-Z0-9-]{4,40}$/.test(String(id)))return res.status(400).json({error:'ID tidak sah.'});const snap=await reviewStore.doc('review_pending/'+id).get();return res.status(200).json({success:true,review:snap.data()?.review||null,feedbackImg:snap.data()?.review?.feedbackImg||null,feedbackVideo:snap.data()?.review?.feedbackVideo||null});}
+    if(action==='detail'){if(!/^review_[A-Z0-9-]{4,40}$/.test(String(id)))return res.status(400).json({error:'ID tidak sah.'});const snap=await reviewStore.doc('review_pending/'+id).get();let review=snap.data()?.review||null;if(!review){const rSnap=await reviewStore.doc('ratings/'+id).get();if(rSnap.exists)review=rSnap.data()||null;}return res.status(200).json({success:true,review,feedbackImg:review?.feedbackImg||null,feedbackVideo:review?.feedbackVideo||null});}
     if(action==='delete'){const result=await decideSubmission(reviewStore,String(id||''),action);await database.ref('review_private_names/'+String(id||'')).remove();try{await reviewStore.doc('review_push_subs/'+String(id||'')).delete();}catch(_){}return res.status(200).json({success:true,result});}
     const rejectReason=action==='reject'?String(req.body?.reason||'').replace(/[\r\n]+/g,' ').trim().slice(0,220):'';
     const result=await decideSubmission(reviewStore,String(id||''),action,Date.now(),false,rejectReason);

@@ -1168,8 +1168,9 @@ function reviewAnnouncementAction(config) {
   }
   async function autoReplyEnabledForNewReview(reviewRef) {
     try {
-      const [settings, review] = await Promise.all([getDoc(doc(db, "config", "review_admin")), getDoc(reviewRef)]);
-      return (!settings.exists() || settings.data().autoReply !== false) && reviewAllowsAutoReply(review.data() || {});
+      const reviewId = reviewRef?.id || '';
+      const reviewData = (reviewId && allDocs.find(r => r.id === reviewId)) || {};
+      return reviewAdminSettings.autoReply !== false && reviewAllowsAutoReply(reviewData);
     } catch (error) {
       console.warn("Tetapan auto balas tidak dapat disemak; review tetap disimpan tanpa auto balas.", error);
       return false;
@@ -2481,14 +2482,17 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const cfg = manual ? bacaAutoZixuForm(saved) : { ...DEFAULT_ZIXU_CONFIG, ...saved };
     if (!manual && cfg.enabled !== true) return false;
     const intervalMs = Math.max(1, Math.min(72, parseInt(cfg.intervalHours) || 5)) * 60 * 60 * 1000;
-    const lastMs = cfg.lastPostAt?.toMillis ? cfg.lastPostAt.toMillis() : 0;
+    const lastMs = reviewRecordTime(cfg.lastPostAt) || (cfg.lastPostAt?.toMillis ? cfg.lastPostAt.toMillis() : 0);
     if (!manual && lastMs && Date.now() - lastMs < intervalMs) return false;
-    const reviewRef = await addDoc(collection(db, "ratings"), autoZixuReviewPayload(cfg));
+    const zixuId = 'review_ZIXU-' + Date.now().toString(36).toUpperCase() + '-' + randomCodePart(4);
+    const nowIso = new Date().toISOString();
+    const zixuPayload = { ...autoZixuReviewPayload(cfg), diciptaPada: nowIso, pinnedAt: nowIso };
+    await sbSet("ratings", zixuId, zixuPayload);
     await setDoc(doc(db, "config", AUTO_ZIXU_CONFIG_ID), {
       ...cfg,
-      lastPostAt: serverTimestamp(),
-      lastPostReviewId: reviewRef.id,
-      updatedAt: serverTimestamp()
+      lastPostAt: nowIso,
+      lastPostReviewId: zixuId,
+      updatedAt: nowIso
     }, { merge: true });
     if (autoZixuStatus) autoZixuStatus.textContent = "Z!xu baru sahaja post.";
     if (manual) showToast("Z!xu berjaya post sekarang.", "success");
@@ -2566,12 +2570,15 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const disabled=controls.map(el=>el.disabled),saveWasDisabled=btnSaveAdmin.disabled&&!adminSaveBlockedByLoad;controls.forEach(el=>el.disabled=true);let timer,loaded=false;
     try {
       syncReviewVoteAdmin();
-      const [announcement,zixu]=await Promise.race([
-        Promise.all([getDoc(doc(db,'config','announcement')),getDoc(doc(db,'config',AUTO_ZIXU_CONFIG_ID))]),
-        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Sambungan Firebase lambat. Tutup dan buka Admin semula untuk cuba lagi.')),12000);})
+      const [publicCfgRes,zixu]=await Promise.race([
+        Promise.all([
+          fetch('/api/review-submit?publicConfig=1&fresh=1',{cache:'no-store'}).then(r=>r.json()).catch(()=>({})),
+          getDoc(doc(db,'config',AUTO_ZIXU_CONFIG_ID))
+        ]),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Sambungan lambat. Tutup dan buka Admin semula untuk cuba lagi.')),12000);})
       ]);
       if(!adminOk())return;
-      const storedAnnouncement=announcement.exists()?announcement.data()?.text:'';
+      const storedAnnouncement=publicCfgRes?.announcement?.text;
       adminAnnounceText.value=typeof storedAnnouncement==='string'&&storedAnnouncement.trim()?storedAnnouncement:DEFAULT_ANNOUNCEMENT_TEXT;
       isiAutoZixuForm(zixu.exists()?zixu.data():DEFAULT_ZIXU_CONFIG);loaded=true;status.textContent='';
     }catch(error){status.textContent=error.message||'Tetapan gagal dimuatkan. Buka semula Admin untuk cuba lagi.';}
@@ -2655,14 +2662,11 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     return list;
   }
   async function createUnusedReviewCode(prefix, made = []) {
+    const existing = new Set([...(usedReviewCodeIds || []), ...(latestCodeSnapshot?.docs?.map(d => d.id) || [])]);
     for (let attempt = 0; attempt < 60; attempt++) {
       const code = `${prefix}-${randomCodePart(6)}`;
-      if (made.includes(code)) continue;
-      const [codeSnap, reviewSnap] = await Promise.all([
-        getDoc(doc(db, "review_codes", code)),
-        getDoc(doc(db, "ratings", reviewIdForCode(code)))
-      ]);
-      if (!codeSnap.exists() && !reviewSnap.exists()) return code;
+      if (made.includes(code) || existing.has(code)) continue;
+      if (!allDocs.some(r => r.id === reviewIdForCode(code))) return code;
     }
     throw new Error("Tak dapat jana kod unik. Cuba lagi.");
   }
@@ -3539,11 +3543,23 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const editor={async getPatch(){if(busy)throw Error('Tunggu gambar siap diproses.');const patch={};if(imageChanged)patch.feedbackImg=image;const video=await extras.prepare();if(video!==undefined)patch.feedbackVideo=video;return patch;},setSaving(value){saving=value;frame.disabled=value;saveButton.disabled=value||busy>0;},reset(){sequence++;image=data.feedbackImg||'';imageChanged=false;extras.setExisting(data.feedbackVideo);status.textContent='';update();},dispose(){sequence++;extras.reset();adminFeedbackEditors.delete(editor);}};
     update();if(track)adminFeedbackEditors.add(editor);return editor;
   }
+  function buildOptimisticFeedbackPatch(patch) {
+    const out = { ...(patch || {}) };
+    for (const key of ['feedbackImg', 'feedbackVideo']) {
+      if (Object.hasOwn(out, key) && !out[key]) out[key] = { __h4sx_delete__: true };
+    }
+    if (Object.hasOwn(out, 'ulasan')) out.ulasan = String(out.ulasan || '').trim() || 'Tiada ulasan ditinggalkan.';
+    if (Object.hasOwn(out, 'approvedRoleText')) out.approvedRoleText = String(out.approvedRoleText || '').trim();
+    return out;
+  }
   async function simpanEditUlasan(id,teks,btn,editor){
     if(!mintaAdmin())return;
     if(teks.trim().length>500){showToast('Ulasan maksimum 500 aksara.','error');return;}
     try{const patch={ulasan:teks.trim(),...await editor?.getPatch()};btn.disabled=true;btn.textContent='Menyimpan...';editor?.setSaving(true);
-      await moderationRequest({action:'editFeedback',id,patch});showToast('Ulasan dan feedback pelanggan berjaya dikemaskini.','success');
+      await moderationRequest({action:'editFeedback',id,patch});
+      applyOptimisticDocPatch('ratings',id,buildOptimisticFeedbackPatch(patch));
+      loadPublicReviewsFromApi(true);
+      showToast('Ulasan dan feedback pelanggan berjaya dikemaskini.','success');
     }catch(error){showToast(error.message||'Gagal kemaskini feedback.','error');}
     finally{editor?.setSaving(false);btn.disabled=false;btn.textContent='Simpan Ulasan';}
   }
@@ -3551,12 +3567,13 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     if(!mintaAdmin()||document.querySelector('.admin-feedback-dialog'))return;
     const dialog=document.createElement('dialog');dialog.className='admin-feedback-dialog';dialog.innerHTML='<header><strong>Edit ulasan & role</strong><button type="button" class="admin-feedback-save">Simpan</button><button type="button" class="admin-feedback-close" aria-label="Tutup">×</button></header><p class="admin-feedback-dialog-status" role="status">Memuatkan ulasan...</p><label class="admin-feedback-role">Teks role untuk review ini<input type="text" class="admin-feedback-role-input" maxlength="24" placeholder="Contoh: Diluluskan & diedit" aria-describedby="adminFeedbackRoleHelp"><small id="adminFeedbackRoleHelp">Kosongkan untuk ikut teks role global. Role dipaparkan selepas diluluskan jika role diaktifkan.</small></label><label class="admin-feedback-text" for="adminFeedbackText">Ulasan pelanggan</label><textarea id="adminFeedbackText" maxlength="500" rows="4"></textarea>';
     document.body.append(dialog);const save=dialog.querySelector('.admin-feedback-save'),status=dialog.querySelector('p'),text=dialog.querySelector('textarea'),role=dialog.querySelector('.admin-feedback-role-input');let editor;save.disabled=true;dialog.querySelector('.admin-feedback-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});dialog.addEventListener('close',()=>{editor?.dispose();dialog.remove();},{once:true});dialog.showModal();
-    try{const result=await moderationRequest({action:'detail',id:record.id});let data=result.review;if(!data){const snapshot=await getDoc(doc(db,'ratings',record.id));data=snapshot.data();}if(!data)throw Error('Ulasan tidak ditemui.');if(!dialog.open||!adminOk())return;text.value=data.ulasan||'';role.value=data.approvedRoleText||'';editor=mountAdminFeedbackFields(dialog,data,save,{track:false});status.textContent='Edit ulasan, teks role, gambar atau video. Simpan tidak meluluskan atau memaparkan semula review; tekan Luluskan selepas selesai semakan.';save.disabled=false;
-      save.addEventListener('click',async()=>{if(!mintaAdmin()||save.disabled)return;try{const patch={ulasan:text.value,approvedRoleText:role.value,...await editor.getPatch()};editor.setSaving(true);text.disabled=true;role.disabled=true;await moderationRequest({action:'editFeedback',id:record.id,patch});showToast('Ulasan, feedback dan teks role disimpan.','success');dialog.close();await loadQueuedReviews();}catch(error){status.textContent=error.message;showToast(error.message,'error');}finally{editor.setSaving(false);text.disabled=false;role.disabled=false;}});
+    try{const result=await moderationRequest({action:'detail',id:record.id});let data=result.review||allDocs.find(r=>r.id===record.id)||null;if(!data)throw Error('Ulasan tidak ditemui.');if(!dialog.open||!adminOk())return;text.value=data.ulasan||'';role.value=data.approvedRoleText||'';editor=mountAdminFeedbackFields(dialog,data,save,{track:false});status.textContent='Edit ulasan, teks role, gambar atau video. Simpan tidak meluluskan atau memaparkan semula review; tekan Luluskan selepas selesai semakan.';save.disabled=false;
+      save.addEventListener('click',async()=>{if(!mintaAdmin()||save.disabled)return;try{const patch={ulasan:text.value,approvedRoleText:role.value,...await editor.getPatch()};editor.setSaving(true);text.disabled=true;role.disabled=true;await moderationRequest({action:'editFeedback',id:record.id,patch});applyOptimisticDocPatch('ratings',record.id,buildOptimisticFeedbackPatch(patch));loadPublicReviewsFromApi(true);showToast('Ulasan, feedback dan teks role disimpan.','success');dialog.close();await loadQueuedReviews();}catch(error){status.textContent=error.message;showToast(error.message,'error');}finally{editor.setSaving(false);text.disabled=false;role.disabled=false;}});
     }catch(error){status.textContent=error.message;}
   }
   function timestampToDatetimeLocal(ts) {
-    const date = ts?.toDate ? ts.toDate() : new Date();
+    const ms = typeof reviewRecordTime === 'function' ? reviewRecordTime(ts) : 0;
+    const date = ms ? new Date(ms) : (ts?.toDate ? ts.toDate() : new Date());
     const pad = n => String(n).padStart(2, "0");
     return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
