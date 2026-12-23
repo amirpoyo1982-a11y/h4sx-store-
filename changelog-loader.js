@@ -1,35 +1,27 @@
 const CHANGELOG_DATA = {
-  title: 'Wajah Baharu Sky Blue, Ulasan & Notis Update',
-  subtitle: 'Paparan kedai yang lebih cerah dan sedap mata memandang dengan tema Putih, Sky Blue & Hijau Lembut, notis kemas kini baharu, serta pembaikan ulasan pelanggan.',
-  date: '22 Disember 2026',
-  releasedAt: '2026-12-22T20:35:00+08:00',
-  time: 'Update besar v7.0',
-  version: 'v7.0',
+  title: 'Changelog Baharu, Intro Lancar & Notifikasi Ulasan',
+  subtitle: 'Paparan Changelog berwajah baharu dengan tapis kategori, intro yang lebih lancar di telefon, skrin mudah alih lebih luas, serta notifikasi status ulasan terus ke peranti.',
+  date: '23 Disember 2026',
+  releasedAt: '2026-12-23T15:50:00+08:00',
+  time: 'Update besar v7.1',
+  version: 'v7.1',
   sections: [
     {
       type: 'added',
-      title: 'Rekaan Putih, Sky Blue & Hijau Lembut',
+      title: 'Ciri Baharu & Pengalaman Lebih Baik',
       items: [
-        { icon: 'fa-sun', text: '<strong>Wajah utama Putih & Sky Blue</strong><br>Bahagian utama (Hero) diperbaharui dengan latar cerah, tulisan lebih jelas, dan butang yang lebih kemas di telefon serta PC.' },
-        { icon: 'fa-leaf', text: '<strong>Sentuhan Hijau Lembut pada Panduan & CTA</strong><br>Bahagian <em>Cara Membeli</em> dan jalur ajakan di bawah kini menggunakan hijau lembut yang lebih tenang dan selesa dilihat.' },
-        { icon: 'fa-heart', text: '<strong>Bar Status Kedai dengan halo beranimasi</strong><br>Ikon status kini dikelilingi cahaya animasi mengikut keadaan kedai semasa (Hijau: Open, Jingga: Slow Response, Merah: Closed).' }
-      ]
-    },
-    {
-      type: 'added',
-      title: 'Notis Update & Panduan Pelawat',
-      items: [
-        { icon: 'fa-arrows-rotate', text: '<strong>Menu "Update Baharu Dikesan" lebih kemas</strong><br>Kad notis kemas kini laman kini berwajah putih &amp; sky blue dengan ikon refresh beranimasi dan pilihan butang yang lebih jelas.' },
-        { icon: 'fa-compass', text: '<strong>Panduan pelawat baharu & Tutorial Phone / PC</strong><br>Pengunjung kali pertama boleh terus ke panduan cara membeli atau menonton video tutorial mengikut peranti.' }
+        { icon: 'fa-sparkles', text: '<strong>Rekaan Changelog baharu & tapis kategori</strong><br>Paparan update kini lebih moden dengan warna Putih, Sky Blue &amp; Hijau Lembut, siap butang tapis <em>Semua</em>, <em>Baru</em>, dan <em>Fix</em>.' },
+        { icon: 'fa-bell', text: '<strong>Notifikasi status ulasan terus ke telefon</strong><br>Pelanggan boleh aktifkan notifikasi selepas hantar ulasan untuk tahu sebaik sahaja ulasan diluluskan atau ditolak (beserta nota sebab).' },
+        { icon: 'fa-clock-rotate-left', text: '<strong>Ulasan terbaru sentiasa di atas</strong><br>Senarai ulasan kini disusun dari yang paling terkini supaya pelanggan mudah melihat maklum balas terbaharu.' }
       ]
     },
     {
       type: 'fixed',
-      title: 'Ulasan & Pembaikan Pepijat',
+      title: 'Prestasi & Kemasan Paparan',
       items: [
-        { icon: 'fa-comment-dots', text: '<strong>Fix butang "Baca lagi" / "Sembunyi" ulasan</strong><br>Butang kembang/kecilkan ulasan kini hanya muncul pada ulasan yang betul-betul panjang dan dipotong.' },
-        { icon: 'fa-user-shield', text: '<strong>Label ulasan privasi lebih kemas</strong><br>Ulasan tanpa nama kini dipaparkan sebagai <em>Pelanggan #N</em> supaya lebih jelas dan profesional.' },
-        { icon: 'fa-language', text: '<strong>Bahasa Melayu Malaysia lebih konsisten</strong><br>Istilah kedai diselaraskan termasuk <em>Sejarah Transaksi</em>, <em>akaun</em>, dan <em>peranti</em>.' }
+        { icon: 'fa-bolt', text: '<strong>Intro Partikel jauh lebih lancar</strong><br>Animasi masuk laman dioptimumkan supaya lebih ringan, cepat dimuatkan, dan tidak tersangkut-sangkut pada telefon.' },
+        { icon: 'fa-mobile-screen', text: '<strong>Skrin telefon lebih luas & selesa</strong><br>Bar menu atas tidak lagi melekat semasa menatal di telefon supaya ruang paparan produk lebih lapang.' },
+        { icon: 'fa-check-double', text: '<strong>Sistem ulasan & kod pengesahan lebih stabil</strong><br>Penghantaran ulasan menggunakan kod serta pautan auto-isi kini berjalan lebih pantas dan kemas.' }
       ]
     }
   ]
