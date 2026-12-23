@@ -3,6 +3,7 @@
   if (window.H4SXLiveChat) return;
 
   const LOGO_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
+  const AVATAR_URL = './assets/h4sx-livechat-logo-2027.jpg';
   const SID_KEY = 'h4sx_live_chat_sid';
   const NAME_KEY = 'h4sx_live_chat_name';
   const MAX_LEN = 300;
@@ -160,7 +161,7 @@
         <header class="h4lc-head">
           <div class="h4lc-head-left">
             <div class="h4lc-avatar">
-              <img src="${LOGO_URL}" alt="H4SX Store Official" decoding="async" />
+              <img src="${AVATAR_URL}" alt="H4SX Store Official" decoding="async" />
               <span class="h4lc-avatar-dot"></span>
             </div>
             <div class="h4lc-head-copy">
@@ -370,7 +371,7 @@
     el = document.createElement('div');
     el.id = 'h4lc-toast';
     el.className = 'h4lc-toast';
-    el.innerHTML = `<img src="${LOGO_URL}" alt="H4SX Store"><div><strong>Admin H4SX membalas</strong><span>${escapeText(String(text || '').slice(0, 90))}</span></div>`;
+    el.innerHTML = `<img src="${AVATAR_URL}" alt="H4SX Store"><div><strong>Admin H4SX membalas</strong><span>${escapeText(String(text || '').slice(0, 90))}</span></div>`;
     el.addEventListener('click', () => {
       el.remove();
       open();
@@ -386,7 +387,7 @@
     if ((document.hidden || !isOpen) && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       const options = {
           body: String(text || 'Anda menerima balasan baru').slice(0, 120),
-          icon: LOGO_URL,
+          icon: AVATAR_URL,
           tag: 'h4sx-lc-buyer',
           data: { url: window.location.href }
       };
@@ -608,7 +609,7 @@
     lastMsgList = list;
     const adminTyping = Boolean(sessionMeta && isRecentTyping(sessionMeta.adminTypingAt));
     const typingHtml = adminTyping
-      ? `<div class="h4lc-typing" aria-live="polite"><div class="h4lc-typing-avatar"><img src="${LOGO_URL}" alt=""></div><span>Admin H4SX sedang menaip</span><span class="h4lc-typing-dots"><span></span><span></span><span></span></span></div>`
+      ? `<div class="h4lc-typing" aria-live="polite"><div class="h4lc-typing-avatar"><img src="${AVATAR_URL}" alt=""></div><span>Admin H4SX sedang menaip</span><span class="h4lc-typing-dots"><span></span><span></span><span></span></span></div>`
       : '';
     host.innerHTML = welcome + html + typingHtml;
     bindSwipeToReply(host);
