@@ -979,6 +979,19 @@ function closeCustomerOrder() {
   document.getElementById('customer-order-modal')?.classList.remove('show');
 }
 
+function returnToStoreHomeFromOrder() {
+  stopCustomerOrderListener();
+  closeCustomerOrder();
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete('order');
+    const cleanSearch = url.searchParams.toString();
+    history.replaceState(null, '', url.pathname + (cleanSearch ? '?' + cleanSearch : '') + url.hash);
+  } catch (error) {}
+  showHome();
+  toast('Kembali ke halaman utama H4SX STORE.');
+}
+
 function startNewCustomerOrder() {
   stopCustomerOrderListener();
   activeCustomerOrderId = '';

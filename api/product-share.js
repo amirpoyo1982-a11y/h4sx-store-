@@ -59,7 +59,7 @@ async function serveOgImage(req, res) {
     for (let redirectCount = 0; redirectCount <= 4; redirectCount += 1) {
       if (!isProxyableProductImage(imageUrlToFetch)) throw new Error('Unsupported image host');
       image = await fetch(imageUrlToFetch, {
-        headers: { Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8' },
+        headers: { Accept: 'image/jpeg,image/png,image/*;q=0.8' },
         redirect: 'manual',
         signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS)
       });

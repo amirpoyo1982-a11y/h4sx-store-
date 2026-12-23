@@ -1,3 +1,4 @@
+import webpush from 'web-push';
 import verifyTurnstile from './review-verify-turnstile.js';
 import {firebaseServices} from './admin-sessions.js';
 import {ADMIN_UID,ORIGINS,stageSubmission,stageOrderSubmission,validateSubmission,MAX_EDIT_MINUTES} from '../lib/review-moderation.js';
@@ -5,6 +6,36 @@ import notifyOrderHandler from '../lib/notify-order.js';
 import antiAbuseHandler from '../lib/anti-abuse.js';
 import {editSession,newEditSession,editGrantId,EDIT_COOKIE} from '../lib/review-edit.js';
 import {isSupabaseConfigured,createSupabaseFirestore,listPublicReviewsFromSupabase} from '../lib/supabase-firestore.js';
+
+async function sendAdminPendingReviewPush(database,reviewId,submission){
+  try{
+    const pub=String(process.env.VAPID_PUBLIC_KEY||'').trim();
+    const priv=String(process.env.VAPID_PRIVATE_KEY||'').trim();
+    const subject=String(process.env.VAPID_SUBJECT||'mailto:admin@h4sxmy.xyz').trim();
+    if(!pub||!priv||!database)return;
+    const subsSnap=await database.ref('admin_order_push').once('value');
+    const subs=subsSnap.val()||{};
+    const entries=Object.entries(subs);
+    if(!entries.length)return;
+    webpush.setVapidDetails(subject,pub,priv);
+    const sender=String(submission?.name||submission?.nama||'Pelanggan').replace(/[\r\n]+/g,' ').trim().slice(0,40)||'Pelanggan';
+    const stars=Number(submission?.rating)||5;
+    const payload=JSON.stringify({
+      title:'🛡️ Ulasan Baharu Perlu Disemak!',
+      body:`Daripada ${sender} (${stars}★) — tekan untuk buka bahagian Moderasi.`,
+      tag:'h4sx-review-pending-'+String(reviewId||Date.now()),
+      url:'/review'
+    });
+    const cleanup={};
+    await Promise.allSettled(entries.map(async([subId,sub])=>{
+      if(!sub?.endpoint||!sub?.keys?.p256dh||!sub?.keys?.auth)return;
+      try{await webpush.sendNotification(sub,payload);}
+      catch(err){if(err?.statusCode===404||err?.statusCode===410)cleanup[`admin_order_push/${subId}`]=null;}
+    }));
+    if(Object.keys(cleanup).length)await database.ref().update(cleanup);
+  }catch(err){console.warn('Admin pending review push gagal:',err?.statusCode||err?.message);}
+}
+
 export function createSubmitHandler(getServices=firebaseServices,captcha=verifyTurnstile){return async function(req,res){
   if(req.query?.notifyOrder==='1')return notifyOrderHandler(req,res);
   if(req.query?.antiAbuse==='1')return antiAbuseHandler(req,res);
@@ -88,6 +119,9 @@ export function createSubmitHandler(getServices=firebaseServices,captcha=verifyT
     const result=isOrderSubmit
       ?await stageOrderSubmission(reviewStore,services.database,submission,isAdmin,Date.now(),{grantId:editGrantId(editToken,refCode)})
       :await stageSubmission(reviewStore,submission,isAdmin,Date.now(),{grantId:editGrantId(editToken,refCode)});
+    if(result?.status==='pending'){
+      await sendAdminPendingReviewPush(services.database,result.id||result.reviewId,submission);
+    }
     if(result.editExpiresAt)res.setHeader('Set-Cookie',`${EDIT_COOKIE}=${editToken}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=${MAX_EDIT_MINUTES*60}`);
     return res.status(200).json(result);
   }catch(error){const code=String(error.code||'').toLowerCase();const setup=code==='sessions/setup-required';const msg=String(error.message||'');const conflict=msg.includes('Kod pengesahan')||msg.includes('sudah dihantar');const exhausted=code==='8'||code==='resource-exhausted';console.error('Review submit failed',{code:error.code||null,message:msg,details:error.details||null});return res.status(setup||exhausted?503:conflict?409:error.code?500:400).json({error:setup?'Backend belum dikonfigurasi.':exhausted?'Database review sedang hadkan permintaan atau kuota telah habis. Semak Firestore Usage dan Quotas.':error.code?'Gagal simpan ulasan. Cuba lagi.':msg});}
