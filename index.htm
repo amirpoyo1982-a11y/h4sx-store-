@@ -72,7 +72,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261222-rv-more-fix">
+  <link rel="stylesheet" href="styles.css?v=20261223-hero-status-nav">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
   <link rel="stylesheet" href="theme-pro.css?v=20261223-pro-v21">
@@ -393,12 +393,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
       </div>
       <div class="hero-right">
         <div class="hero-vid-wrap">
-          <div class="hero-float-1"><div class="float-ic"><i class="fa-solid fa-receipt"></i></div>Maklumat pembayaran jelas</div>
           <div class="hero-vid">
             <video src="https://files.catbox.moe/tncj1x.mp4" preload="metadata" autoplay loop muted playsinline></video>
             <div class="vid-tag"><span class="vdot"></span> H4SX Official</div>
           </div>
-          <div class="hero-float-2"><div class="float-ic"><i class="fa-solid fa-bolt"></i></div>Respon admin 1-30 minit</div>
+          <div class="hero-highlights" aria-label="Maklumat kedai">
+            <div class="hero-highlight"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Maklumat pembayaran jelas</span></div>
+            <div class="hero-highlight"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span id="hero-response-copy">Respon admin biasanya 1–30 minit</span></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1443,7 +1445,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=review-identity-fix-20261110"></script>
-<script defer src="app.js?v=20261223-cl-v72b"></script>
+<script defer src="app.js?v=20261223-hero-status-nav"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>

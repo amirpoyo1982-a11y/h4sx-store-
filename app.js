@@ -3180,6 +3180,15 @@ function updateBusinessHoursDisplay(config, isOpen, showSchedule = true) {
   const statusEl = document.getElementById('bh-status');
   updateBusinessClock();
   const mode = effectiveStoreStatusMode(config, isOpen);
+  const heroResponseEl = document.getElementById('hero-response-copy');
+
+  if (heroResponseEl) {
+    heroResponseEl.textContent = mode === 'slow'
+      ? 'Respon admin mungkin lebih lama sekarang'
+      : mode === 'closed'
+        ? 'Respon admin ikut waktu operasi'
+        : 'Respon admin biasanya 1–30 minit';
+  }
 
   if (hoursTextEl) {
     hoursTextEl.hidden = !showSchedule && mode === 'auto';

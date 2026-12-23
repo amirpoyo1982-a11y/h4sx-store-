@@ -1123,7 +1123,7 @@ nav {
   transition: all 0.3s ease;
 }
 .hero-vid:hover { transform: scale(1.02); box-shadow: 0 24px 70px rgba(14,165,233,0.2); }
-.hero-vid video { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+.hero-vid video { width: 100%; display: block; aspect-ratio: 16/9; object-fit: contain; background: #0b1d2d; }
 .vid-tag {
   position: absolute; bottom: 18px; left: 18px; z-index: 2;
   background: rgba(255,255,255,0.98); backdrop-filter: blur(12px);
@@ -1133,19 +1133,16 @@ nav {
   display: flex; align-items: center; gap: 8px;
 }
 .vdot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; box-shadow: 0 0 0 6px rgba(16,185,129,0.12); }
-.hero-float-1, .hero-float-2 {
-  position: absolute; z-index: 3;
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid rgba(14,165,233,0.15);
-  border-radius: 16px; padding: 12px 18px;
-  font-size: 11px; font-weight: 700; color: var(--ink);
-  box-shadow: 0 10px 30px rgba(15,23,42,0.12);
-  display: flex; align-items: center; gap: 10px;
+.hero-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 11px; }
+.hero-highlight {
+  min-width: 0; min-height: 48px; padding: 9px 12px;
+  display: flex; align-items: center; gap: 9px;
+  border: 1px solid rgba(14,165,233,.14); border-radius: 12px;
+  background: #fff; color: var(--ink); font-size: 10.5px; font-weight: 750; line-height: 1.35;
+  box-shadow: 0 5px 16px rgba(15,23,42,.06);
 }
-.hero-float-1 { top: -16px; right: -12px; animation: floatA 5s ease-in-out infinite; }
-.hero-float-2 { bottom: -16px; left: -12px; animation: floatB 6s 1.5s ease-in-out infinite; }
-@keyframes floatA { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
-@keyframes floatB { 0%, 100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(10px) rotate(-2deg); } }
+.hero-highlight i { flex: 0 0 28px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; background: rgba(14,165,233,.1); color: var(--primary); }
+.hero-highlight span { min-width: 0; }
 @keyframes floatC { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(20px, -30px) scale(1.1); } }
 @keyframes floatD { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-20px, 20px) scale(1.08); } }
 .float-ic {
@@ -1153,6 +1150,15 @@ nav {
   background: linear-gradient(135deg, rgba(14,165,233,0.12), rgba(6,182,212,0.08));
   color: var(--primary);
   display: flex; align-items: center; justify-content: center; font-size: 14px;
+}
+
+@media (min-width: 821px) {
+  /* Keep the full-width search control as the desktop search entry point. */
+  .nav-right #nav-search-btn { display: none !important; }
+}
+
+@media (max-width: 480px) {
+  .hero-highlights { grid-template-columns: 1fr; }
 }
 
 /* Trust */
