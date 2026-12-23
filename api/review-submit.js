@@ -112,7 +112,7 @@ export function createSubmitHandler(getServices=firebaseServices,captcha=verifyT
     if(!captchaResult?.success)return res.status(captchaCode).json({error:captchaResult?.error||'Pengesahan keselamatan gagal.'});
     const services=await getServices();let isAdmin=false;
     const bearer=String(req.headers?.authorization||'').match(/^Bearer (\S+)$/)?.[1];
-    if(bearer){const token=await services.auth.verifyIdToken(bearer,true);isAdmin=token.uid===ADMIN_UID;}
+    if(bearer){try{const token=await services.auth.verifyIdToken(bearer,true);isAdmin=token.uid===ADMIN_UID;}catch(_){isAdmin=false;}}
     const reviewStore=isSupabaseConfigured()?createSupabaseFirestore():services.firestore;
     const editToken=editSession(req)||newEditSession();
     const refCode=String(isOrderSubmit?submission.orderId:submission.code).trim().toUpperCase();

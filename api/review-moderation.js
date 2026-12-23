@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import {firebaseServices} from './admin-sessions.js';
 import {ADMIN_UID,ORIGINS,decideSubmission,queuePreview,editReviewFeedback,editMinutes,MAX_EDIT_MINUTES} from '../lib/review-moderation.js';
 import {setReportControl} from '../lib/review-reports.js';
@@ -79,7 +80,7 @@ export function createModerationHandler(getServices=firebaseServices){return asy
       const count=Math.max(1,Math.min(200,Number(req.body?.count)||1));
       const expiryDays=Math.max(0,Math.min(3650,Number(req.body?.expiryDays)||0));
       const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const randPart=(len=6)=>{let s='';for(let i=0;i<len;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;};
+      const randPart=(len=6)=>{let s='';for(let i=0;i<len;i++)s+=chars[randomInt(0,chars.length)];return s;};
       const made=[];
       const nowIso=new Date().toISOString();
       const expiresIso=expiryDays>0?new Date(Date.now()+expiryDays*86400000).toISOString():null;

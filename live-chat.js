@@ -241,6 +241,9 @@
       if (!file) return;
       const preview = document.getElementById('h4lc-attachment-preview');
       try {
+        const used = Math.max(0, Number(sessionMeta?.buyerImageCount) || 0);
+        const quota = getImageQuota();
+        if (used >= quota) throw new Error(`Had gambar penuh (${used} / ${quota}). Minta admin tambah kuota jika perlu.`);
         if (!window.H4SXLiveChatMedia) throw new Error('Fungsi gambar belum siap. Muat semula halaman.');
         if (preview) { preview.hidden = false; preview.textContent = 'Sedang kecilkan gambar…'; }
         selectedImageData = await window.H4SXLiveChatMedia.compressImage(file);
@@ -264,15 +267,17 @@
       if (!btn) return;
       sendMessage(btn.dataset.msg || btn.textContent.trim());
     });
-    document.getElementById('h4lc-form').addEventListener('submit', e => {
+    document.getElementById('h4lc-form').addEventListener('submit', async e => {
       e.preventDefault();
       const input = document.getElementById('h4lc-input');
       const text = String(input.value || '').trim();
       if (!text && !selectedImageData) return;
       const image = selectedImageData;
-      sendMessage(text, image);
-      input.value = '';
-      clearSelectedImage();
+      const sent = await sendMessage(text, image);
+      if (sent) {
+        input.value = '';
+        clearSelectedImage();
+      }
     });
 
     syncStatus();
@@ -502,9 +507,10 @@
       }
     }
     const lockInput = blocked || cooling;
+    const atImageQuota = Math.max(0, Number(sessionMeta?.buyerImageCount) || 0) >= getImageQuota();
     if (input) input.disabled = lockInput;
     if (send) send.disabled = lockInput;
-    if (attach) attach.disabled = lockInput;
+    if (attach) attach.disabled = lockInput || atImageQuota;
     chips.forEach(btn => { btn.disabled = lockInput; });
   }
 
@@ -678,9 +684,13 @@
         ...(image ? { image } : {}),
         createdAt: now
       });
+      return true;
     } catch (err) {
       if (image) sessionRef.transaction(current => current ? { ...current, buyerImageCount: Math.max(0, (Number(current.buyerImageCount) || 1) - 1) } : current).catch(() => {});
+      const preview = document.getElementById('h4lc-attachment-preview');
+      if (preview) { preview.hidden = false; preview.textContent = 'Mesej gagal dihantar. Sila cuba lagi.'; }
       console.warn('Live chat gagal hantar:', err?.message || err);
+      return false;
     }
   }
 

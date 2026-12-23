@@ -1,11 +1,11 @@
-const CACHE_NAME = 'h4sx-pwa-20261223-v107-live-chat-image-quota';
+const CACHE_NAME = 'h4sx-pwa-20261224-v108-bugfixes';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
-  './styles.css?v=20261223-hero-status-nav',
-  './theme-pro.css?v=20261222-pro-v12',
-  './app.js?v=20261223-hero-status-nav',
+  './styles.css?v=20261223-hero-responsive-fix',
+  './theme-pro.css?v=20261223-pro-v21',
+  './app.js?v=20261223-lc-v4',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=admin-feedback-edit-20261015',

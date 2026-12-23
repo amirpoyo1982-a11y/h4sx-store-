@@ -49,7 +49,8 @@ async function handleRobloxLookup(req, res) {
 export default async function handler(req, res) {
   if (req.method === 'GET' && String(req.query?.action || '') === 'ip-hash') {
     const rawIp = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
-    const ipHash = createHash('sha256').update('h4sx-lc:' + rawIp).digest('hex').slice(0, 32);
+    const salt = String(process.env.LIVE_CHAT_IP_SALT || process.env.TURNSTILE_SECRET_KEY || 'h4sx-lc:').trim();
+    const ipHash = createHash('sha256').update(salt + ':' + rawIp).digest('hex').slice(0, 32);
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ success: true, ipHash });
   }
