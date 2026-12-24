@@ -1170,12 +1170,15 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
         <div class="customer-proof-preview" id="customer-order-proof-preview" hidden><img id="customer-order-proof-img" alt="Preview bukti pembayaran"><button type="button" onclick="clearPaymentProof()"><i class="fa-solid fa-trash"></i> Buang</button></div>
       </div>
       <button type="button" class="customer-order-primary" id="customer-order-paid" onclick="markCustomerOrderPaid()"><i class="fa-solid fa-paper-plane"></i> Hantar Bukti &amp; Saya Dah Bayar</button>
-      <button type="button" class="customer-order-secondary" onclick="showCustomerOrderStatus()">Semak status pesanan</button>
     </section>
 
     <section id="customer-order-status-view" class="customer-order-view" hidden>
       <div class="customer-order-status-head"><div><small>ORDER ID</small><strong id="customer-order-status-id"></strong></div><button type="button" onclick="copyCustomerOrderId()"><i class="fa-regular fa-copy"></i> Salin</button></div>
       <div id="customer-order-status-pill" class="customer-order-status-pill"><i class="fa-solid fa-clock"></i><span>Memuat status...</span></div>
+      <div id="customer-order-unpaid-banner" class="customer-payment-warning" hidden style="flex-direction:column;align-items:stretch;gap:10px;margin:12px 0;">
+        <div style="display:flex;gap:10px;align-items:flex-start;"><i class="fa-solid fa-triangle-exclamation" style="margin-top:2px;"></i><span><strong>Resit pembayaran belum dihantar.</strong> Sila muat naik gambar resit dahulu supaya admin boleh sahkan pesanan anda.</span></div>
+        <button type="button" class="customer-order-primary" onclick="setCustomerOrderView('payment');renderCustomerOrderPayment();" style="margin:0;"><i class="fa-solid fa-cloud-arrow-up"></i> Pergi Muat Naik Resit</button>
+      </div>
       <div id="customer-order-admin-note" class="customer-order-admin-message" hidden><span><i class="fa-solid fa-user-shield"></i></span><div><small>NOTA DARIPADA ADMIN</small><p id="customer-order-admin-note-text"></p></div><button type="button" onclick="copyCustomerOrderAdminNote()" title="Pilih sebahagian teks atau salin seluruh nota"><i class="fa-regular fa-copy"></i><b>Copy nota</b></button></div>
       <section id="customer-order-delivery" class="customer-order-delivery" hidden>
         <div class="customer-order-delivery-head"><div><small>SERAHAN SELAMAT</small><strong><i class="fa-solid fa-shield-halved"></i> Maklumat Akaun / License</strong></div><button type="button" id="customer-order-delivery-copy-all" onclick="copyAllCustomerOrderDelivery()" hidden><i class="fa-regular fa-copy"></i> Copy semua</button></div>
@@ -1186,7 +1189,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
       <div class="customer-order-summary" id="customer-order-summary"></div>
       <button type="button" id="customer-order-receipt" class="customer-order-primary" onclick="openCustomerOrderReceipt()" hidden><i class="fa-solid fa-receipt"></i> Buka Resit Digital</button>
       <button type="button" id="customer-order-rate-btn" class="customer-order-primary" onclick="openH4ReviewFormForCurrentOrder()" hidden><i class="fa-solid fa-star"></i> Beri Rating &amp; Ulasan</button>
-      <button type="button" class="customer-order-whatsapp" onclick="openCustomerOrderWhatsAppPrompt('status')"><i class="fa-brands fa-whatsapp"></i><span><strong>Hantar Status ke WhatsApp</strong><small>Kongsi Order ID dan status terkini dengan admin</small></span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+      <button type="button" id="customer-order-status-wa-btn" class="customer-order-whatsapp" onclick="openCustomerOrderWhatsAppPrompt('status')"><i class="fa-brands fa-whatsapp"></i><span><strong>Hantar Status ke WhatsApp</strong><small>Kongsi Order ID dan status terkini dengan admin</small></span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
       <button type="button" class="customer-order-secondary" onclick="startNewCustomerOrder()"><i class="fa-solid fa-plus"></i> Buat pesanan lain</button>
       <button type="button" class="customer-order-secondary customer-order-home-btn" onclick="returnToStoreHomeFromOrder()"><i class="fa-solid fa-house"></i> Kembali ke H4SX Store</button>
     </section>
@@ -1454,7 +1457,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=review-identity-fix-20261110"></script>
-<script defer src="app.js?v=20261224-no-story-builder-v1"></script>
+<script defer src="app.js?v=20261224-order-flow-v2"></script>
 <script defer src="live-chat.js?v=20261224-lc-logo-2027"></script>
 
 

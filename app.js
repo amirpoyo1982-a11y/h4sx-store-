@@ -733,6 +733,8 @@ let modalVariantId = '', modalQuantity = 1;
 const CART_STORAGE_KEY = 'h4sx_cart_v1';
 const CUSTOMER_ORDER_STORAGE_KEY = 'h4sx_customer_order_id';
 const CUSTOMER_ORDER_ACCESS_PREFIX = 'h4sx_customer_order_access_';
+const CUSTOMER_ORDER_PROFILE_KEY = 'h4sx_customer_order_profile_v1';
+const CUSTOMER_ORDER_PENDING_VIEW_KEY = 'h4sx_customer_order_pending_view';
 const CUSTOMER_ORDER_STATUSES = ['Menunggu Pembayaran','Menunggu Pengesahan','Pesanan anda sedang disahkan','Sudah Dibayar','Sedang Diproses','Completed'];
 let activeCustomerOrderId = '';
 let activeCustomerOrder = null;
@@ -743,6 +745,56 @@ let customerOrderRef = null;
 let customerOrderClaimRef = null;
 let activeCustomerOrderDelivery = null;
 let activeCustomerOrderAccessToken = '';
+let customerOrderAutoViewPending = false;
+let customerOrderClaimLoaded = false;
+
+function saveCustomerOrderProfile(customerName, phone) {
+  try {
+    const cleanName = String(customerName || '').trim().slice(0, 60);
+    const cleanPhone = String(phone || '').trim().slice(0, 24);
+    if (cleanName || cleanPhone) {
+      localStorage.setItem(CUSTOMER_ORDER_PROFILE_KEY, JSON.stringify({ name: cleanName, phone: cleanPhone }));
+    }
+    if (cleanPhone) localStorage.setItem('h4sx_last_phone', cleanPhone);
+  } catch (error) {}
+}
+
+function restoreCustomerOrderProfile() {
+  try {
+    const raw = localStorage.getItem(CUSTOMER_ORDER_PROFILE_KEY);
+    const saved = raw ? JSON.parse(raw) : {};
+    const nameInput = document.getElementById('customer-order-name');
+    const phoneInput = document.getElementById('customer-order-phone');
+    const savedName = String(saved?.name || '').trim();
+    const savedPhone = String(saved?.phone || localStorage.getItem('h4sx_last_phone') || '').trim();
+    if (nameInput && !nameInput.value.trim() && savedName) nameInput.value = savedName;
+    if (phoneInput && !phoneInput.value.trim() && savedPhone) phoneInput.value = savedPhone;
+  } catch (error) {}
+}
+
+function bindCustomerOrderProfileAutoSave() {
+  const nameInput = document.getElementById('customer-order-name');
+  const phoneInput = document.getElementById('customer-order-phone');
+  const handler = () => saveCustomerOrderProfile(nameInput?.value || '', phoneInput?.value || '');
+  [nameInput, phoneInput].forEach(el => {
+    if (!el || el.dataset.h4sxProfileBound === '1') return;
+    el.dataset.h4sxProfileBound = '1';
+    el.addEventListener('input', handler);
+    el.addEventListener('change', handler);
+  });
+}
+
+function setCustomerOrderPendingPaymentView(active) {
+  try {
+    if (active) localStorage.setItem(CUSTOMER_ORDER_PENDING_VIEW_KEY, 'payment');
+    else localStorage.removeItem(CUSTOMER_ORDER_PENDING_VIEW_KEY);
+  } catch (error) {}
+}
+
+function isCustomerOrderPendingPaymentView() {
+  try { return localStorage.getItem(CUSTOMER_ORDER_PENDING_VIEW_KEY) === 'payment'; }
+  catch (error) { return false; }
+}
 let checkoutReq = { requireLogin:false, requirePassword:false, backupCodeCount:0 };
 let kedaiConfigLoaded = false;
 
@@ -922,6 +974,8 @@ function openCustomerOrder(productId = '', variantId = '') {
   if (!customerOrderConfig().enabled) return toast('Pesanan sendiri belum dibuka oleh admin.', true);
   const modal = document.getElementById('customer-order-modal');
   if (!modal) return;
+  bindCustomerOrderProfileAutoSave();
+  restoreCustomerOrderProfile();
   customerOrderProductOptions(productId, variantId);
   setCustomerOrderView('form');
   modal.classList.add('show');
@@ -941,6 +995,8 @@ function openCustomerOrderById(orderId) {
   activeCustomerOrderDelivery = null;
   activeCustomerOrderPrivate = null;
   activeCustomerOrderAccessToken = storedCustomerOrderAccess(id);
+  customerOrderAutoViewPending = true;
+  customerOrderClaimLoaded = false;
   clearPaymentProof();
   try { localStorage.setItem(CUSTOMER_ORDER_STORAGE_KEY, id); } catch (error) {}
   updateLastCustomerOrderButton();
@@ -1000,9 +1056,14 @@ function startNewCustomerOrder() {
   activeCustomerOrderDelivery = null;
   activeCustomerOrderPrivate = null;
   activeCustomerOrderAccessToken = '';
+  customerOrderAutoViewPending = false;
+  customerOrderClaimLoaded = false;
+  setCustomerOrderPendingPaymentView(false);
   closeCustomerOrderWhatsAppPrompt();
   clearPaymentProof();
   document.getElementById('customer-order-form')?.reset();
+  bindCustomerOrderProfileAutoSave();
+  restoreCustomerOrderProfile();
   const qty = document.getElementById('customer-order-qty');
   if (qty) qty.value = '1';
   customerOrderProductOptions();
@@ -1081,6 +1142,7 @@ async function submitCustomerOrder(event) {
       throw new Error(payload.error || 'Order gagal dibuat. Cuba semula.');
     }
     const { orderId, deliveryToken, publicOrder, customerId } = payload;
+    saveCustomerOrderProfile(customerName, phone);
     try {
       if (customerId) localStorage.setItem('h4sx_customer_id', customerId);
       localStorage.setItem('h4sx_last_phone', phone);
@@ -1089,6 +1151,9 @@ async function submitCustomerOrder(event) {
     activeCustomerOrder = { ...publicOrder };
     activeCustomerOrderPrivate = { customerName, phone, username, note, customerId };
     activeCustomerOrderAccessToken = deliveryToken;
+    customerOrderAutoViewPending = false;
+    customerOrderClaimLoaded = true;
+    setCustomerOrderPendingPaymentView(true);
     try {
       localStorage.setItem(CUSTOMER_ORDER_STORAGE_KEY, orderId);
       localStorage.setItem(CUSTOMER_ORDER_ACCESS_PREFIX + orderId, deliveryToken);
@@ -1330,6 +1395,7 @@ async function markCustomerOrderPaid() {
       hasProof: true,
       replaced: Boolean(result.replaced)
     };
+    setCustomerOrderPendingPaymentView(false);
     clearPaymentProof();
     setCustomerOrderView('status');
     renderCustomerOrderStatus();
@@ -1440,6 +1506,23 @@ function showCustomerOrderStatus() {
   renderCustomerOrderStatus();
 }
 
+function maybeResolveCustomerOrderView() {
+  if (!activeCustomerOrder) return;
+  const needsProof = activeCustomerOrder.status === 'Menunggu Pembayaran' && !activeCustomerOrderClaim;
+  if (customerOrderClaimLoaded) {
+    setCustomerOrderPendingPaymentView(needsProof);
+  }
+  if (!customerOrderAutoViewPending || !customerOrderClaimLoaded) return;
+  customerOrderAutoViewPending = false;
+  if (needsProof) {
+    renderCustomerOrderPayment();
+    setCustomerOrderView('payment');
+  } else {
+    setCustomerOrderView('status');
+    renderCustomerOrderStatus();
+  }
+}
+
 let lastCustomerOrderObservedStatus = '';
 let lastCustomerOrderObservedNote = '';
 let lastCustomerOrderObservedId = '';
@@ -1464,6 +1547,7 @@ function startCustomerOrderListener(orderId) {
     lastCustomerOrderObservedNote = currentNote;
     renderCustomerOrderPayment();
     renderCustomerOrderStatus();
+    maybeResolveCustomerOrderView();
     loadCustomerOrderDelivery();
     maybeAutoOpenOrderReview(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
     window.H4SXNotifications?.notifyOrderStatus(activeCustomerOrderId, lastCustomerOrderObservedStatus, previousStatus);
@@ -1474,7 +1558,9 @@ function startCustomerOrderListener(orderId) {
   });
   customerOrderClaimRef.on('value', snapshot => {
     activeCustomerOrderClaim = snapshot.val();
+    customerOrderClaimLoaded = true;
     renderCustomerOrderStatus();
+    maybeResolveCustomerOrderView();
   });
 }
 
@@ -1528,6 +1614,9 @@ function renderMissingCustomerOrder() {
   activeCustomerOrderDelivery = null;
   activeCustomerOrderPrivate = null;
   activeCustomerOrderAccessToken = '';
+  customerOrderAutoViewPending = false;
+  customerOrderClaimLoaded = false;
+  setCustomerOrderPendingPaymentView(false);
   updateLastCustomerOrderButton();
   closeCustomerOrderWhatsAppPrompt();
   document.getElementById('customer-order-modal')?.classList.remove('show');
@@ -1552,6 +1641,11 @@ function renderCustomerOrderStatus() {
     pill.className = 'customer-order-status-pill status-' + status.toLowerCase().replace(/\s+/g, '-');
     pill.innerHTML = '<i class="fa-solid ' + icon + '"></i><span>' + escapeHtml(status) + '</span>';
   }
+  const needsProof = status === 'Menunggu Pembayaran' && !activeCustomerOrderClaim;
+  const unpaidBanner = document.getElementById('customer-order-unpaid-banner');
+  if (unpaidBanner) unpaidBanner.hidden = !needsProof;
+  const statusWaBtn = document.getElementById('customer-order-status-wa-btn');
+  if (statusWaBtn) statusWaBtn.hidden = needsProof;
   const adminNoteWrap = document.getElementById('customer-order-admin-note');
   const adminNoteText = document.getElementById('customer-order-admin-note-text');
   const adminNote = String(activeCustomerOrder.adminNote || '').trim();
@@ -1633,10 +1727,17 @@ function openCustomerOrderReceipt() {
 }
 
 function resumeCustomerOrderFromUrl() {
+  if (!realtimeDb || !customerOrderConfig().enabled) return;
   const params = new URLSearchParams(location.search);
   const orderId = String(params.get('order') || '').trim();
-  if (!orderId || !realtimeDb || !customerOrderConfig().enabled) return;
-  openCustomerOrderById(orderId);
+  if (orderId) {
+    openCustomerOrderById(orderId);
+    return;
+  }
+  const savedOrderId = storedCustomerOrderId();
+  if (savedOrderId && isCustomerOrderPendingPaymentView()) {
+    openCustomerOrderById(savedOrderId);
+  }
 }
 async function fetchKedaiJson() {
   if (realtimeDb) {
