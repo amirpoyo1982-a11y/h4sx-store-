@@ -753,7 +753,8 @@
         lastMessage: '',
         createdAt: now,
         updatedAt: now,
-        unreadForAdmin: 0
+        unreadForAdmin: 0,
+        adminRequestedOpenAt: now
       };
       try {
         await db.ref(`store/live_chat/sessions/${sid}`).update(newSession);
@@ -761,14 +762,15 @@
       if (!sessions.some(s => s.id === sid)) {
         sessions = [newSession, ...sessions];
       }
-    } else if (!sessionContextText(existingSession.context) || !existingSession.id || !existingSession.createdAt) {
+    } else {
       db.ref(`store/live_chat/sessions/${sid}`).update({
         id: sid,
         buyerName: sessionDisplayName(existingSession) || safeName,
         status: existingSession.status === 'closed' ? 'closed' : 'open',
-        context: ctxTitle,
+        context: sessionContextText(existingSession.context) || ctxTitle,
         createdAt: Number(existingSession.createdAt) || now,
-        updatedAt: now
+        updatedAt: now,
+        adminRequestedOpenAt: now
       }).catch(() => {});
     }
     openSession(sid);

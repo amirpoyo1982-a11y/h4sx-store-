@@ -742,6 +742,18 @@
           }).catch(() => {});
         } catch {}
       }
+      const reqOpenAt = Number(sessionMeta?.adminRequestedOpenAt || 0);
+      if (reqOpenAt > 0 && (Date.now() - reqOpenAt) < 300000) {
+        let lastHandled = 0;
+        try { lastHandled = Number(localStorage.getItem('h4sx_lc_last_admin_open_at') || 0); } catch {}
+        if (reqOpenAt > lastHandled) {
+          try { localStorage.setItem('h4sx_lc_last_admin_open_at', String(reqOpenAt)); } catch {}
+          if (!isOpen) {
+            playBuyerChime();
+            open();
+          }
+        }
+      }
       updateLockUI();
       updateImageQuotaUI();
       if (isOpen) renderMessages(lastMsgList);

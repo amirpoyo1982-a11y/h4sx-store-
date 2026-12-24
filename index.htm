@@ -691,6 +691,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
     </section>
     <div class="rv-actions">
       <button type="button" class="rv-act primary" onclick="openH4ReviewForm()"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Hantar Ulasan</button>
+      <button type="button" class="rv-act" id="rv-refresh-btn" onclick="refreshReviewsSection(this)"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh Ulasan</button>
       <button type="button" class="rv-act" onclick="copyReviewsTabLink()"><i class="fa-solid fa-link" aria-hidden="true"></i> Copy Link</button>
       <button type="button" class="rv-act" onclick="copyReviewFormLink()"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Copy Link Borang</button>
       <a class="rv-act" href="/review"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> H4SX Review</a>
@@ -1457,8 +1458,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
-<script defer src="app.js?v=20261224-kawaii-svg-v1"></script>
-<script defer src="live-chat.js?v=20261224-lc-presence-v2"></script>
+<script defer src="app.js?v=20261224-rv-refresh-v5"></script>
+<script defer src="live-chat.js?v=20261224-lc-auto-open-v3"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>

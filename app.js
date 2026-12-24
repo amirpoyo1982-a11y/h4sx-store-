@@ -6440,11 +6440,16 @@ async function loadReviews() {
   if (!applyReviewAreaVisibility()) return;
   if (unsubscribeReviews) { unsubscribeReviews(); unsubscribeReviews = null; }
   let active = true;
-  const loadPublicReviews = async () => {
+  let fetching = false;
+  const loadPublicReviews = async (forceFresh = false) => {
+    if (fetching) return { ok: false, count: latestReviewStatsData.length };
+    fetching = true;
+    const prevCount = latestReviewStatsData.length;
     try {
-      const response = await fetch('/api/review-submit?publicReviews=1', { cache: 'default' });
+      const url = forceFresh ? `/api/review-submit?publicReviews=1&_t=${Date.now()}` : '/api/review-submit?publicReviews=1';
+      const response = await fetch(url, { cache: 'no-store' });
       const payload = await response.json().catch(() => ({}));
-      if (!active) return;
+      if (!active) return { ok: false, count: prevCount };
       if (!response.ok || !Array.isArray(payload.reviews)) {
         throw new Error(payload.error || 'Gagal memuatkan ulasan.');
       }
@@ -6453,27 +6458,63 @@ async function loadReviews() {
       updateMainReviewStats(data);
       if (isReviewMaintenanceActive()) {
         if (isReviewsViewOpen()) renderReviewsView(true, reviewsViewShown);
-        return;
+        return { ok: true, count: data.length, diff: data.length - prevCount };
       }
       renderReviews(data);
       renderHomeTopReviews(data);
+      if (isReviewsViewOpen()) renderReviewsView(true, Math.max(reviewsViewShown || 0, 12));
       setTimeout(initScrollReveal, 100);
+      return { ok: true, count: data.length, diff: data.length - prevCount };
     } catch (error) {
-      if (!active) return;
+      if (!active) return { ok: false, count: prevCount };
       console.error('Public reviews fetch error:', error);
-      updateMainReviewStats([]);
-      if (grid) grid.innerHTML = '<div class="testi-loading">Ulasan belum dapat dimuat.</div>';
+      if (!latestReviewStatsData.length) {
+        updateMainReviewStats([]);
+        if (grid) grid.innerHTML = '<div class="testi-loading">Ulasan belum dapat dimuat.</div>';
+      }
+      return { ok: false, count: prevCount };
+    } finally {
+      fetching = false;
     }
   };
-  loadPublicReviews();
+  window.H4SXReloadPublicReviews = loadPublicReviews;
+  loadPublicReviews(true);
+  const onVisibleRefresh = () => {
+    if (!document.hidden && active && isReviewsViewOpen()) loadPublicReviews(true);
+  };
+  document.addEventListener('visibilitychange', onVisibleRefresh);
   const refreshTimer = setInterval(() => {
-    if (!document.hidden && active) loadPublicReviews();
-  }, 90000);
+    if (!document.hidden && active) loadPublicReviews(true);
+  }, 25000);
   unsubscribeReviews = () => {
     active = false;
     clearInterval(refreshTimer);
+    document.removeEventListener('visibilitychange', onVisibleRefresh);
+    if (window.H4SXReloadPublicReviews === loadPublicReviews) window.H4SXReloadPublicReviews = null;
   };
 }
+async function refreshReviewsSection(button) {
+  const icon = button?.querySelector('i');
+  if (button) button.disabled = true;
+  if (icon) icon.classList.add('fa-spin');
+  try {
+    if (typeof window.H4SXReloadPublicReviews !== 'function') {
+      await loadReviews();
+      if (typeof toast === 'function') toast('Ulasan dikemas kini!');
+      return;
+    }
+    const res = await window.H4SXReloadPublicReviews(true);
+    if (typeof toast === 'function') {
+      if (!res?.ok) toast('Gagal menyemak ulasan baharu.', true);
+      else if (res.diff > 0) toast(`${res.diff} ulasan baharu masuk!`);
+      else toast('Ulasan sudah terkini.');
+    }
+  } finally {
+    if (button) button.disabled = false;
+    if (icon) icon.classList.remove('fa-spin');
+  }
+}
+window.refreshReviewsSection = refreshReviewsSection;
 function clearReviewShowcaseTimer() {
   if (reviewShowcaseTimer) clearTimeout(reviewShowcaseTimer);
   reviewShowcaseTimer = null;
@@ -11083,6 +11124,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const submitBody=orderAuthCtx?{orderId:orderAuthCtx.orderId,accessToken:orderAuthCtx.accessToken,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')}:{code:reviewCode,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')};
       const submissionResult=await window.H4ReviewSubmit.submit(submitBody,{anchor:submit,adminToken:officialReviewAdmin?await orderAuth.currentUser.getIdToken():null});
       if(orderAuthCtx){markCustomerOrderRated(orderAuthCtx.orderId);activeH4ReviewOrder=null;syncH4ReviewCodeMode();renderCustomerOrderStatus();}
+      window.H4SXReloadPublicReviews?.(true);
       feedbackDraft?.clear();
       form.reset();
       syncNamePreference();
