@@ -11205,7 +11205,7 @@ else startMojibakeRepair();
     2: { title: '2 / 5 — Kurang Memuaskan', sub: 'Hmm, maaf buat awak kurang puas hati kali ni.' },
     3: { title: '3 / 5 — Sederhana', sub: 'Okay lah — ada apa-apa yang kami boleh perbaiki?' },
     4: { title: '4 / 5 — Baik & Memuaskan', sub: 'Mantap! Terima kasih sudi sokong H4SX Store.' },
-    5: { title: '5 / 5 — Sangat Puas Hati!', sub: 'Padu gila! Terima kasih banyak bosku.' }
+    5: { title: '5 / 5 — Sangat Puas Hati!', sub: 'Terima kasih banyak atas sokongan anda kepada H4SX Store!' }
   };
   function apply(value, animate) {
     const score = Math.max(1, Math.min(5, Number(value) || 5));

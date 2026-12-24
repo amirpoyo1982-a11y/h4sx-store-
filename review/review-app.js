@@ -3328,7 +3328,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     2: { title: "2 / 5 — Kurang Memuaskan", sub: "Hmm, maaf buat awak kurang puas hati kali ni." },
     3: { title: "3 / 5 — Sederhana", sub: "Okay lah — ada apa-apa yang kami boleh perbaiki?" },
     4: { title: "4 / 5 — Baik & Memuaskan", sub: "Mantap! Terima kasih sudi sokong H4SX Store." },
-    5: { title: "5 / 5 — Sangat Puas Hati!", sub: "Padu gila! Terima kasih banyak bosku." }
+    5: { title: "5 / 5 — Sangat Puas Hati!", sub: "Terima kasih banyak atas sokongan anda kepada H4SX Store!" }
   };
   const starMoodWidget = document.getElementById("starMoodWidget");
   const starMoodTitle = document.getElementById("starMoodTitle");
