@@ -4748,12 +4748,10 @@ body {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     border-radius: 10px !important;
-    contain: layout paint;
   }
 
   .review-card {
-    content-visibility: auto;
-    contain-intrinsic-size: 380px;
+    content-visibility: visible;
     overflow-wrap: anywhere;
   }
 
