@@ -10744,6 +10744,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let selectedColor = null;
   let selectedEmoji = null;
   let profileImage = null;
+  const DEFAULT_REVIEW_AVATAR_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1798108142/c0c2c570-103c-45d6-a14a-e356fa477edd.png';
   let feedbackImage = null;
   let feedbackDraft = null;
   let suggestionUsed = false;
@@ -10762,8 +10763,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const color = selectedColor || autoColor(displayName);
     avatar.style.backgroundColor = color;
     avatarText.textContent = selectedEmoji || (displayName.trim().charAt(0).toUpperCase() || 'H');
-    avatar.classList.toggle('has-image', Boolean(profileImage));
-    avatarImg.src = profileImage || '';
+    const previewSrc = profileImage || (selectedEmoji ? '' : DEFAULT_REVIEW_AVATAR_URL);
+    avatar.classList.toggle('has-image', Boolean(previewSrc));
+    avatarImg.src = previewSrc;
     storeProfileZoom.apply(avatarImg);
   };
   const setProfileImage = (value, keepEmoji = false) => {
@@ -10968,7 +10970,7 @@ document.addEventListener('DOMContentLoaded', () => {
     submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menghantar...';
     try {
       const payload={nama:customerName,anonymous:isAnonymous,bintang:Number(rating.value),ulasan:reviewText||'Tiada ulasan ditinggalkan.',cadanganDigunakan:suggestionUsed};
-      if(selectedColor)payload.warnaProfil=selectedColor;if(selectedEmoji)payload.emojiProfil=selectedEmoji;if(profileImage){payload.profileImg=profileImage;payload.profileZoom=storeProfileZoom.get();payload.profileOffsetY=storeProfileZoom.getOffset();}if(feedbackImage)payload.feedbackImg=feedbackImage;
+      if(selectedColor)payload.warnaProfil=selectedColor;if(selectedEmoji)payload.emojiProfil=selectedEmoji;if(profileImage){payload.profileImg=profileImage;payload.profileZoom=storeProfileZoom.get();payload.profileOffsetY=storeProfileZoom.getOffset();}else if(!selectedEmoji){payload.profileImg=DEFAULT_REVIEW_AVATAR_URL;}if(feedbackImage)payload.feedbackImg=feedbackImage;
       const submitBody=orderAuthCtx?{orderId:orderAuthCtx.orderId,accessToken:orderAuthCtx.accessToken,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')}:{code:reviewCode,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')};
       const submissionResult=await window.H4ReviewSubmit.submit(submitBody,{anchor:submit,adminToken:officialReviewAdmin?await orderAuth.currentUser.getIdToken():null});
       if(orderAuthCtx){markCustomerOrderRated(orderAuthCtx.orderId);activeH4ReviewOrder=null;syncH4ReviewCodeMode();renderCustomerOrderStatus();}
@@ -11047,34 +11049,47 @@ else startMojibakeRepair();
 
 // Interactive Star Rating picker synced with hidden #h4rf-rating select
 (function initH4rfStarRating() {
-  const LABELS = {
-    1: '1 / 5 • Kurang memuaskan',
-    2: '2 / 5 • Perlu penambahbaikan',
-    3: '3 / 5 • Sederhana',
-    4: '4 / 5 • Baik & berbaloi',
-    5: '5 / 5 • Sangat puas hati'
+  const MOODS = {
+    1: { title: '1 / 5 — Lemah', sub: 'Aduh, maaf sangat... bagitau kami apa yang tak kena?' },
+    2: { title: '2 / 5 — Kurang Memuaskan', sub: 'Hmm, maaf buat awak kurang puas hati kali ni.' },
+    3: { title: '3 / 5 — Sederhana', sub: 'Okay lah — ada apa-apa yang kami boleh perbaiki?' },
+    4: { title: '4 / 5 — Baik & Memuaskan', sub: 'Mantap! Terima kasih sudi sokong H4SX Store.' },
+    5: { title: '5 / 5 — Sangat Puas Hati!', sub: 'Padu gila! Terima kasih banyak bosku.' }
   };
   function apply(value, animate) {
     const score = Math.max(1, Math.min(5, Number(value) || 5));
     const select = document.getElementById('h4rf-rating');
+    const field = document.getElementById('h4rf-star-field');
     const label = document.getElementById('h4rf-star-label');
+    const sub = document.getElementById('h4rf-star-sub');
     const buttons = document.querySelectorAll('#h4rf-star-picker .h4rf-star-btn');
+    const mood = MOODS[score] || MOODS[5];
     if (select && select.value !== String(score)) {
       select.value = String(score);
       select.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    if (label) label.textContent = LABELS[score] || LABELS[5];
-    buttons.forEach(btn => {
+    if (field) field.dataset.mood = String(score);
+    if (label) label.textContent = mood.title;
+    if (sub) sub.textContent = mood.sub;
+    buttons.forEach((btn, idx) => {
       const n = Number(btn.dataset.star);
       const active = n <= score;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-checked', n === score ? 'true' : 'false');
-      if (animate && n === score) {
+      if (animate && active) {
         btn.classList.remove('is-pop');
         void btn.offsetWidth;
+        btn.style.setProperty('--pop-delay', `${idx * 45}ms`);
         btn.classList.add('is-pop');
+      } else {
+        btn.classList.remove('is-pop');
       }
     });
+    if (animate && field) {
+      field.classList.remove('is-reacting');
+      void field.offsetWidth;
+      field.classList.add('is-reacting');
+    }
   }
   function bind() {
     const picker = document.getElementById('h4rf-star-picker');

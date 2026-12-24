@@ -2977,6 +2977,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   const WARNA = ['#2fa8e0','#7c5cbf','#22c47a','#f0a500','#e05252','#1a4470','#48a89e','#d96fb0'];
   const EMOJI  = ['😀','😎','🔥','🎮','👾','🐉','⚡','💎'];
   let pilihanWarna = null, pilihanEmoji = null, profileImgB64 = null, feedbackImgB64 = null;
+  const DEFAULT_REVIEW_AVATAR_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1798108142/c0c2c570-103c-45d6-a14a-e356fa477edd.png';
   let warnaRawak = WARNA[Math.floor(Math.random() * WARNA.length)];
   let feedbackDraft = null;
   const NAMA_AUTO = [
@@ -3019,7 +3020,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const nama  = anonymousReviewName.checked ? "Pelanggan #N" : namaPelanggan.value.trim();
     const warna = pilihanWarna || warnaRawak;
     const officialLogo = adminOk() && !customerPreviewMode && document.getElementById("adminOfficialReview").checked;
-    const previewSrc = officialLogo ? H4SX_LOGO_URL : profileImgB64;
+    const previewSrc = officialLogo ? H4SX_LOGO_URL : (profileImgB64 || (pilihanEmoji ? null : DEFAULT_REVIEW_AVATAR_URL));
     const letter = avatarPreview.querySelector(".av-letter");
     avatarPreview.style.backgroundColor = warna;
     avatarPreview.classList.toggle("has-profile-image", Boolean(previewSrc));
@@ -3500,7 +3501,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     document.getElementById('reviewSubmissionStatus').textContent='';
     try {
       const dataToSave={nama,anonymous:isAnonymous,bintang,ulasan:ulasan||'Tiada ulasan ditinggalkan.',cadanganDigunakan:gunaCadangan};
-      dataToSave.warnaProfil=pilihanWarna||warnaRawak;if(pilihanEmoji)dataToSave.emojiProfil=pilihanEmoji;if(profileImgB64){dataToSave.profileImg=profileImgB64;dataToSave.profileZoom=formProfileZoom.get();dataToSave.profileOffsetY=formProfileZoom.getOffset();}if(feedbackImgB64)dataToSave.feedbackImg=feedbackImgB64;
+      dataToSave.warnaProfil=pilihanWarna||warnaRawak;if(pilihanEmoji)dataToSave.emojiProfil=pilihanEmoji;if(profileImgB64){dataToSave.profileImg=profileImgB64;dataToSave.profileZoom=formProfileZoom.get();dataToSave.profileOffsetY=formProfileZoom.getOffset();}else if(!pilihanEmoji){dataToSave.profileImg=DEFAULT_REVIEW_AVATAR_URL;}if(feedbackImgB64)dataToSave.feedbackImg=feedbackImgB64;
       const submissionResult=await verifyReviewTurnstile({code:kod,review:dataToSave,official:!isAnonymous&&adminOk()&&!customerPreviewMode&&document.getElementById('adminOfficialReview').checked});
       feedbackDraft?.clear();
       // Reset
