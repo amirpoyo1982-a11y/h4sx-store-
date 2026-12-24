@@ -10900,25 +10900,6 @@ document.addEventListener('DOMContentLoaded', () => {
     suggestionUsed = true;
     charCount.textContent = `${review.value.length} / 500`;
   });
-  document.getElementById('h4rf-story-build').addEventListener('click', () => {
-    const item = document.getElementById('h4rf-story-item').value.trim();
-    const time = document.getElementById('h4rf-story-time').value.trim();
-    const experience = document.getElementById('h4rf-story-experience').value.trim();
-    if (!item && !time && !experience) {
-      message('Isi pengalaman sebenar dahulu, kemudian susun ayat.', true);
-      document.getElementById('h4rf-story-experience').focus();
-      return;
-    }
-    const sentence = value => /[.!?]$/.test(value) ? value : value + '.';
-    const parts = [];
-    if (item) parts.push(sentence('Saya beli ' + item));
-    if (time) parts.push(sentence('Proses mengambil masa ' + time));
-    if (experience) parts.push(sentence(experience));
-    review.value = parts.join(' ').slice(0, 500);
-    suggestionUsed = false;
-    charCount.textContent = review.value.length + ' / 500';
-    review.focus();
-  });
   modal.addEventListener('click', event => { if (event.target === modal) closeH4ReviewForm(); });
   const successPopup = document.getElementById('h4rf-success');
   document.getElementById('h4rf-success-dismiss').addEventListener('click', closeH4ReviewSuccess);
@@ -10944,7 +10925,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAvatar();
   });
   syncNamePreference();
-  feedbackDraft=window.H4ReviewMedia.createDraft({key:'h4sx-store-review-draft-v1',container:form,fields:['h4rf-code','h4rf-name','h4rf-rating','h4rf-review','h4rf-story-item','h4rf-story-time','h4rf-story-experience'],isOpen:()=>modal.classList.contains('show'),getExtra:()=>({anonymousName:anonymousName.checked,selectedColor,selectedEmoji,profileImage,profileZoom:storeProfileZoom.get(),profileOffsetY:storeProfileZoom.getOffset(),feedbackImage,feedbackVideoLink:window.H4ReviewMedia.getFeedbackLink(form),suggestionUsed}),restoreExtra:extra=>{anonymousName.checked=extra.anonymousName===true;syncNamePreference();selectedColor=colors.includes(extra.selectedColor)?extra.selectedColor:null;selectedEmoji=emojiOptions.includes(extra.selectedEmoji)?extra.selectedEmoji:null;profileImage=window.H4ReviewMedia.safeImage(extra.profileImage);storeProfileZoom.set(extra.profileZoom ?? 100);storeProfileZoom.setOffset(extra.profileOffsetY ?? 0);feedbackImage=window.H4ReviewMedia.safeImage(extra.feedbackImage);window.H4ReviewMedia.restoreFeedbackLink(form,extra.feedbackVideoLink);suggestionUsed=extra.suggestionUsed===true;updateAvatar();document.getElementById('h4rf-clear-profile').hidden=!profileImage;document.getElementById('h4rf-feedback-clear').hidden=!feedbackImage;feedbackStatus.textContent=feedbackImage?'Gambar feedback sudah dipilih.':'';charCount.textContent=review.value.length+' / 500';},onRestore:data=>{if(data.resume){openH4ReviewForm();message('Draf dipulihkan. Jika gambar kamera belum masuk, pilih gambar semula.');}}});
+  feedbackDraft=window.H4ReviewMedia.createDraft({key:'h4sx-store-review-draft-v1',container:form,fields:['h4rf-code','h4rf-name','h4rf-rating','h4rf-review'],isOpen:()=>modal.classList.contains('show'),getExtra:()=>({anonymousName:anonymousName.checked,selectedColor,selectedEmoji,profileImage,profileZoom:storeProfileZoom.get(),profileOffsetY:storeProfileZoom.getOffset(),feedbackImage,feedbackVideoLink:window.H4ReviewMedia.getFeedbackLink(form),suggestionUsed}),restoreExtra:extra=>{anonymousName.checked=extra.anonymousName===true;syncNamePreference();selectedColor=colors.includes(extra.selectedColor)?extra.selectedColor:null;selectedEmoji=emojiOptions.includes(extra.selectedEmoji)?extra.selectedEmoji:null;profileImage=window.H4ReviewMedia.safeImage(extra.profileImage);storeProfileZoom.set(extra.profileZoom ?? 100);storeProfileZoom.setOffset(extra.profileOffsetY ?? 0);feedbackImage=window.H4ReviewMedia.safeImage(extra.feedbackImage);window.H4ReviewMedia.restoreFeedbackLink(form,extra.feedbackVideoLink);suggestionUsed=extra.suggestionUsed===true;updateAvatar();document.getElementById('h4rf-clear-profile').hidden=!profileImage;document.getElementById('h4rf-feedback-clear').hidden=!feedbackImage;feedbackStatus.textContent=feedbackImage?'Gambar feedback sudah dipilih.':'';charCount.textContent=review.value.length+' / 500';},onRestore:data=>{if(data.resume){openH4ReviewForm();message('Draf dipulihkan. Jika gambar kamera belum masuk, pilih gambar semula.');}}});
   feedbackDraft.restore();
   form.addEventListener('submit', async event => {
     event.preventDefault();

@@ -2953,10 +2953,6 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   const ratingSuggestionLabel = document.getElementById("ratingSuggestionLabel");
   const ratingSuggestionText = document.getElementById("ratingSuggestionText");
   const btnUseRatingSuggestion = document.getElementById("btnUseRatingSuggestion");
-  const reviewStoryItem = document.getElementById("reviewStoryItem");
-  const reviewStoryTime = document.getElementById("reviewStoryTime");
-  const reviewStoryExperience = document.getElementById("reviewStoryExperience");
-  const btnBuildOwnReview = document.getElementById("btnBuildOwnReview");
   const feedbackImageInput   = document.getElementById("feedbackImageInput");
   const feedbackCameraInput = document.getElementById("feedbackCameraInput");
   const btnCameraFeedbackImage = document.getElementById("btnCameraFeedbackImage");
@@ -3335,28 +3331,6 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     ulasanPelanggan.focus();
   }
 
-  btnBuildOwnReview.addEventListener("click", () => {
-    if (suggestionTyping) return;
-    const item = reviewStoryItem.value.trim();
-    const time = reviewStoryTime.value.trim();
-    const experience = reviewStoryExperience.value.trim();
-    if (!item && !time && !experience) {
-      showToast("Isi pengalaman sebenar dahulu, kemudian susun ayat.", "error");
-      reviewStoryExperience.focus();
-      return;
-    }
-    const finishSentence = value => /[.!?]$/.test(value) ? value : `${value}.`;
-    const parts = [];
-    if (item) parts.push(finishSentence(`Saya beli ${item}`));
-    if (time) parts.push(finishSentence(`Proses mengambil masa ${time}`));
-    if (experience) parts.push(finishSentence(experience));
-    ulasanPelanggan.value = parts.join(" ").slice(0, 500);
-    reviewSuggestionUsed = false;
-    charCounter.textContent = `${ulasanPelanggan.value.length} / 500`;
-    charCounter.classList.toggle("warn", ulasanPelanggan.value.length > 450);
-    ulasanPelanggan.focus();
-  });
-
   const STAR_MOODS = {
     1: { title: "1 / 5 — Lemah", sub: "Aduh, maaf sangat... bagitau kami apa yang tak kena?" },
     2: { title: "2 / 5 — Kurang Memuaskan", sub: "Hmm, maaf buat awak kurang puas hati kali ni." },
@@ -3427,7 +3401,6 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     suggestionTyping = true;
     btnDadu.disabled = true;
     btnUseRatingSuggestion.disabled = true;
-    btnBuildOwnReview.disabled = true;
     pilihBintang.disabled = true;
     butangHantar.disabled = true;
     ulasanPelanggan.readOnly = true;
@@ -3443,7 +3416,6 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
         suggestionTyping = false;
         btnDadu.disabled = false;
         btnUseRatingSuggestion.disabled = false;
-        btnBuildOwnReview.disabled = false;
         pilihBintang.disabled = false;
         butangHantar.disabled = false;
         ulasanPelanggan.readOnly = false;
@@ -3463,7 +3435,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     if (!ulasanPelanggan.value.trim()) reviewSuggestionUsed = false;
   });
 
-  feedbackDraft=window.H4ReviewMedia.createDraft({key:'h4sx-review-draft-v1',container:document.querySelector('.form-col'),fields:['kodVerification','namaPelanggan','pilihBintang','ulasanPelanggan','reviewStoryItem','reviewStoryTime','reviewStoryExperience'],isOpen:()=>true,getExtra:()=>({anonymousReviewName:anonymousReviewName.checked,selectedColor:pilihanWarna,selectedEmoji:pilihanEmoji,profileImage:profileImgB64,profileZoom:formProfileZoom.get(),profileOffsetY:formProfileZoom.getOffset(),feedbackImage:feedbackImgB64,feedbackVideoLink:window.H4ReviewMedia.getFeedbackLink(document.querySelector('.form-col')),suggestionUsed:reviewSuggestionUsed}),restoreExtra:extra=>{anonymousReviewName.checked=extra.anonymousReviewName===true;syncAnonymousName();pilihanWarna=WARNA.includes(extra.selectedColor)?extra.selectedColor:null;pilihanEmoji=EMOJI.includes(extra.selectedEmoji)?extra.selectedEmoji:null;profileImgB64=window.H4ReviewMedia.safeImage(extra.profileImage);formProfileZoom.set(extra.profileZoom ?? 100);formProfileZoom.setOffset(extra.profileOffsetY ?? 0);feedbackImgB64=window.H4ReviewMedia.safeImage(extra.feedbackImage);window.H4ReviewMedia.restoreFeedbackLink(document.querySelector('.form-col'),extra.feedbackVideoLink);reviewSuggestionUsed=extra.suggestionUsed===true;updatePreview();btnClearImg.classList.toggle('show',!!profileImgB64);btnClearFeedbackImage.classList.toggle('show',!!feedbackImgB64);feedbackImagePreview.textContent=feedbackImgB64?'Gambar feedback sudah dipilih.':'';charCounter.textContent=ulasanPelanggan.value.length+' / 500';},onRestore:()=>showToast('Draf dipulihkan. Jika gambar kamera belum masuk, pilih gambar semula.','info')});
+  feedbackDraft=window.H4ReviewMedia.createDraft({key:'h4sx-review-draft-v1',container:document.querySelector('.form-col'),fields:['kodVerification','namaPelanggan','pilihBintang','ulasanPelanggan'],isOpen:()=>true,getExtra:()=>({anonymousReviewName:anonymousReviewName.checked,selectedColor:pilihanWarna,selectedEmoji:pilihanEmoji,profileImage:profileImgB64,profileZoom:formProfileZoom.get(),profileOffsetY:formProfileZoom.getOffset(),feedbackImage:feedbackImgB64,feedbackVideoLink:window.H4ReviewMedia.getFeedbackLink(document.querySelector('.form-col')),suggestionUsed:reviewSuggestionUsed}),restoreExtra:extra=>{anonymousReviewName.checked=extra.anonymousReviewName===true;syncAnonymousName();pilihanWarna=WARNA.includes(extra.selectedColor)?extra.selectedColor:null;pilihanEmoji=EMOJI.includes(extra.selectedEmoji)?extra.selectedEmoji:null;profileImgB64=window.H4ReviewMedia.safeImage(extra.profileImage);formProfileZoom.set(extra.profileZoom ?? 100);formProfileZoom.setOffset(extra.profileOffsetY ?? 0);feedbackImgB64=window.H4ReviewMedia.safeImage(extra.feedbackImage);window.H4ReviewMedia.restoreFeedbackLink(document.querySelector('.form-col'),extra.feedbackVideoLink);reviewSuggestionUsed=extra.suggestionUsed===true;updatePreview();btnClearImg.classList.toggle('show',!!profileImgB64);btnClearFeedbackImage.classList.toggle('show',!!feedbackImgB64);feedbackImagePreview.textContent=feedbackImgB64?'Gambar feedback sudah dipilih.':'';charCounter.textContent=ulasanPelanggan.value.length+' / 500';},onRestore:()=>showToast('Draf dipulihkan. Jika gambar kamera belum masuk, pilih gambar semula.','info')});
   feedbackDraft.restore();
   const reviewUrlParams = new URLSearchParams(window.location.search);
   const urlPrefillCode = String(reviewUrlParams.get("code") || reviewUrlParams.get("token") || "").trim().toUpperCase();
@@ -3508,7 +3480,6 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       kodVerification.value = namaPelanggan.value = ulasanPelanggan.value = "";
       anonymousReviewName.checked = false; syncAnonymousName();
       document.getElementById("adminOfficialReview").checked = false;
-      reviewStoryItem.value = reviewStoryTime.value = reviewStoryExperience.value = "";
       pilihBintang.value = "5";
       syncStarMood(false);
       reviewSuggestionUsed = false;
