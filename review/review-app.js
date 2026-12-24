@@ -2973,7 +2973,8 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   const WARNA = ['#2fa8e0','#7c5cbf','#22c47a','#f0a500','#e05252','#1a4470','#48a89e','#d96fb0'];
   const EMOJI  = ['😀','😎','🔥','🎮','👾','🐉','⚡','💎'];
   let pilihanWarna = null, pilihanEmoji = null, profileImgB64 = null, feedbackImgB64 = null;
-  const DEFAULT_REVIEW_AVATAR_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1798108142/c0c2c570-103c-45d6-a14a-e356fa477edd.png';
+  const ANIMAL_AVATAR_EMOJIS = ['🐱','🐶','🦊','🐼','🐻','🐰','🐨','🦁','🐯','🐸','🐧','🦉','🦄','🐙','🐬','🐹','🐵','🐺'];
+  let defaultAnimalEmoji = ANIMAL_AVATAR_EMOJIS[Math.floor(Math.random() * ANIMAL_AVATAR_EMOJIS.length)];
   let warnaRawak = WARNA[Math.floor(Math.random() * WARNA.length)];
   let feedbackDraft = null;
   const NAMA_AUTO = [
@@ -3016,7 +3017,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const nama  = anonymousReviewName.checked ? "Pelanggan #N" : namaPelanggan.value.trim();
     const warna = pilihanWarna || warnaRawak;
     const officialLogo = adminOk() && !customerPreviewMode && document.getElementById("adminOfficialReview").checked;
-    const previewSrc = officialLogo ? H4SX_LOGO_URL : (profileImgB64 || (pilihanEmoji ? null : DEFAULT_REVIEW_AVATAR_URL));
+    const previewSrc = officialLogo ? H4SX_LOGO_URL : (profileImgB64 || null);
     const letter = avatarPreview.querySelector(".av-letter");
     avatarPreview.style.backgroundColor = warna;
     avatarPreview.classList.toggle("has-profile-image", Boolean(previewSrc));
@@ -3029,7 +3030,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       avatarPreview.insertBefore(img, avatarPreview.querySelector(".av-edit-hint"));
       letter.textContent = "";
     } else {
-      letter.textContent = pilihanEmoji || (nama ? nama.charAt(0).toUpperCase() : "H");
+      letter.textContent = pilihanEmoji || defaultAnimalEmoji;
     }
   }
   namaPelanggan.addEventListener("input", updatePreview);
@@ -3473,7 +3474,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     document.getElementById('reviewSubmissionStatus').textContent='';
     try {
       const dataToSave={nama,anonymous:isAnonymous,bintang,ulasan:ulasan||'Tiada ulasan ditinggalkan.',cadanganDigunakan:gunaCadangan};
-      dataToSave.warnaProfil=pilihanWarna||warnaRawak;if(pilihanEmoji)dataToSave.emojiProfil=pilihanEmoji;if(profileImgB64){dataToSave.profileImg=profileImgB64;dataToSave.profileZoom=formProfileZoom.get();dataToSave.profileOffsetY=formProfileZoom.getOffset();}else if(!pilihanEmoji){dataToSave.profileImg=DEFAULT_REVIEW_AVATAR_URL;}if(feedbackImgB64)dataToSave.feedbackImg=feedbackImgB64;
+      dataToSave.warnaProfil=pilihanWarna||warnaRawak;if(pilihanEmoji)dataToSave.emojiProfil=pilihanEmoji;else if(!profileImgB64)dataToSave.emojiProfil=defaultAnimalEmoji;if(profileImgB64){dataToSave.profileImg=profileImgB64;dataToSave.profileZoom=formProfileZoom.get();dataToSave.profileOffsetY=formProfileZoom.getOffset();}if(feedbackImgB64)dataToSave.feedbackImg=feedbackImgB64;
       const submissionResult=await verifyReviewTurnstile({code:kod,review:dataToSave,official:!isAnonymous&&adminOk()&&!customerPreviewMode&&document.getElementById('adminOfficialReview').checked});
       feedbackDraft?.clear();
       // Reset
@@ -3484,6 +3485,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       syncStarMood(false);
       reviewSuggestionUsed = false;
       pilihanWarna = pilihanEmoji = null;
+      defaultAnimalEmoji = ANIMAL_AVATAR_EMOJIS[Math.floor(Math.random() * ANIMAL_AVATAR_EMOJIS.length)];
       warnaRawak = WARNA[Math.floor(Math.random() * WARNA.length)];
       document.querySelectorAll(".swatch,.emoji-opt").forEach(el=>el.classList.remove("active"));
       clearProfileImg(false); clearFeedbackImage(false); charCounter.textContent = "0 / 500"; updatePreview();
@@ -3952,9 +3954,12 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
 
       const starHtml=Array.from({length:5},(_,si)=>`<span style="color:${si<score?"#f0a500":"#cde"}">${si<score?"★":"☆"}</span>`).join("");
       const avatarLoading = i < 2 ? "eager" : "lazy";
+      const useCuteAnimal = !officialAdminReview && !hasImg && window.H4ReviewPresentation?.hasOnlyAutoEmoji?.(data) && typeof window.H4ReviewPresentation?.animalAvatarDataUrl === 'function';
       const avatarInner=officialAdminReview
         ? `<img src="${H4SX_LOGO_URL}" style="${window.H4ReviewMedia.profileZoomStyle(data.profileZoom ?? 100,data.profileOffsetY ?? 0)}" alt="H4SX Admin" loading="${avatarLoading}" decoding="async"><span class="admin-avatar-shield" aria-label="Admin rasmi"><i class="fa-solid fa-shield-halved"></i></span>`
-        : hasImg ? `<img src="${escapeHtml(data.profileImg)}" style="${window.H4ReviewMedia.profileZoomStyle(data.profileZoom ?? 100,data.profileOffsetY ?? 0)}" alt="" loading="${avatarLoading}" decoding="async">` : escapeHtml(avatarIsi);
+        : hasImg ? `<img src="${escapeHtml(data.profileImg)}" style="${window.H4ReviewMedia.profileZoomStyle(data.profileZoom ?? 100,data.profileOffsetY ?? 0)}" alt="" loading="${avatarLoading}" decoding="async">`
+        : useCuteAnimal ? `<img src="${window.H4ReviewPresentation.animalAvatarDataUrl(rawNama)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="" loading="${avatarLoading}" decoding="async">`
+        : escapeHtml(avatarIsi);
       
       const customBadgeStyle = badgeStyle(data);
       const customBadgeClass = "verified-badge custom-badge" + (data.badgeAnimated === false && data.badgeRainbow !== true ? "" : " is-animated") + (data.badgeRainbow === true ? " is-rainbow" : "");
@@ -4240,8 +4245,11 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     const warna = data.warnaProfil || warnaAuto(rawNama);
     const avatarIsi = data.emojiProfil || rawNama.charAt(0).toUpperCase();
     const officialAdminReview = isOfficialAdminReview(data);
+    const useCuteAnimal = !officialAdminReview && !data.profileImg && window.H4ReviewPresentation?.hasOnlyAutoEmoji?.(data) && typeof window.H4ReviewPresentation?.animalAvatarDataUrl === 'function';
     const avatar = officialAdminReview ? `<img src="${H4SX_LOGO_URL}" style="${window.H4ReviewMedia.profileZoomStyle(data.profileZoom ?? 100,data.profileOffsetY ?? 0)}" alt="H4SX Admin">`
-      : data.profileImg ? `<img src="${escapeHtml(data.profileImg)}" style="${window.H4ReviewMedia.profileZoomStyle(data.profileZoom ?? 100,data.profileOffsetY ?? 0)}" alt="">` : escapeHtml(avatarIsi);
+      : data.profileImg ? `<img src="${escapeHtml(data.profileImg)}" style="${window.H4ReviewMedia.profileZoomStyle(data.profileZoom ?? 100,data.profileOffsetY ?? 0)}" alt="">`
+      : useCuteAnimal ? `<img src="${window.H4ReviewPresentation.animalAvatarDataUrl(rawNama)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="">`
+      : escapeHtml(avatarIsi);
     const stars = "★".repeat(score) + "☆".repeat(5-score);
     const text = data.ulasan && data.ulasan !== "Tiada ulasan ditinggalkan."
       ? data.ulasan.replace(/^cdg\s*[-:]\s*/i, '')

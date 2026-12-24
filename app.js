@@ -6638,10 +6638,13 @@ function showReviewShowcasePopup(item, total) {
   const initials = name.split(' ').map(word => word[0]).join('').toUpperCase().slice(0, 2) || '?';
   const officialAdminReview = reviewPresentation().isOfficialAdmin(item);
   const profileImageUrl = reviewIdentityProfileImageUrl(item);
+  const useCuteAnimal = !profileImageUrl && reviewPresentation().hasOnlyAutoEmoji?.(item) && typeof reviewPresentation().animalAvatarDataUrl === 'function';
   const avatar = profileImageUrl
     ? '<img src="' + escapeHtml(profileImageUrl) + '" style="' + window.H4ReviewMedia.profileZoomStyle(item.profileZoom ?? 100,item.profileOffsetY ?? 0) + '" alt="' + (officialAdminReview ? 'H4SX Admin' : 'Profil ' + escapeHtml(name)) + '">'
-    : escapeHtml(item.emojiProfil || initials);
-  const avatarStyle = item.warnaProfil ? ' style="background:' + escapeHtml(item.warnaProfil) + '"' : '';
+    : useCuteAnimal
+      ? '<img src="' + reviewPresentation().animalAvatarDataUrl(name) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar ' + escapeHtml(name) + '">'
+      : escapeHtml(item.emojiProfil || initials);
+  const avatarStyle = (!useCuteAnimal && item.warnaProfil) ? ' style="background:' + escapeHtml(item.warnaProfil) + '"' : '';
   const roleMarkup = reviewIdentityRole(item);
   const stars = Array(5).fill(0).map((_, index) => '<i class="fa-solid fa-star" style="color:' + (index < rating ? '#fbbf24' : 'rgba(148,163,184,.38)') + '"></i>').join('');
   const videoButton=item.feedbackVideo?'<button id="review-popup-video" type="button" title="Lihat video feedback" aria-label="Lihat video feedback"><i class="fa-solid fa-video"></i></button>':'';
@@ -6918,10 +6921,13 @@ function reviewCardHTML(item) {
     : 'object-fit:cover';
   const officialAdminReview = reviewPresentation().isOfficialAdmin(item);
   const profileImageUrl = reviewIdentityProfileImageUrl(item);
+  const useCuteAnimal = !profileImageUrl && reviewPresentation().hasOnlyAutoEmoji?.(item) && typeof reviewPresentation().animalAvatarDataUrl === 'function';
   const avatar = profileImageUrl
     ? '<img src="' + escapeHtml(profileImageUrl) + '" style="' + zoomStyle + '" alt="' + (officialAdminReview ? 'H4SX Admin' : 'Profil ' + escapeHtml(name)) + '" loading="lazy" decoding="async">'
-    : escapeHtml(item.emojiProfil || reviewCardInitials(name));
-  const avatarStyle = item.warnaProfil ? ' style="background:' + escapeHtml(item.warnaProfil) + '"' : '';
+    : useCuteAnimal
+      ? '<img src="' + reviewPresentation().animalAvatarDataUrl(name) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar ' + escapeHtml(name) + '" loading="lazy" decoding="async">'
+      : escapeHtml(item.emojiProfil || reviewCardInitials(name));
+  const avatarStyle = (!useCuteAnimal && item.warnaProfil) ? ' style="background:' + escapeHtml(item.warnaProfil) + '"' : '';
   const stars = item.hideRating === true
     ? ''
     : '<span class="rv-card-stars">' + Array(5).fill(0).map((_, index) =>
@@ -10865,7 +10871,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let selectedColor = null;
   let selectedEmoji = null;
   let profileImage = null;
-  const DEFAULT_REVIEW_AVATAR_URL = 'https://res.cloudinary.com/grla0hla/image/upload/v1798108142/c0c2c570-103c-45d6-a14a-e356fa477edd.png';
+  const ANIMAL_AVATAR_EMOJIS = ['🐱','🐶','🦊','🐼','🐻','🐰','🐨','🦁','🐯','🐸','🐧','🦉','🦄','🐙','🐬','🐹','🐵','🐺'];
+  let defaultAnimalEmoji = ANIMAL_AVATAR_EMOJIS[Math.floor(Math.random() * ANIMAL_AVATAR_EMOJIS.length)];
   let feedbackImage = null;
   let feedbackDraft = null;
   let suggestionUsed = false;
@@ -10883,8 +10890,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const displayName = anonymousName.checked ? 'Pelanggan #N' : name.value;
     const color = selectedColor || autoColor(displayName);
     avatar.style.backgroundColor = color;
-    avatarText.textContent = selectedEmoji || (displayName.trim().charAt(0).toUpperCase() || 'H');
-    const previewSrc = profileImage || (selectedEmoji ? '' : DEFAULT_REVIEW_AVATAR_URL);
+    avatarText.textContent = selectedEmoji || defaultAnimalEmoji;
+    const previewSrc = profileImage || '';
     avatar.classList.toggle('has-image', Boolean(previewSrc));
     avatarImg.src = previewSrc;
     storeProfileZoom.apply(avatarImg);
@@ -11072,14 +11079,14 @@ document.addEventListener('DOMContentLoaded', () => {
     submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menghantar...';
     try {
       const payload={nama:customerName,anonymous:isAnonymous,bintang:Number(rating.value),ulasan:reviewText||'Tiada ulasan ditinggalkan.',cadanganDigunakan:suggestionUsed};
-      if(selectedColor)payload.warnaProfil=selectedColor;if(selectedEmoji)payload.emojiProfil=selectedEmoji;if(profileImage){payload.profileImg=profileImage;payload.profileZoom=storeProfileZoom.get();payload.profileOffsetY=storeProfileZoom.getOffset();}else if(!selectedEmoji){payload.profileImg=DEFAULT_REVIEW_AVATAR_URL;}if(feedbackImage)payload.feedbackImg=feedbackImage;
+      if(selectedColor)payload.warnaProfil=selectedColor;if(selectedEmoji)payload.emojiProfil=selectedEmoji;else if(!profileImage)payload.emojiProfil=defaultAnimalEmoji;if(profileImage){payload.profileImg=profileImage;payload.profileZoom=storeProfileZoom.get();payload.profileOffsetY=storeProfileZoom.getOffset();}if(feedbackImage)payload.feedbackImg=feedbackImage;
       const submitBody=orderAuthCtx?{orderId:orderAuthCtx.orderId,accessToken:orderAuthCtx.accessToken,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')}:{code:reviewCode,review:payload,official:officialReviewAdmin&&customerName.toLowerCase().includes('h4sx')};
       const submissionResult=await window.H4ReviewSubmit.submit(submitBody,{anchor:submit,adminToken:officialReviewAdmin?await orderAuth.currentUser.getIdToken():null});
       if(orderAuthCtx){markCustomerOrderRated(orderAuthCtx.orderId);activeH4ReviewOrder=null;syncH4ReviewCodeMode();renderCustomerOrderStatus();}
       feedbackDraft?.clear();
       form.reset();
       syncNamePreference();
-      selectedColor = null; selectedEmoji = null; profileImage = null; storeProfileZoom.set(100);storeProfileZoom.setOffset(0); feedbackImage = null; suggestionUsed = false;
+      selectedColor = null; selectedEmoji = null; profileImage = null; defaultAnimalEmoji = ANIMAL_AVATAR_EMOJIS[Math.floor(Math.random() * ANIMAL_AVATAR_EMOJIS.length)]; storeProfileZoom.set(100);storeProfileZoom.setOffset(0); feedbackImage = null; suggestionUsed = false;
       avatar.classList.remove('has-image'); avatarImg.src = ''; feedbackStatus.textContent = ''; charCount.textContent = '0 / 500';
       swatches.querySelectorAll('.h4rf-swatch,.h4rf-emoji').forEach(item => item.classList.remove('active'));
       document.getElementById('h4rf-clear-profile').hidden = true; document.getElementById('h4rf-feedback-clear').hidden = true;
