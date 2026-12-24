@@ -294,8 +294,19 @@
   background: #22c55e;
 }
 
-.h4lca-avatar-dot.is-closed { background: #94a3b8; }
+.h4lca-avatar-dot.is-closed,
+.h4lca-avatar-dot.is-offline { background: #94a3b8; }
 .h4lca-avatar-dot.is-blocked { background: #ef4444; }
+.h4lca-tick {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  vertical-align: middle;
+}
+.h4lca-tick.is-sent { color: #94a3b8; }
+.h4lca-tick.is-read { color: #0ea5e9; }
 
 .h4lca-session-body {
   flex: 1;

@@ -687,6 +687,30 @@
     return ipHashPromise;
   }
 
+  let presenceTimer = 0;
+  let presenceBound = false;
+  function updateBuyerPresence(online) {
+    if (!sessionRef || !sessionMeta || !sessionMeta.createdAt || ipBanned || sessionMeta.blocked === true) return;
+    const sid = getSessionId();
+    const now = Date.now();
+    sessionRef.update({
+      id: sid,
+      buyerOnline: Boolean(online),
+      buyerLastSeenAt: now
+    }).catch(() => {});
+  }
+  function bindBuyerPresence() {
+    if (presenceBound) return;
+    presenceBound = true;
+    const ping = () => updateBuyerPresence(!document.hidden);
+    document.addEventListener('visibilitychange', ping);
+    window.addEventListener('pagehide', () => updateBuyerPresence(false));
+    window.addEventListener('beforeunload', () => updateBuyerPresence(false));
+    presenceTimer = setInterval(() => {
+      if (!document.hidden) updateBuyerPresence(true);
+    }, 25000);
+  }
+
   function bindFirebase() {
     if (boundDb) return true;
     const db = getDb();
@@ -699,6 +723,7 @@
     sessionRef = db.ref(`store/live_chat/sessions/${sid}`);
     messagesRef = db.ref(`store/live_chat/messages/${sid}`);
     ensureIpHash(db);
+    bindBuyerPresence();
 
     db.ref('store/config/liveChatAdminCount').on('value', snap => {
       activeAdminCount = Math.max(0, Math.min(99, Number(snap.val()) || 0));
@@ -706,7 +731,17 @@
     }, () => {});
 
     sessionRef.on('value', snap => {
+      const hadCreated = Boolean(sessionMeta && sessionMeta.createdAt);
       sessionMeta = snap.val() || null;
+      if (!hadCreated && sessionMeta && sessionMeta.createdAt) {
+        updateBuyerPresence(!document.hidden);
+        try {
+          sessionRef.onDisconnect().update({
+            buyerOnline: false,
+            buyerLastSeenAt: firebase.database.ServerValue.TIMESTAMP
+          }).catch(() => {});
+        } catch {}
+      }
       updateLockUI();
       updateImageQuotaUI();
       if (isOpen) renderMessages(lastMsgList);
@@ -740,8 +775,9 @@
         lastSeenCount = adminMsgs;
         unreadCount = 0;
         updateUnreadBadge();
-        if (sessionRef && sessionMeta && sessionMeta.unreadForBuyer) {
-          sessionRef.update({ unreadForBuyer: 0 }).catch(() => {});
+        const latestAdminTs = list.reduce((max, m) => m.sender === 'admin' ? Math.max(max, Number(m.createdAt || 0)) : max, 0);
+        if (sessionRef && sessionMeta && sessionMeta.createdAt && (sessionMeta.unreadForBuyer || latestAdminTs > (Number(sessionMeta.buyerLastReadAt) || 0))) {
+          sessionRef.update({ id: sid, unreadForBuyer: 0, buyerLastReadAt: Math.max(Date.now(), latestAdminTs) }).catch(() => {});
         }
       } else if (lastSeenCount === 0) {
         lastSeenCount = adminMsgs;
@@ -854,8 +890,15 @@
     }
     renderMessages(lastMsgList);
     setTimeout(() => document.getElementById('h4lc-input')?.focus(), 200);
-    if (sessionRef && sessionMeta && sessionMeta.unreadForBuyer) {
-      sessionRef.update({ unreadForBuyer: 0 }).catch(() => {});
+    if (sessionRef && sessionMeta && sessionMeta.createdAt) {
+      const latestAdminTs = lastMsgList.reduce((max, m) => m.sender === 'admin' ? Math.max(max, Number(m.createdAt || 0)) : max, 0);
+      sessionRef.update({
+        id: getSessionId(),
+        unreadForBuyer: 0,
+        buyerLastReadAt: Math.max(Date.now(), latestAdminTs),
+        buyerOnline: true,
+        buyerLastSeenAt: Date.now()
+      }).catch(() => {});
     }
   }
 

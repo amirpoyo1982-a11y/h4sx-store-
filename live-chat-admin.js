@@ -241,6 +241,28 @@
     badge.hidden = total <= 0;
   }
 
+  const ONLINE_TTL_MS = 65000;
+  function sessionDisplayName(s) {
+    return String(s?.buyerName || s?.name || 'Pelawat').trim() || 'Pelawat';
+  }
+  function sessionContextText(ctx) {
+    if (!ctx) return '';
+    if (typeof ctx === 'string') return ctx.trim();
+    if (typeof ctx === 'object') return String(ctx.title || ctx.label || '').trim();
+    return String(ctx).trim();
+  }
+  function isBuyerOnline(s) {
+    if (!s || s.blocked || s.status === 'closed') return false;
+    if (s.buyerOnline === false) return false;
+    const seen = Number(s.buyerLastSeenAt || 0);
+    return seen > 0 && (Date.now() - seen) < ONLINE_TTL_MS;
+  }
+  function buyerDotClass(s, isIpBanned) {
+    if (s?.blocked || isIpBanned) return 'is-blocked';
+    if (s?.status === 'closed') return 'is-closed';
+    return isBuyerOnline(s) ? '' : 'is-offline';
+  }
+
   function filteredSessions() {
     const q = searchQuery.trim().toLowerCase();
     return sessions.filter(s => {
@@ -249,7 +271,7 @@
       if (activeFilter === 'spam' && !(s.spamFlag || s.blocked || isIpBanned)) return false;
       if (activeFilter === 'closed' && s.status !== 'closed') return false;
       if (!q) return true;
-      const hay = `${s.buyerName || ''} ${s.lastMessage || ''} ${s.context || ''} ${s.id || ''}`.toLowerCase();
+      const hay = `${sessionDisplayName(s)} ${s.lastMessage || ''} ${sessionContextText(s.context)} ${s.id || ''}`.toLowerCase();
       return hay.includes(q);
     });
   }
@@ -267,7 +289,10 @@
       const isAct = s.id === activeSid;
       const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
       const typing = isRecent(s.buyerTypingAt);
-      const dotClass = s.blocked || isIpBanned ? 'is-blocked' : (s.status === 'closed' ? 'is-closed' : '');
+      const online = isBuyerOnline(s);
+      const dotClass = buyerDotClass(s, isIpBanned);
+      const name = sessionDisplayName(s);
+      const ctxText = sessionContextText(s.context);
       const tags = [];
       if (unread) tags.push(`<span class="h4lca-pill unread">${unread} baru</span>`);
       if (typing) tags.push('<span class="h4lca-pill typing">menaip…</span>');
@@ -275,16 +300,16 @@
       else if (s.spamFlag) tags.push('<span class="h4lca-pill spam">SPAM</span>');
       if (s.blocked && !isIpBanned) tags.push('<span class="h4lca-pill banned">Disekat</span>');
       else if (s.status === 'closed') tags.push('<span class="h4lca-pill closed">Tutup</span>');
-      else if (!unread && !typing) tags.push('<span class="h4lca-pill open">Aktif</span>');
+      else if (!unread && !typing) tags.push(`<span class="h4lca-pill ${online ? 'open' : 'closed'}">${online ? 'Online' : 'Offline'}</span>`);
 
       return `<button type="button" class="h4lca-session${isAct ? ' active' : ''}" data-sid="${esc(s.id)}">
-        <div class="h4lca-avatar">${esc(getInitial(s.buyerName))}<span class="h4lca-avatar-dot ${dotClass}"></span></div>
+        <div class="h4lca-avatar">${esc(getInitial(name))}<span class="h4lca-avatar-dot ${dotClass}" title="${online ? 'Online di website' : 'Tidak aktif / offline'}"></span></div>
         <div class="h4lca-session-body">
           <div class="h4lca-session-row">
-            <span class="h4lca-session-name">${esc(s.buyerName || 'Pelawat')}</span>
+            <span class="h4lca-session-name">${esc(name)}</span>
             <span class="h4lca-session-time">${esc(fmtTime(s.updatedAt))}</span>
           </div>
-          ${s.context ? `<div class="h4lca-session-ctx">📌 ${esc(s.context)}</div>` : ''}
+          ${ctxText ? `<div class="h4lca-session-ctx">📌 ${esc(ctxText)}</div>` : ''}
           <div class="h4lca-session-preview">${typing ? 'Sedang menaip mesej…' : esc(s.lastMessage || '')}</div>
           <div class="h4lca-session-tags">${tags.join('')}</div>
         </div>
@@ -303,16 +328,20 @@
     const s = sessions.find(x => x.id === activeSid) || { id: activeSid };
     const isIpBanned = Boolean(s.ipHash && bannedIps[s.ipHash]);
     const typing = isRecent(s.buyerTypingAt);
+    const online = isBuyerOnline(s);
+    const name = sessionDisplayName(s);
+    const ctxText = sessionContextText(s.context);
     const imageQuota = Number.isFinite(Number(s.imageQuota)) && Number(s.imageQuota) >= 3 ? Math.min(99, Math.floor(Number(s.imageQuota))) : 3;
     const buyerImageCount = Math.max(0, Number(s.buyerImageCount) || 0);
-    const dotClass = s.blocked || isIpBanned ? 'is-blocked' : (s.status === 'closed' ? 'is-closed' : '');
+    const dotClass = buyerDotClass(s, isIpBanned);
     head.innerHTML = `
       <div class="h4lca-head-left">
-        <div class="h4lca-avatar">${esc(getInitial(s.buyerName))}<span class="h4lca-avatar-dot ${dotClass}"></span></div>
+        <div class="h4lca-avatar">${esc(getInitial(name))}<span class="h4lca-avatar-dot ${dotClass}" title="${online ? 'Online di website' : 'Tidak aktif / offline'}"></span></div>
         <div>
-          <div class="h4lca-head-title">${esc(s.buyerName || 'Pelawat')}${typing ? ' <span class="h4lca-pill typing">menaip…</span>' : ''}</div>
+          <div class="h4lca-head-title">${esc(name)}${typing ? ' <span class="h4lca-pill typing">menaip…</span>' : ''}</div>
           <div class="h4lca-head-sub">
-            ${s.context ? `<span>📌 ${esc(s.context)}</span>` : ''}
+            <span style="color:${online ? '#059669' : '#64748b'};font-weight:700;">${online ? '● Online' : '● Offline'}</span>
+            ${ctxText ? `<span>📌 ${esc(ctxText)}</span>` : ''}
             ${s.ipHash ? `<span>ID: <code>${esc(s.ipHash.slice(0, 10))}</code>${isIpBanned ? ' • <b style="color:#b91c1c;">IP Diban</b>' : ''}</span>` : ''}
           </div>
         </div>
@@ -377,16 +406,23 @@
     }
     const s = sessions.find(x => x.id === activeSid);
     const typing = Boolean(s && isRecent(s.buyerTypingAt));
+    const buyerLastReadAt = Number(s?.buyerLastReadAt) || 0;
     const html = activeMsgList.length ? activeMsgList.map(m => {
       const isAdm = m.sender === 'admin';
       const msgId = esc(m.id || '');
+      const isSeen = isAdm && buyerLastReadAt > 0 && Number(m.createdAt || 0) <= buyerLastReadAt;
+      const tickHtml = isAdm
+        ? (isSeen
+            ? '<span class="h4lca-tick is-read" title="Dibaca pelawat">✓✓</span>'
+            : '<span class="h4lca-tick is-sent" title="Dihantar">✓</span>')
+        : '';
       return `<div class="h4lca-msg ${isAdm ? 'admin' : 'buyer'}" data-msg-id="${msgId}">
         <span class="h4lca-swipe-icon" aria-hidden="true"><i class="fa-solid fa-reply"></i></span>
         <div class="h4lca-msg-row">
           <div class="h4lca-bubble">${messageContent(m, s)}</div>
           <button type="button" class="h4lca-reply-btn" title="Balas mesej" aria-label="Balas mesej"><i class="fa-solid fa-reply"></i></button>
         </div>
-        <span class="h4lca-meta">${isAdm ? 'Admin H4SX' : esc(s?.buyerName || 'Pelawat')} • ${esc(fmtTime(m.createdAt))}</span>
+        <span class="h4lca-meta">${isAdm ? 'Admin H4SX' : esc(sessionDisplayName(s))} • ${esc(fmtTime(m.createdAt))}${tickHtml}</span>
       </div>`;
     }).join('') : '<div class="h4lca-empty"><i class="fa-regular fa-envelope-open"></i><span>Tiada mesej lagi dalam sesi ini.</span></div>';
 
@@ -465,14 +501,20 @@
       createdAt: now
     });
     clearReplyTarget();
-    db.ref(`store/live_chat/sessions/${activeSid}`).update({
+    const sessionUpdate = {
+      id: activeSid,
+      buyerName: sessionDisplayName(s),
+      status: s?.status === 'closed' ? 'closed' : 'open',
+      createdAt: Number(s?.createdAt) || now,
       lastMessage: clean || '📷 Gambar',
       lastSender: 'admin',
       updatedAt: now,
       adminTypingAt: null,
       unreadForAdmin: 0,
       unreadForBuyer: (Number(s?.unreadForBuyer) || 0) + 1
-    });
+    };
+    if (s?.context) sessionUpdate.context = sessionContextText(s.context);
+    db.ref(`store/live_chat/sessions/${activeSid}`).update(sessionUpdate).catch(() => {});
   }
 
   async function pruneOldSessions() {
@@ -629,12 +671,19 @@
     document.getElementById('lc-admin-prune-old')?.addEventListener('click', pruneOldSessions);
     document.getElementById('lc-admin-delete-all')?.addEventListener('click', deleteAllSessions);
 
-    // Keep typing indicators expiring cleanly even if no DB write occurs
+    // Keep typing & online/offline indicators expiring cleanly even if no DB write occurs
     if (!typingRefreshTimer) {
+      let tick = 0;
       typingRefreshTimer = setInterval(() => {
-        if (sessions.some(s => s.buyerTypingAt)) {
+        tick++;
+        const hasTyping = sessions.some(s => s.buyerTypingAt);
+        const shouldRefreshPresence = tick % 6 === 0 && sessions.some(s => s.buyerLastSeenAt);
+        if (hasTyping || shouldRefreshPresence) {
           renderSessionList();
-          if (activeSid) { renderActiveHeader(); renderMessages(); }
+          if (activeSid) {
+            renderActiveHeader();
+            if (hasTyping) renderMessages();
+          }
         }
       }, 2500);
     }
@@ -690,24 +739,35 @@
     const ctxTitle = safeItem ? `${safeOrder} • ${safeItem}`.slice(0, 120) : safeOrder;
     let sid = /^lc_[a-zA-Z0-9_-]{6,64}$/.test(String(liveChatSid || '')) ? String(liveChatSid) : '';
     if (!sid) {
-      const existing = sessions.find(s => String(s.context?.title || '').includes(safeOrder));
+      const existing = sessions.find(s => sessionContextText(s.context).includes(safeOrder));
       sid = existing ? existing.id : ('lc_order_' + safeOrder.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48));
     }
     const existingSession = sessions.find(s => s.id === sid);
     const now = Date.now();
     if (!existingSession) {
+      const newSession = {
+        id: sid,
+        buyerName: safeName,
+        status: 'open',
+        context: ctxTitle,
+        lastMessage: '',
+        createdAt: now,
+        updatedAt: now,
+        unreadForAdmin: 0
+      };
       try {
-        await db.ref(`store/live_chat/sessions/${sid}`).update({
-          name: safeName,
-          status: 'open',
-          context: { label: 'Pesanan', title: ctxTitle },
-          createdAt: now,
-          updatedAt: now
-        });
+        await db.ref(`store/live_chat/sessions/${sid}`).update(newSession);
       } catch (e) {}
-    } else if (!existingSession.context?.title) {
+      if (!sessions.some(s => s.id === sid)) {
+        sessions = [newSession, ...sessions];
+      }
+    } else if (!sessionContextText(existingSession.context) || !existingSession.id || !existingSession.createdAt) {
       db.ref(`store/live_chat/sessions/${sid}`).update({
-        context: { label: 'Pesanan', title: ctxTitle },
+        id: sid,
+        buyerName: sessionDisplayName(existingSession) || safeName,
+        status: existingSession.status === 'closed' ? 'closed' : 'open',
+        context: ctxTitle,
+        createdAt: Number(existingSession.createdAt) || now,
         updatedAt: now
       }).catch(() => {});
     }

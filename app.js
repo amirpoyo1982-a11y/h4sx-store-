@@ -3300,22 +3300,38 @@ function openBusinessHoursModal() {
   const malayToday = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'][clock.dayIndex];
   const openLabel = formatBusinessMinuteLabel(start);
   const closeLabel = formatBusinessMinuteLabel(end);
-  const isManualClosed = config.tutup_manual === true || config.is_closed === true || config.open === false;
+  const rawStatusMode = String(config.store_status_mode || 'auto').trim().toLowerCase();
+  const isManualClosed = rawStatusMode === 'closed' || config.tutup_manual === true || config.is_closed === true || config.open === false;
+  const isManualOpen = rawStatusMode === 'open';
+  const isSlowMode = rawStatusMode === 'slow';
   const autoCheck = shouldStoreCloseAutomatically(config);
-  const isOpen = !isManualClosed && !autoCheck.closed;
+  const isOpen = isManualOpen || isSlowMode || (!isManualClosed && !autoCheck.closed);
+  const statusBadgeText = isManualClosed
+    ? '🔴 TUTUP (Manual)'
+    : isSlowMode
+      ? '🟡 BALASAN IKUT GILIRAN'
+      : isOpen
+        ? '🟢 BUKA'
+        : '🔴 TUTUP';
 
   if (summaryEl) {
     summaryEl.innerHTML =
-      '<div class="bh-summary-box"><span>Status Semasa</span><strong>' + (isOpen ? '🟢 BUKA' : '🔴 TUTUP') + '</strong></div>' +
+      '<div class="bh-summary-box"><span>Status Semasa</span><strong>' + statusBadgeText + '</strong></div>' +
       '<div class="bh-summary-box"><span>Waktu Dibuka</span><strong>' + escapeHtml(openLabel) + '</strong></div>' +
       '<div class="bh-summary-box"><span>Waktu Ditutup</span><strong>' + escapeHtml(closeLabel) + '</strong></div>' +
       '<div class="bh-summary-box"><span>Hari Beroperasi</span><strong>' + openDays.length + ' hari / minggu</strong></div>';
   }
   if (daysEl) {
     daysEl.innerHTML = allDays.map(day => {
-      const closed = closedDays.includes(day);
+      const scheduleClosed = closedDays.includes(day);
       const isToday = day === malayToday;
-      const hoursText = closed ? 'Tutup (Tidak Beroperasi)' : (start !== null && end !== null ? openLabel + ' – ' + closeLabel : 'Ikut pengumuman admin');
+      const closedTodayManual = isManualClosed && isToday;
+      const closed = scheduleClosed || closedTodayManual;
+      const hoursText = closedTodayManual
+        ? 'Tutup Hari Ini (Manual)'
+        : scheduleClosed
+          ? 'Tutup (Tidak Beroperasi)'
+          : (start !== null && end !== null ? openLabel + ' – ' + closeLabel : 'Ikut pengumuman admin');
       return '<div class="bh-day-row ' + (closed ? 'closed' : 'open') + (isToday ? ' today' : '') + '">' +
         '<div><strong>' + day + (isToday ? ' (Hari ini)' : '') + '</strong></div>' +
         '<span class="bh-day-badge">' + escapeHtml(hoursText) + '</span>' +
@@ -3323,9 +3339,13 @@ function openBusinessHoursModal() {
     }).join('');
   }
   if (noteEl) {
-    noteEl.textContent = closedDays.length
-      ? 'Hari tidak beroperasi: ' + closedDays.join(', ') + '. Semua waktu mengikut Zon Masa Malaysia (MYT).'
-      : 'Kedai beroperasi setiap hari (Isnin hingga Ahad) mengikut Zon Masa Malaysia (MYT).';
+    if (isManualClosed) {
+      noteEl.textContent = 'Kedai ditutup secara manual buat sementara waktu. Status tutup pada ' + malayToday + ' (Hari ini) akan bergilir ikut hari semasa (MYT) sehingga admin buka semula.';
+    } else {
+      noteEl.textContent = closedDays.length
+        ? 'Hari tidak beroperasi: ' + closedDays.join(', ') + '. Semua waktu mengikut Zon Masa Malaysia (MYT).'
+        : 'Kedai beroperasi setiap hari (Isnin hingga Ahad) mengikut Zon Masa Malaysia (MYT).';
+    }
   }
   modal.classList.add('show');
 }
