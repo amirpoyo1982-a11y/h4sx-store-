@@ -2977,6 +2977,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   const WARNA = ['#2fa8e0','#7c5cbf','#22c47a','#f0a500','#e05252','#1a4470','#48a89e','#d96fb0'];
   const EMOJI  = ['😀','😎','🔥','🎮','👾','🐉','⚡','💎'];
   let pilihanWarna = null, pilihanEmoji = null, profileImgB64 = null, feedbackImgB64 = null;
+  let warnaRawak = WARNA[Math.floor(Math.random() * WARNA.length)];
   let feedbackDraft = null;
   const NAMA_AUTO = [
     "Aiman", "Hakim", "Danish", "Aqil", "Farish", "Arif", "Nazri",
@@ -3016,7 +3017,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
   const formProfileZoom = window.H4ReviewMedia.createProfileZoom(avatarPreview.closest('.profile-picker-top') || avatarPreview, updatePreview);
   function updatePreview() {
     const nama  = anonymousReviewName.checked ? "Pelanggan #N" : namaPelanggan.value.trim();
-    const warna = pilihanWarna || warnaAuto(nama);
+    const warna = pilihanWarna || warnaRawak;
     const officialLogo = adminOk() && !customerPreviewMode && document.getElementById("adminOfficialReview").checked;
     const previewSrc = officialLogo ? H4SX_LOGO_URL : profileImgB64;
     const letter = avatarPreview.querySelector(".av-letter");
@@ -3355,9 +3356,60 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     ulasanPelanggan.focus();
   });
 
-  pilihBintang.addEventListener("change", syncRatingSuggestion);
+  const STAR_MOODS = {
+    1: { title: "1 / 5 — Lemah", sub: "Aduh, maaf sangat... bagitau kami apa yang tak kena?" },
+    2: { title: "2 / 5 — Kurang Memuaskan", sub: "Hmm, maaf buat awak kurang puas hati kali ni." },
+    3: { title: "3 / 5 — Sederhana", sub: "Okay lah — ada apa-apa yang kami boleh perbaiki?" },
+    4: { title: "4 / 5 — Baik & Memuaskan", sub: "Mantap! Terima kasih sudi sokong H4SX Store." },
+    5: { title: "5 / 5 — Sangat Puas Hati!", sub: "Padu gila! Terima kasih banyak bosku." }
+  };
+  const starMoodWidget = document.getElementById("starMoodWidget");
+  const starMoodTitle = document.getElementById("starMoodTitle");
+  const starMoodSub = document.getElementById("starMoodSub");
+  const starBtns = [...document.querySelectorAll("#starRatingButtons .star-btn")];
+  function syncStarMood(animate = false) {
+    const val = Math.max(1, Math.min(5, parseInt(pilihBintang.value, 10) || 5));
+    const mood = STAR_MOODS[val] || STAR_MOODS[5];
+    if (starMoodWidget) starMoodWidget.dataset.mood = String(val);
+    if (starMoodTitle) starMoodTitle.textContent = mood.title;
+    if (starMoodSub) starMoodSub.textContent = mood.sub;
+    starBtns.forEach((btn, idx) => {
+      const starNum = idx + 1;
+      const active = starNum <= val;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      if (animate && active) {
+        btn.classList.remove("is-pop");
+        void btn.offsetWidth;
+        btn.style.setProperty("--pop-delay", `${idx * 45}ms`);
+        btn.classList.add("is-pop");
+      } else {
+        btn.classList.remove("is-pop");
+      }
+    });
+    if (animate && starMoodWidget) {
+      starMoodWidget.classList.remove("is-reacting");
+      void starMoodWidget.offsetWidth;
+      starMoodWidget.classList.add("is-reacting");
+    }
+  }
+  starBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (pilihBintang.disabled) return;
+      const next = btn.dataset.star || "5";
+      pilihBintang.value = next;
+      pilihBintang.dispatchEvent(new Event("change", { bubbles: true }));
+      syncStarMood(true);
+    });
+  });
+
+  pilihBintang.addEventListener("change", () => {
+    syncRatingSuggestion();
+    syncStarMood(false);
+  });
   btnUseRatingSuggestion.addEventListener("click", useRatingSuggestion);
   syncRatingSuggestion();
+  syncStarMood(false);
 
   let lastDaduIdx = -1;
   let suggestionTyping = false;
@@ -3448,7 +3500,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     document.getElementById('reviewSubmissionStatus').textContent='';
     try {
       const dataToSave={nama,anonymous:isAnonymous,bintang,ulasan:ulasan||'Tiada ulasan ditinggalkan.',cadanganDigunakan:gunaCadangan};
-      if(pilihanWarna)dataToSave.warnaProfil=pilihanWarna;if(pilihanEmoji)dataToSave.emojiProfil=pilihanEmoji;if(profileImgB64){dataToSave.profileImg=profileImgB64;dataToSave.profileZoom=formProfileZoom.get();dataToSave.profileOffsetY=formProfileZoom.getOffset();}if(feedbackImgB64)dataToSave.feedbackImg=feedbackImgB64;
+      dataToSave.warnaProfil=pilihanWarna||warnaRawak;if(pilihanEmoji)dataToSave.emojiProfil=pilihanEmoji;if(profileImgB64){dataToSave.profileImg=profileImgB64;dataToSave.profileZoom=formProfileZoom.get();dataToSave.profileOffsetY=formProfileZoom.getOffset();}if(feedbackImgB64)dataToSave.feedbackImg=feedbackImgB64;
       const submissionResult=await verifyReviewTurnstile({code:kod,review:dataToSave,official:!isAnonymous&&adminOk()&&!customerPreviewMode&&document.getElementById('adminOfficialReview').checked});
       feedbackDraft?.clear();
       // Reset
@@ -3457,8 +3509,10 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       document.getElementById("adminOfficialReview").checked = false;
       reviewStoryItem.value = reviewStoryTime.value = reviewStoryExperience.value = "";
       pilihBintang.value = "5";
+      syncStarMood(false);
       reviewSuggestionUsed = false;
       pilihanWarna = pilihanEmoji = null;
+      warnaRawak = WARNA[Math.floor(Math.random() * WARNA.length)];
       document.querySelectorAll(".swatch,.emoji-opt").forEach(el=>el.classList.remove("active"));
       clearProfileImg(false); clearFeedbackImage(false); charCounter.textContent = "0 / 500"; updatePreview();
 

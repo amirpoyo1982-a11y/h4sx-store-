@@ -1,14 +1,14 @@
-const CACHE_NAME = 'h4sx-pwa-20261224-v118-lc-logo-2027';
+const CACHE_NAME = 'h4sx-pwa-20261224-v121-order-lc';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=review-identity-fix-20261110',
   './styles.css?v=20261224-live-fixes-v2',
   './theme-pro.css?v=20261223-pro-v21',
-  './app.js?v=20261224-update-detect-v2',
+  './app.js?v=20261224-order-lc-v1',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
-  './review-media.js?v=admin-feedback-edit-20261015',
+  './review-media.js?v=20261224-image-only-v1',
   './review-submit-client.js?v=review-submit-recovery2-20261222',
   './live-chat-media.js?v=20261223-chat-image-v1',
   './manifest.webmanifest'

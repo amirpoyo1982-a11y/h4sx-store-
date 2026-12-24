@@ -1043,6 +1043,16 @@ async function submitCustomerOrder(event) {
   button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyemak &amp; Menjana Order ID...';
   try {
     const clientHint = getH4sxClientHint();
+    let liveChatSid = '';
+    try {
+      liveChatSid = localStorage.getItem('h4sx_live_chat_sid') || '';
+      if (!/^lc_[a-zA-Z0-9_-]{8,64}$/.test(liveChatSid)) {
+        const arr = new Uint8Array(8);
+        crypto.getRandomValues(arr);
+        liveChatSid = 'lc_' + Date.now().toString(36) + '_' + Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('h4sx_live_chat_sid', liveChatSid);
+      }
+    } catch (_) { liveChatSid = ''; }
     const response = await fetch('/api/anti-abuse', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1053,6 +1063,7 @@ async function submitCustomerOrder(event) {
         username,
         note,
         clientHint,
+        liveChatSid,
         item: {
           productId: String(item.id),
           variantId: String(item.variantId || ''),

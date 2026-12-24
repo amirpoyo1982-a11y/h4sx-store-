@@ -52,7 +52,7 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/review/review-style.css?v=20261224-polish-v1">
+  <link rel="stylesheet" href="/review/review-style.css?v=20261224-star-mood-v1">
   <link rel="stylesheet" href="/review/review-midmonth.css?v=anonymous-review-20261018">
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
@@ -845,7 +845,9 @@
           </label>
         </div>
 
-        <!-- Profile picker -->
+        <!-- Profile picker (tersembunyi secara lalai supaya borang ringkas) -->
+        <details class="profile-picker-toggle">
+          <summary><i class="fa-solid fa-palette" aria-hidden="true"></i> Sesuaikan Profil &amp; Gambar <span style="font-weight:500;opacity:.75">(pilihan — warna rawak automatik)</span></summary>
         <div class="profile-picker">
           <div class="profile-picker-top">
             <div class="avatar-preview" id="avatarPreview" title="Klik untuk upload gambar">
@@ -891,17 +893,87 @@
             <button class="img-clear-btn" id="btnClearImg" type="button">✕ Buang Gambar Profil</button>
           </div>
         </div>
+        </details>
 
         <div class="form-group">
           <label for="pilihBintang">⭐ Skor Perkhidmatan</label>
-          <div class="star-select-wrap">
-            <select id="pilihBintang">
-              <option value="5">⭐⭐⭐⭐⭐  5 — Sangat Puas Hati</option>
-              <option value="4">⭐⭐⭐⭐  4 — Baik &amp; Memuaskan</option>
-              <option value="3">⭐⭐⭐  3 — Sederhana</option>
-              <option value="2">⭐⭐  2 — Kurang Memuaskan</option>
-              <option value="1">⭐  1 — Lemah</option>
-            </select>
+          <div class="star-mood-widget" id="starMoodWidget" data-mood="5">
+            <div class="star-mood-top">
+              <div class="star-mood-mascot" id="starMoodMascot" aria-hidden="true">
+                <svg class="mascot-svg" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Sparkles (4-5 stars) -->
+                  <g class="m-sparkles">
+                    <path class="m-sp m-sp-1" d="M16 20L18.5 25.5L24 28L18.5 30.5L16 36L13.5 30.5L8 28L13.5 25.5L16 20Z" fill="#f59e0b"/>
+                    <path class="m-sp m-sp-2" d="M80 16L82 20.5L86.5 22.5L82 24.5L80 29L78 24.5L73.5 22.5L78 20.5L80 16Z" fill="#38bdf8"/>
+                    <circle class="m-sp m-sp-3" cx="76" cy="40" r="3" fill="#facc15"/>
+                  </g>
+                  <!-- Heart (5 stars) -->
+                  <path class="m-heart" d="M48 16C45.5 11.5 38 11.5 38 17.5C38 22.5 48 28.5 48 28.5C48 28.5 58 22.5 58 17.5C58 11.5 50.5 11.5 48 16Z" fill="#f43f5e"/>
+                  <!-- Sigh cloud (2 stars) -->
+                  <g class="m-sigh">
+                    <circle cx="77" cy="42" r="5" fill="#cbd5e1"/>
+                    <circle cx="83" cy="44" r="3.8" fill="#cbd5e1"/>
+                    <circle cx="72" cy="45" r="3" fill="#e2e8f0"/>
+                  </g>
+                  <!-- Body / Head -->
+                  <ellipse class="m-shadow" cx="48" cy="84" rx="22" ry="5" fill="rgba(15,42,69,0.12)"/>
+                  <g class="m-head-group">
+                    <circle class="m-face" cx="48" cy="52" r="28" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+                    <!-- Cute ears / headphones accent -->
+                    <circle class="m-ear" cx="22" cy="48" r="7" fill="#0ea5e9" stroke="#0284c7" stroke-width="2.5"/>
+                    <circle class="m-ear" cx="74" cy="48" r="7" fill="#0ea5e9" stroke="#0284c7" stroke-width="2.5"/>
+                    <!-- Blush cheeks -->
+                    <ellipse class="m-blush" cx="32" cy="58" rx="5" ry="3" fill="#fda4af" opacity="0.65"/>
+                    <ellipse class="m-blush" cx="64" cy="58" rx="5" ry="3" fill="#fda4af" opacity="0.65"/>
+                    <!-- Brows -->
+                    <path class="m-brow m-brow-l" d="M31 41Q36 39 40 42" stroke="#0f2a45" stroke-width="2.6" stroke-linecap="round"/>
+                    <path class="m-brow m-brow-r" d="M65 41Q60 39 56 42" stroke="#0f2a45" stroke-width="2.6" stroke-linecap="round"/>
+                    <!-- Eyes (normal / sad / neutral) -->
+                    <g class="m-eyes-normal">
+                      <circle class="m-eye" cx="36" cy="49" r="3.6" fill="#0f2a45"/>
+                      <circle cx="37.2" cy="47.8" r="1.2" fill="#ffffff"/>
+                      <circle class="m-eye" cx="60" cy="49" r="3.6" fill="#0f2a45"/>
+                      <circle cx="61.2" cy="47.8" r="1.2" fill="#ffffff"/>
+                    </g>
+                    <!-- Eyes (happy arcs for 4-5 stars) -->
+                    <g class="m-eyes-happy">
+                      <path d="M31 50Q36 43 41 50" stroke="#0f2a45" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                      <path d="M55 50Q60 43 65 50" stroke="#0f2a45" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                    </g>
+                    <!-- Tears (1-2 stars) -->
+                    <path class="m-tear m-tear-l" d="M33 54C33 54 29 61 29 64C29 66.2 30.8 68 33 68C35.2 68 37 66.2 37 64C37 61 33 54 33 54Z" fill="#38bdf8"/>
+                    <path class="m-tear m-tear-r" d="M63 54C63 54 59 61 59 64C59 66.2 60.8 68 63 68C65.2 68 67 66.2 67 64C67 61 63 54 63 54Z" fill="#38bdf8"/>
+                    <!-- Mouths -->
+                    <path class="m-mouth m-mouth-1" d="M39 67Q48 58 57 67" stroke="#0f2a45" stroke-width="3" stroke-linecap="round" fill="none"/>
+                    <path class="m-mouth m-mouth-2" d="M40 65Q48 60 56 65" stroke="#0f2a45" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    <path class="m-mouth m-mouth-3" d="M41 63L55 63" stroke="#0f2a45" stroke-width="2.8" stroke-linecap="round"/>
+                    <path class="m-mouth m-mouth-4" d="M40 60Q48 68 56 60" stroke="#0f2a45" stroke-width="3" stroke-linecap="round" fill="none"/>
+                    <path class="m-mouth m-mouth-5" d="M38 59C38 69 58 69 58 59Z" fill="#0f2a45"/>
+                    <path class="m-mouth-5-tongue" d="M43 63.5Q48 67.5 53 63.5Q48 61.5 43 63.5Z" fill="#fb7185"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="star-mood-copy">
+                <strong id="starMoodTitle">5 / 5 — Sangat Puas Hati!</strong>
+                <span id="starMoodSub">Padu gila! Terima kasih banyak sokong H4SX Store.</span>
+              </div>
+            </div>
+            <div class="star-rating-buttons" id="starRatingButtons" role="radiogroup" aria-label="Pilih skor bintang">
+              <button type="button" class="star-btn is-active" data-star="1" aria-label="1 bintang" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.29l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg></button>
+              <button type="button" class="star-btn is-active" data-star="2" aria-label="2 bintang" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.29l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg></button>
+              <button type="button" class="star-btn is-active" data-star="3" aria-label="3 bintang" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.29l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg></button>
+              <button type="button" class="star-btn is-active" data-star="4" aria-label="4 bintang" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.29l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg></button>
+              <button type="button" class="star-btn is-active" data-star="5" aria-label="5 bintang" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.29l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg></button>
+            </div>
+            <div class="star-select-wrap sr-only-select">
+              <select id="pilihBintang" tabindex="-1" aria-hidden="true">
+                <option value="5">5 — Sangat Puas Hati</option>
+                <option value="4">4 — Baik &amp; Memuaskan</option>
+                <option value="3">3 — Sederhana</option>
+                <option value="2">2 — Kurang Memuaskan</option>
+                <option value="1">1 — Lemah</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -940,7 +1012,7 @@
         </div>
 
         <div class="form-group feedback-image-picker">
-          <label for="feedbackImageInput">🖼️ Gambar / Video Feedback <span style="font-weight:400;text-transform:none;letter-spacing:0">(pilihan)</span></label>
+          <label for="feedbackImageInput">🖼️ Gambar Feedback <span style="font-weight:400;text-transform:none;letter-spacing:0">(pilihan)</span></label>
           <div class="feedback-image-control">
             <input type="file" id="feedbackImageInput" accept="image/*"><input type="file" id="feedbackCameraInput" accept="image/*" capture="environment"><button class="feedback-image-btn" id="btnCameraFeedbackImage" type="button"><i class="fa-solid fa-camera" aria-hidden="true"></i> Ambil gambar</button>
             <button class="feedback-image-btn" id="btnPickFeedbackImage" type="button">Pilih galeri</button>
@@ -1024,12 +1096,12 @@
 </div>
 
 <script src="/admin-sessions.js?v=integrated-20261011"></script>
-<script src="/review-media.js?v=admin-feedback-edit-20261015"></script>
+<script src="/review-media.js?v=20261224-image-only-v1"></script>
 <script src="/review-submit-client.js?v=review-submit-recovery2-20261222"></script>
 <script src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="/review/review-presentation.js?v=review-identity-fix-20261110"></script>
-<script type="module" src="/review/review-app.js?v=20261223-review-push-fix"></script>
+<script type="module" src="/review/review-app.js?v=20261224-star-mood-v1"></script>
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>
 </body>
 </html>

@@ -679,6 +679,50 @@
     });
   }
 
+  async function openOrderChat({ orderId, customerName, itemName, liveChatSid } = {}) {
+    const db = getDb();
+    if (!db || !orderId) return;
+    startInbox();
+    document.querySelector('[data-tab="livechat"]')?.click();
+    const safeOrder = String(orderId).trim();
+    const safeName = String(customerName || 'Pelanggan').trim();
+    const safeItem = String(itemName || '').trim();
+    const ctxTitle = safeItem ? `${safeOrder} • ${safeItem}`.slice(0, 120) : safeOrder;
+    let sid = /^lc_[a-zA-Z0-9_-]{6,64}$/.test(String(liveChatSid || '')) ? String(liveChatSid) : '';
+    if (!sid) {
+      const existing = sessions.find(s => String(s.context?.title || '').includes(safeOrder));
+      sid = existing ? existing.id : ('lc_order_' + safeOrder.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48));
+    }
+    const existingSession = sessions.find(s => s.id === sid);
+    const now = Date.now();
+    if (!existingSession) {
+      try {
+        await db.ref(`store/live_chat/sessions/${sid}`).update({
+          name: safeName,
+          status: 'open',
+          context: { label: 'Pesanan', title: ctxTitle },
+          createdAt: now,
+          updatedAt: now
+        });
+      } catch (e) {}
+    } else if (!existingSession.context?.title) {
+      db.ref(`store/live_chat/sessions/${sid}`).update({
+        context: { label: 'Pesanan', title: ctxTitle },
+        updatedAt: now
+      }).catch(() => {});
+    }
+    openSession(sid);
+    const input = document.getElementById('lc-admin-input');
+    if (input) {
+      if (!input.value.trim()) {
+        input.value = `Hai ${safeName}! Admin H4SX sini pasal pesanan ${safeOrder}${safeItem ? ' (' + safeItem + ')' : ''}. Boleh balas sini untuk proses claim item ya 😊`;
+      }
+      setTimeout(() => { input.focus(); input.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 120);
+    }
+  }
+
+  window.H4SXLiveChatAdmin = { openOrderChat };
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', waitForAuth);
   else waitForAuth();
 })();

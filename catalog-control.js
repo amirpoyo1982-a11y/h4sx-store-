@@ -2153,6 +2153,7 @@ function renderCustomerOrders() {
       '<label>Password Email<input data-delivery-field="emailPassword" value="' + escapeHtml(delivery.emailPassword || '') + '" placeholder="Password email jika perlu"></label>' +
       '<label class="wide">License / Kod Pengaktifan<input data-delivery-field="licenseKey" value="' + escapeHtml(delivery.licenseKey || '') + '" placeholder="License key atau kod aktivasi aplikasi"></label></div><button class="primary" data-action="save-customer-delivery" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-shield-halved"></i> Simpan Maklumat Serahan</button></div>' +
       '<div class="customer-order-row-actions"><select data-order-status="' + escapeHtml(order.id) + '">' + statusOptions + '</select><button class="primary" data-action="save-customer-order" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-floppy-disk"></i> Simpan status</button>' +
+      '<button type="button" class="ghost order-livechat-btn" data-action="livechat-order" data-id="' + escapeHtml(order.id) + '" title="' + (privateData.liveChatSid ? 'Terus chat pelanggan (linked ke Live Chat)' : 'Buka / mula Live Chat untuk pesanan ini') + '"><i class="fa-solid fa-comments"></i> Live Chat' + (privateData.liveChatSid ? ' ●' : '') + '</button>' +
       (['Menunggu Pengesahan','Pesanan anda sedang disahkan'].includes(status) ? '<button class="confirm-payment" data-action="confirm-customer-payment" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-check-double"></i> Confirm Bayaran</button>' : '') +
       (order.customerId || privateData.phone ? '<button class="ghost" data-action="moderate-customer" data-target="' + escapeHtml(order.customerId || privateData.phone || '') + '"><i class="fa-solid fa-shield-halved"></i> Amaran / Ban</button>' : '') +
       '<button class="delete-customer-order" data-action="delete-customer-order" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-trash"></i> Delete</button></div></article>';
@@ -2398,6 +2399,23 @@ byId('customer-orders-list').addEventListener('click', event => {
   if (button.dataset.action === 'save-customer-order-note') return updateCustomerOrderAdminNote(orderId, button);
   if (button.dataset.action === 'save-customer-delivery') return saveCustomerOrderDelivery(orderId, button);
   if (button.dataset.action === 'copy-delivery-access') return copyCustomerDeliveryAccess(orderId, button);
+  if (button.dataset.action === 'livechat-order') {
+    const order = customerOrders.find(o => o.id === orderId);
+    const privateData = customerOrderPrivate[orderId] || {};
+    const items = order ? (Array.isArray(order.items) ? order.items : Object.values(order.items || {})) : [];
+    const itemName = items.map(i => i.name + (Number(i.qty || 1) > 1 ? ' ×' + Number(i.qty) : '')).join(', ');
+    if (window.H4SXLiveChatAdmin?.openOrderChat) {
+      window.H4SXLiveChatAdmin.openOrderChat({
+        orderId,
+        customerName: privateData.customerName || privateData.username || 'Pelanggan',
+        itemName,
+        liveChatSid: privateData.liveChatSid || ''
+      });
+    } else {
+      notify('Tab Live Chat belum sedia. Cuba buka tab Live Chat dahulu.');
+    }
+    return;
+  }
   if (button.dataset.action === 'save-customer-order') {
     const status = document.querySelector('[data-order-status="' + CSS.escape(orderId) + '"]')?.value;
     if (status) updateCustomerOrderStatus(orderId, status, button);
