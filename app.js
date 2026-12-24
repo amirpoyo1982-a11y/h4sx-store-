@@ -3307,7 +3307,7 @@ function openBusinessHoursModal() {
   const autoCheck = shouldStoreCloseAutomatically(config);
   const isOpen = isManualOpen || isSlowMode || (!isManualClosed && !autoCheck.closed);
   const statusBadgeText = isManualClosed
-    ? '🔴 TUTUP (Manual)'
+    ? '🔴 TUTUP'
     : isSlowMode
       ? '🟡 BALASAN IKUT GILIRAN'
       : isOpen
@@ -3328,7 +3328,7 @@ function openBusinessHoursModal() {
       const closedTodayManual = isManualClosed && isToday;
       const closed = scheduleClosed || closedTodayManual;
       const hoursText = closedTodayManual
-        ? 'Tutup Hari Ini (Manual)'
+        ? 'Tutup Hari Ini'
         : scheduleClosed
           ? 'Tutup (Tidak Beroperasi)'
           : (start !== null && end !== null ? openLabel + ' – ' + closeLabel : 'Ikut pengumuman admin');
@@ -3340,7 +3340,7 @@ function openBusinessHoursModal() {
   }
   if (noteEl) {
     if (isManualClosed) {
-      noteEl.textContent = 'Kedai ditutup secara manual buat sementara waktu. Status tutup pada ' + malayToday + ' (Hari ini) akan bergilir ikut hari semasa (MYT) sehingga admin buka semula.';
+      noteEl.textContent = 'Kedai ditutup buat sementara waktu. Status akan dikemas kini apabila kedai dibuka semula (MYT).';
     } else {
       noteEl.textContent = closedDays.length
         ? 'Hari tidak beroperasi: ' + closedDays.join(', ') + '. Semua waktu mengikut Zon Masa Malaysia (MYT).'
