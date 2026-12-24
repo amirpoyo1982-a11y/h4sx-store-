@@ -35,18 +35,9 @@ import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.8.0/fireb
   }
 
 
-  // -- Light Dark mode ---------------------------------
-  const btnThemeToggle = document.getElementById("btnThemeToggle");
-  function setThemeMode(mode) {
-    const safeMode = mode === "dark" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", safeMode);
-    try { localStorage.setItem("h4sxTheme", safeMode); } catch(e) {}
-    if (btnThemeToggle) btnThemeToggle.textContent = safeMode === "dark" ? "Dark" : "Light";
-  }
-  setThemeMode(document.documentElement.getAttribute("data-theme") || "light");
-  btnThemeToggle?.addEventListener("click", () => {
-    setThemeMode(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
-  });
+  // -- Light mode only ---------------------------------
+  document.documentElement.setAttribute("data-theme", "light");
+  try { localStorage.removeItem("h4sxTheme"); } catch(e) {}
 
   // -- Hard refresh --------------------------------------
   const btnHardRefreshReview = document.getElementById("btnHardRefreshReview");
