@@ -1,11 +1,18 @@
-const CACHE_NAME = 'h4sx-pwa-20261224-v132-rv-refresh';
+const CACHE_NAME = 'h4sx-pwa-20261224-v133-chibi-rating';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=20261224-kawaii-sky-v2',
-  './styles.css?v=20261224-h4rf-split-v1',
+  './styles.css?v=20261224-chibi-v1',
+  './review/chibi-rating.css?v=20261224-chibi-v1',
+  './review/chibi-rating.js?v=20261224-chibi-v1',
+  './assets/chibi-rating/chibi-rating-1.webp',
+  './assets/chibi-rating/chibi-rating-2.webp',
+  './assets/chibi-rating/chibi-rating-3.webp',
+  './assets/chibi-rating/chibi-rating-4.webp',
+  './assets/chibi-rating/chibi-rating-5.webp',
   './theme-pro.css?v=20261223-pro-v21',
-  './app.js?v=20261224-rv-refresh-v5',
+  './app.js?v=20261224-chibi-v1',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=20261224-image-only-v1',

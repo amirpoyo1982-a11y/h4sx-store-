@@ -3359,6 +3359,10 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
       void starMoodWidget.offsetWidth;
       starMoodWidget.classList.add("is-reacting");
     }
+    const chibiStage = document.getElementById("reviewChibiStage");
+    if (chibiStage && window.H4SXChibiRating) {
+      window.H4SXChibiRating.setStar(chibiStage, val);
+    }
   }
   starBtns.forEach(btn => {
     btn.addEventListener("click", () => {

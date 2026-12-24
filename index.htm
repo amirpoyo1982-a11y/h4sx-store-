@@ -73,11 +73,13 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261224-h4rf-split-v1">
+  <link rel="stylesheet" href="styles.css?v=20261224-chibi-v1">
+  <link rel="stylesheet" href="/review/chibi-rating.css?v=20261224-chibi-v1">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
   <link rel="stylesheet" href="theme-pro.css?v=20261223-pro-v21">
   <link rel="stylesheet" href="live-chat.css?v=20261224-lc-logo-2027">
+  <script src="/review/chibi-rating.js?v=20261224-chibi-v1" defer></script>
 </head>
 <body class="market-layout-v2">
 <div id="h4sx-intro-host" class="h4sx-intro-host" role="dialog" aria-modal="true" aria-label="Selamat datang ke H4SX Store">
@@ -492,47 +494,18 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
                 <span><i class="fa-solid fa-star"></i> Skor Perkhidmatan</span>
                 <div class="h4rf-mood-top">
                   <div class="h4rf-mood-mascot" id="h4rf-mood-mascot" aria-hidden="true">
-                    <svg class="h4rf-mascot-svg" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <g class="m-sparkles">
-                        <path class="m-sp m-sp-1" d="M16 20L18.5 25.5L24 28L18.5 30.5L16 36L13.5 30.5L8 28L13.5 25.5L16 20Z" fill="#f59e0b"/>
-                        <path class="m-sp m-sp-2" d="M80 16L82 20.5L86.5 22.5L82 24.5L80 29L78 24.5L73.5 22.5L78 20.5L80 16Z" fill="#38bdf8"/>
-                        <circle class="m-sp m-sp-3" cx="76" cy="40" r="3" fill="#facc15"/>
-                      </g>
-                      <path class="m-heart" d="M48 16C45.5 11.5 38 11.5 38 17.5C38 22.5 48 28.5 48 28.5C48 28.5 58 22.5 58 17.5C58 11.5 50.5 11.5 48 16Z" fill="#f43f5e"/>
-                      <g class="m-sigh">
-                        <circle cx="77" cy="42" r="5" fill="#cbd5e1"/>
-                        <circle cx="83" cy="44" r="3.8" fill="#cbd5e1"/>
-                        <circle cx="72" cy="45" r="3" fill="#e2e8f0"/>
-                      </g>
-                      <ellipse class="m-shadow" cx="48" cy="84" rx="22" ry="5" fill="rgba(15,42,69,0.12)"/>
-                      <g class="m-head-group">
-                        <circle class="m-face" cx="48" cy="52" r="28" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
-                        <circle class="m-ear" cx="22" cy="48" r="7" fill="#0ea5e9" stroke="#0284c7" stroke-width="2.5"/>
-                        <circle class="m-ear" cx="74" cy="48" r="7" fill="#0ea5e9" stroke="#0284c7" stroke-width="2.5"/>
-                        <ellipse class="m-blush" cx="32" cy="58" rx="5" ry="3" fill="#fda4af" opacity="0.65"/>
-                        <ellipse class="m-blush" cx="64" cy="58" rx="5" ry="3" fill="#fda4af" opacity="0.65"/>
-                        <path class="m-brow m-brow-l" d="M31 41Q36 39 40 42" stroke="#0f2a45" stroke-width="2.6" stroke-linecap="round"/>
-                        <path class="m-brow m-brow-r" d="M65 41Q60 39 56 42" stroke="#0f2a45" stroke-width="2.6" stroke-linecap="round"/>
-                        <g class="m-eyes-normal">
-                          <circle class="m-eye" cx="36" cy="49" r="3.6" fill="#0f2a45"/>
-                          <circle cx="37.2" cy="47.8" r="1.2" fill="#ffffff"/>
-                          <circle class="m-eye" cx="60" cy="49" r="3.6" fill="#0f2a45"/>
-                          <circle cx="61.2" cy="47.8" r="1.2" fill="#ffffff"/>
-                        </g>
-                        <g class="m-eyes-happy">
-                          <path d="M31 50Q36 43 41 50" stroke="#0f2a45" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-                          <path d="M55 50Q60 43 65 50" stroke="#0f2a45" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-                        </g>
-                        <path class="m-tear m-tear-l" d="M33 54C33 54 29 61 29 64C29 66.2 30.8 68 33 68C35.2 68 37 66.2 37 64C37 61 33 54 33 54Z" fill="#38bdf8"/>
-                        <path class="m-tear m-tear-r" d="M63 54C63 54 59 61 59 64C59 66.2 60.8 68 63 68C65.2 68 67 66.2 67 64C67 61 63 54 63 54Z" fill="#38bdf8"/>
-                        <path class="m-mouth m-mouth-1" d="M39 67Q48 58 57 67" stroke="#0f2a45" stroke-width="3" stroke-linecap="round" fill="none"/>
-                        <path class="m-mouth m-mouth-2" d="M40 65Q48 60 56 65" stroke="#0f2a45" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-                        <path class="m-mouth m-mouth-3" d="M41 63L55 63" stroke="#0f2a45" stroke-width="2.8" stroke-linecap="round"/>
-                        <path class="m-mouth m-mouth-4" d="M40 60Q48 68 56 60" stroke="#0f2a45" stroke-width="3" stroke-linecap="round" fill="none"/>
-                        <path class="m-mouth m-mouth-5" d="M38 59C38 69 58 69 58 59Z" fill="#0f2a45"/>
-                        <path class="m-mouth-5-tongue" d="M43 63.5Q48 67.5 53 63.5Q48 61.5 43 63.5Z" fill="#fb7185"/>
-                      </g>
-                    </svg>
+                    <div class="h4chibi-stage" id="h4rf-chibi-stage" data-star="5">
+                      <div class="h4chibi-aura"></div>
+                      <img class="h4chibi-img mood-5" src="/assets/chibi-rating/chibi-rating-5.webp" alt="Mood rating">
+                      <div class="h4chibi-fx">
+                        <span class="h4chibi-p h4chibi-tear t1">💧</span>
+                        <span class="h4chibi-p h4chibi-tear t2">💧</span>
+                        <span class="h4chibi-p h4chibi-spark s1">✨</span>
+                        <span class="h4chibi-p h4chibi-spark s2">💙</span>
+                        <span class="h4chibi-p h4chibi-spark s3">⭐</span>
+                        <span class="h4chibi-p h4chibi-spark s4">✨</span>
+                      </div>
+                    </div>
                   </div>
                   <div class="h4rf-mood-copy">
                     <strong class="h4rf-star-label" id="h4rf-star-label">5 / 5 — Sangat Puas Hati!</strong>
@@ -1458,7 +1431,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
-<script defer src="app.js?v=20261224-rv-refresh-v5"></script>
+<script defer src="app.js?v=20261224-chibi-v1"></script>
 <script defer src="live-chat.js?v=20261224-lc-auto-open-v3"></script>
 
 

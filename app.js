@@ -11241,6 +11241,10 @@ else startMojibakeRepair();
       void field.offsetWidth;
       field.classList.add('is-reacting');
     }
+    const chibiStage = document.getElementById('h4rf-chibi-stage');
+    if (chibiStage && window.H4SXChibiRating) {
+      window.H4SXChibiRating.setStar(chibiStage, score);
+    }
   }
   function bind() {
     const picker = document.getElementById('h4rf-star-picker');

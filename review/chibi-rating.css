@@ -1,0 +1,107 @@
+/* H4SX Store — Girl Chibi Rating Mood Animations */
+.h4chibi-stage {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.h4chibi-aura {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56,189,248,.26) 0%, transparent 72%);
+  pointer-events: none;
+  transition: background .3s ease;
+}
+.h4chibi-stage[data-star="1"] .h4chibi-aura { background: radial-gradient(circle, rgba(100,116,139,.25) 0%, transparent 70%); }
+.h4chibi-stage[data-star="2"] .h4chibi-aura { background: radial-gradient(circle, rgba(148,163,184,.22) 0%, transparent 70%); }
+.h4chibi-stage[data-star="5"] .h4chibi-aura {
+  background: radial-gradient(circle, rgba(14,165,233,.40) 0%, rgba(250,204,21,.16) 45%, transparent 72%);
+  animation: h4chibiAuraPulse 1.8s ease-in-out infinite;
+}
+.h4chibi-img {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 6px 10px rgba(2,132,199,.18));
+  will-change: transform;
+}
+.h4chibi-img.swap-pop { animation: h4chibiSwapPop .32s cubic-bezier(.22,1.4,.36,1) !important; }
+.h4chibi-img.mood-1 { animation: h4chibiSobShake 0.42s ease-in-out infinite; }
+.h4chibi-img.mood-2 { animation: h4chibiSighSway 2.4s ease-in-out infinite; }
+.h4chibi-img.mood-3 { animation: h4chibiCalmBob 2.6s ease-in-out infinite; }
+.h4chibi-img.mood-4 { animation: h4chibiHappySway 1.7s ease-in-out infinite; }
+.h4chibi-img.mood-5 { animation: h4chibiJoyJump 1.15s cubic-bezier(.28,.84,.42,1) infinite; }
+
+.h4chibi-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.h4chibi-p {
+  position: absolute;
+  font-size: 12px;
+  opacity: 0;
+}
+.h4chibi-stage[data-star="1"] .h4chibi-tear { animation: h4chibiTearDrop 1.2s ease-in infinite; }
+.h4chibi-tear.t1 { left: 10px; top: 42px; animation-delay: 0s; }
+.h4chibi-tear.t2 { right: 12px; top: 45px; animation-delay: .55s; }
+.h4chibi-stage[data-star="5"] .h4chibi-spark { animation: h4chibiSparkFloat 1.5s ease-in-out infinite; }
+.h4chibi-stage[data-star="4"] .h4chibi-spark.s1,
+.h4chibi-stage[data-star="4"] .h4chibi-spark.s2 { animation: h4chibiSparkFloat 2.1s ease-in-out infinite; }
+.h4chibi-spark.s1 { left: 2px; top: 10px; animation-delay: 0s; }
+.h4chibi-spark.s2 { right: 2px; top: 8px; animation-delay: .45s; }
+.h4chibi-spark.s3 { left: 8px; bottom: 10px; animation-delay: .9s; }
+.h4chibi-spark.s4 { right: 6px; bottom: 10px; animation-delay: .25s; }
+
+@keyframes h4chibiSwapPop {
+  0% { transform: scale(.72) translateY(6px); opacity: .5; }
+  60% { transform: scale(1.08) translateY(-3px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes h4chibiSobShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-2px, 1px) rotate(-1.6deg); }
+  45% { transform: translate(2px, -1px) rotate(1.6deg); }
+  70% { transform: translate(-1.5px, 1.5px) rotate(-1deg); }
+}
+@keyframes h4chibiSighSway {
+  0%, 100% { transform: translateY(0) rotate(-1.8deg) scale(1); }
+  50% { transform: translateY(3px) rotate(1.2deg) scale(.98, .96); }
+}
+@keyframes h4chibiCalmBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes h4chibiHappySway {
+  0%, 100% { transform: translateY(0) rotate(-2.5deg); }
+  50% { transform: translateY(-5px) rotate(2.5deg); }
+}
+@keyframes h4chibiJoyJump {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(2px) scale(1.05, .94); }
+  45% { transform: translateY(-10px) scale(.97, 1.05) rotate(2deg); }
+  68% { transform: translateY(-3px) scale(1.02, .98) rotate(-2deg); }
+  84% { transform: translateY(-6px) scale(1); }
+}
+@keyframes h4chibiAuraPulse {
+  0%, 100% { transform: scale(.96); opacity: .78; }
+  50% { transform: scale(1.14); opacity: 1; }
+}
+@keyframes h4chibiTearDrop {
+  0% { transform: translateY(0) scale(.7); opacity: 0; }
+  20% { opacity: .95; }
+  100% { transform: translateY(28px) scale(1); opacity: 0; }
+}
+@keyframes h4chibiSparkFloat {
+  0%, 100% { transform: translateY(3px) scale(.6) rotate(0deg); opacity: 0; }
+  45% { transform: translateY(-5px) scale(1.08) rotate(12deg); opacity: 1; }
+  85% { transform: translateY(-10px) scale(.8) rotate(-8deg); opacity: 0; }
+}

@@ -13284,9 +13284,9 @@ body {
   text-align: left;
 }
 .h4rf-mood-mascot {
-  width: 72px;
-  height: 72px;
-  flex: 0 0 72px;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 96px;
   display: grid;
   place-items: center;
 }
