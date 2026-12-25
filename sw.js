@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261224-v133-chibi-rating';
+const CACHE_NAME = 'h4sx-pwa-20261225-v134-bh-clean';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -12,7 +12,7 @@ const APP_SHELL = [
   './assets/chibi-rating/chibi-rating-4.webp',
   './assets/chibi-rating/chibi-rating-5.webp',
   './theme-pro.css?v=20261223-pro-v21',
-  './app.js?v=20261224-chibi-v1',
+  './app.js?v=20261225-bh-clean-v1',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
   './review-media.js?v=20261224-image-only-v1',

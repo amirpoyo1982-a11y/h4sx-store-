@@ -3325,13 +3325,10 @@ function openBusinessHoursModal() {
     daysEl.innerHTML = allDays.map(day => {
       const scheduleClosed = closedDays.includes(day);
       const isToday = day === malayToday;
-      const closedTodayManual = isManualClosed && isToday;
-      const closed = scheduleClosed || closedTodayManual;
-      const hoursText = closedTodayManual
-        ? 'Tutup Hari Ini'
-        : scheduleClosed
-          ? 'Tutup (Tidak Beroperasi)'
-          : (start !== null && end !== null ? openLabel + ' – ' + closeLabel : 'Ikut pengumuman admin');
+      const closed = scheduleClosed;
+      const hoursText = scheduleClosed
+        ? 'Tutup (Tidak Beroperasi)'
+        : (start !== null && end !== null ? openLabel + ' – ' + closeLabel : 'Ikut pengumuman admin');
       return '<div class="bh-day-row ' + (closed ? 'closed' : 'open') + (isToday ? ' today' : '') + '">' +
         '<div><strong>' + day + (isToday ? ' (Hari ini)' : '') + '</strong></div>' +
         '<span class="bh-day-badge">' + escapeHtml(hoursText) + '</span>' +

@@ -296,6 +296,7 @@
       const tags = [];
       if (unread) tags.push(`<span class="h4lca-pill unread">${unread} baru</span>`);
       if (typing) tags.push('<span class="h4lca-pill typing">menaip…</span>');
+      if (s.awaitingAdminAccept === true || Number(s.pendingBuyerMsgs) >= 3) tags.push('<span class="h4lca-pill spam">Tunggu Accept</span>');
       if (isIpBanned) tags.push('<span class="h4lca-pill banned">IP Diban</span>');
       else if (s.spamFlag) tags.push('<span class="h4lca-pill spam">SPAM</span>');
       if (s.blocked && !isIpBanned) tags.push('<span class="h4lca-pill banned">Disekat</span>');
@@ -333,6 +334,8 @@
     const ctxText = sessionContextText(s.context);
     const imageQuota = Number.isFinite(Number(s.imageQuota)) && Number(s.imageQuota) >= 3 ? Math.min(99, Math.floor(Number(s.imageQuota))) : 3;
     const buyerImageCount = Math.max(0, Number(s.buyerImageCount) || 0);
+    const pendingMsgs = Math.max(0, Number(s.pendingBuyerMsgs) || 0);
+    const needsAccept = s.awaitingAdminAccept === true || pendingMsgs >= 3;
     const dotClass = buyerDotClass(s, isIpBanned);
     head.innerHTML = `
       <div class="h4lca-head-left">
@@ -347,6 +350,8 @@
         </div>
       </div>
       <div class="h4lca-head-actions">
+        ${pendingMsgs > 0 || needsAccept ? `<span class="h4lca-image-quota" style="${needsAccept ? 'background:#fef3c7;color:#92400e;border-color:#fcd34d;' : ''}">Had mesej ${pendingMsgs}/3</span>` : ''}
+        ${needsAccept || pendingMsgs > 0 ? '<button type="button" class="h4lca-act-btn ok" id="lc-admin-accept-chat"><i class="fa-solid fa-check"></i> Terima Chat</button>' : ''}
         <span class="h4lca-image-quota">Gambar buyer ${buyerImageCount}/${imageQuota}</span>
         ${imageQuota < 99 ? '<button type="button" class="h4lca-act-btn" id="lc-admin-add-image-quota"><i class="fa-solid fa-plus"></i> Tambah 1 kuota gambar</button>' : ''}
         <button type="button" class="h4lca-act-btn ${s.status === 'closed' ? 'ok' : ''}" id="lc-admin-toggle-close"><i class="fa-solid ${s.status === 'closed' ? 'fa-lock-open' : 'fa-circle-check'}"></i> ${s.status === 'closed' ? 'Buka Semula' : 'Tutup Sesi'}</button>
@@ -354,6 +359,14 @@
         ${s.ipHash ? `<button type="button" class="h4lca-act-btn ${isIpBanned ? 'ok' : 'danger'}" id="lc-admin-toggle-ip-ban"><i class="fa-solid fa-ban"></i> ${isIpBanned ? 'Nyahban IP' : 'Ban IP'}</button>` : ''}
         <button type="button" class="h4lca-act-btn danger" id="lc-admin-delete" title="Padam sesi ini"><i class="fa-solid fa-trash"></i></button>
       </div>`;
+    document.getElementById('lc-admin-accept-chat')?.addEventListener('click', () => {
+      db?.ref(`store/live_chat/sessions/${activeSid}`).update({
+        id: activeSid,
+        pendingBuyerMsgs: 0,
+        awaitingAdminAccept: false,
+        adminAcceptedAt: Date.now()
+      }).then(() => notify('Chat diterima. Pelanggan boleh hantar mesej semula.')).catch(() => {});
+    });
     document.getElementById('lc-admin-add-image-quota')?.addEventListener('click', async () => {
       if (!db) return;
       const button = document.getElementById('lc-admin-add-image-quota');
@@ -511,7 +524,10 @@
       updatedAt: now,
       adminTypingAt: null,
       unreadForAdmin: 0,
-      unreadForBuyer: (Number(s?.unreadForBuyer) || 0) + 1
+      unreadForBuyer: (Number(s?.unreadForBuyer) || 0) + 1,
+      pendingBuyerMsgs: 0,
+      awaitingAdminAccept: false,
+      adminAcceptedAt: now
     };
     if (s?.context) sessionUpdate.context = sessionContextText(s.context);
     db.ref(`store/live_chat/sessions/${activeSid}`).update(sessionUpdate).catch(() => {});

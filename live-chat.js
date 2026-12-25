@@ -101,6 +101,18 @@
     return 'open';
   }
 
+  const RESTRICTED_MSG_LIMIT = 3;
+  function isRestrictedStatusMode() {
+    const mode = getStoreStatusMode();
+    return mode === 'closed' || mode === 'slow';
+  }
+  function getPendingBuyerCount() {
+    return Math.max(0, Number(sessionMeta?.pendingBuyerMsgs) || 0);
+  }
+  function isWaitingAdminAccept() {
+    return isRestrictedStatusMode() && (sessionMeta?.awaitingAdminAccept === true || getPendingBuyerCount() >= RESTRICTED_MSG_LIMIT);
+  }
+
   function detectContext() {
     const orderId = (typeof window.activeCustomerOrderId === 'string' && window.activeCustomerOrderId.trim())
       || new URLSearchParams(location.search).get('order')
@@ -321,6 +333,8 @@
       if (textEl) textEl.textContent = 'Closed • Tinggalkan mesej';
       if (bannerEl) bannerEl.textContent = 'Kedai tengah tutup. Tinggalkan mesej atau terus ke WhatsApp.';
     }
+    updateLockUI();
+    updateImageQuotaUI();
   }
 
   function refreshContext() {
@@ -552,10 +566,25 @@
     const quota = getImageQuota();
     const label = document.getElementById('h4lc-image-quota');
     const attach = document.getElementById('h4lc-attach-btn');
-    if (label) label.textContent = used >= quota
-      ? `Had gambar penuh (${used} / ${quota}). Minta admin tambah kuota jika perlu.`
-      : `Gambar buyer: ${used} / ${quota} · baki ${quota - used}`;
-    if (attach) attach.disabled = used >= quota || attach.disabled;
+    const restricted = isRestrictedStatusMode();
+    const pendingMsgs = getPendingBuyerCount();
+    const waiting = isWaitingAdminAccept();
+    if (label) {
+      const imgText = used >= quota
+        ? `Had gambar penuh (${used} / ${quota})`
+        : `Gambar buyer: ${used} / ${quota} · baki ${quota - used}`;
+      if (restricted) {
+        const msgText = waiting
+          ? `Had mesej: ${Math.min(RESTRICTED_MSG_LIMIT, Math.max(pendingMsgs, RESTRICTED_MSG_LIMIT))} / ${RESTRICTED_MSG_LIMIT} · tunggu admin`
+          : `Had mesej: ${pendingMsgs} / ${RESTRICTED_MSG_LIMIT}`;
+        label.textContent = `${msgText} • ${imgText}`;
+      } else {
+        label.textContent = used >= quota
+          ? `Had gambar penuh (${used} / ${quota}). Minta admin tambah kuota jika perlu.`
+          : imgText;
+      }
+    }
+    if (attach) attach.disabled = used >= quota || waiting || attach.disabled;
   }
 
   function shouldAutoOpenFromUrl() {
@@ -620,6 +649,7 @@
     const blocked = Boolean(ipBanned || (sessionMeta && sessionMeta.blocked === true));
     const closed = Boolean(!blocked && sessionMeta && sessionMeta.status === 'closed');
     const cooling = !blocked && Date.now() < cooldownUntil;
+    const waitingAccept = !blocked && !cooling && isWaitingAdminAccept();
     const note = document.getElementById('h4lc-blocked-note');
     const input = document.getElementById('h4lc-input');
     const send = document.getElementById('h4lc-send');
@@ -627,7 +657,7 @@
     const chips = document.querySelectorAll('#h4lc-chips .h4lc-chip');
 
     if (note) {
-      note.classList.toggle('is-cooldown', cooling);
+      note.classList.toggle('is-cooldown', cooling || waitingAccept);
       if (blocked) {
         note.hidden = false;
         note.innerHTML = `<span>${ipBanned ? 'Akses Live Chat telah disekat untuk rangkaian ini. Untuk urusan lanjut, sila terus ke WhatsApp.' : 'Akses Live Chat telah disekat oleh admin. Sila terus ke WhatsApp.'}</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Terus ke WhatsApp</a>`;
@@ -635,6 +665,9 @@
         const secs = Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000));
         note.hidden = false;
         note.innerHTML = `<span>Laju sangat! Tunggu ${secs}s sebelum hantar lagi, atau terus ke WhatsApp.</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`;
+      } else if (waitingAccept) {
+        note.hidden = false;
+        note.innerHTML = `<span>Had 3 mesej semasa kedai tutup / balasan ikut giliran telah dicapai. Sila tunggu admin terima (accept) atau balas dahulu untuk sambung chat.</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`;
       } else if (closed) {
         note.hidden = false;
         note.innerHTML = `<span>Sesi chat ini telah ditutup. Anda masih boleh terus ke WhatsApp jika perlu.</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Terus ke WhatsApp</a>`;
@@ -643,7 +676,7 @@
         note.innerHTML = '';
       }
     }
-    const lockInput = blocked || cooling;
+    const lockInput = blocked || cooling || waitingAccept;
     const atImageQuota = Math.max(0, Number(sessionMeta?.buyerImageCount) || 0) >= getImageQuota();
     if (input) input.disabled = lockInput;
     if (send) send.disabled = lockInput;
@@ -807,6 +840,11 @@
       updateLockUI();
       return;
     }
+    if (isWaitingAdminAccept()) {
+      updateLockUI();
+      updateImageQuotaUI();
+      return false;
+    }
     const now = Date.now();
     if (now < cooldownUntil) {
       updateLockUI();
@@ -837,6 +875,8 @@
 
     const sid = getSessionId();
     const ctxText = currentContext ? currentContext.title : (sessionMeta?.context || '');
+    const restricted = isRestrictedStatusMode();
+    const nextPending = restricted ? (getPendingBuyerCount() + 1) : 0;
     const sessionPatch = {
       id: sid,
       buyerName: getBuyerLabel(),
@@ -847,6 +887,10 @@
       unreadForAdmin: (Number(sessionMeta?.unreadForAdmin) || 0) + 1,
       context: ctxText
     };
+    if (restricted) {
+      sessionPatch.pendingBuyerMsgs = nextPending;
+      sessionPatch.awaitingAdminAccept = nextPending >= RESTRICTED_MSG_LIMIT;
+    }
     if (clientIpHash) sessionPatch.ipHash = clientIpHash;
     if (spamStrikes >= 1) sessionPatch.spamFlag = true;
     if (!sessionMeta?.createdAt) sessionPatch.createdAt = now;
