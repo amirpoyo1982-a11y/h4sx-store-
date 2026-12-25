@@ -77,7 +77,7 @@
   <link rel="stylesheet" href="/review/chibi-rating.css?v=20261224-chibi-v1">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
-  <link rel="stylesheet" href="theme-pro.css?v=20261223-pro-v21">
+  <link rel="stylesheet" href="theme-pro.css?v=20261225-footer-fix-v1">
   <link rel="stylesheet" href="live-chat.css?v=20261225-lc-hub-v2">
   <script src="/review/chibi-rating.js?v=20261224-chibi-v1" defer></script>
 </head>
@@ -240,7 +240,7 @@
       <a data-customer-hub-link onclick="showCustomerHub()">Pelanggan</a>
       <a onclick="goSection('guide')">Guide</a>
       <a onclick="openTutorialModal()">Tutorial</a>
-      <a onclick="goSection('faq')">FAQ</a>
+      <a onclick="window.H4SXLiveChat?.openFaq ? window.H4SXLiveChat.openFaq() : window.H4SXLiveChat?.open()">FAQ</a>
       <a id="nav-reviews-link" onclick="openReviewsView()">Reviews</a>
       <a onclick="openH4ReviewForm()">Hantar Ulasan</a>
       <a onclick="openOrderHistory()">Sejarah</a>
@@ -281,7 +281,7 @@
   <button type="button" id="tab-reviews-btn" onclick="openReviewsView()"><span class="tab-emoji"><picture><img src="assets/animated-nav/reviews.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-star" hidden></i></span><span>Ulasan</span></button>
   <button type="button" onclick="goSection('guide')"><span class="tab-emoji"><picture><img src="assets/animated-nav/guide.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-book-open" hidden></i></span><span>Panduan</span></button>
   <button type="button" id="tab-tutorial-btn" onclick="openTutorialModal()"><span class="tab-emoji"><i class="fa-solid fa-circle-play"></i></span><span>Tutorial</span></button>
-  <button type="button" onclick="goSection('faq')"><span class="tab-emoji"><picture><img src="assets/animated-nav/faq.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-circle-question" hidden></i></span><span>FAQ</span></button>
+  <button type="button" onclick="window.H4SXLiveChat?.openFaq ? window.H4SXLiveChat.openFaq() : window.H4SXLiveChat?.open()"><span class="tab-emoji"><picture><img src="assets/animated-nav/faq.webp" alt="" width="22" height="22" decoding="async" onerror="this.closest('picture').hidden=true;this.closest('.tab-emoji').querySelector('i').hidden=false"></picture><i class="fa-solid fa-circle-question" hidden></i></span><span>FAQ</span></button>
 </div>
 <!-- MOBILE MENU -->
 <div id="mob-menu">
@@ -712,7 +712,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
           <small class="emoji-credit">Emoji animasi: <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">Google Noto Emoji</a> &middot; <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>
         </div>
         <div class="h4ft-legal">
-          <button type="button" onclick="window.H4SXLiveChat?.open()">FAQ &amp; BANTUAN</button>
+          <button type="button" onclick="window.H4SXLiveChat?.openFaq ? window.H4SXLiveChat.openFaq() : window.H4SXLiveChat?.open()">FAQ &amp; BANTUAN</button>
           <button type="button" onclick="openReviewsView()">ULASAN &amp; SYARAT</button>
           <button type="button" onclick="openChangelog(true)">CHANGELOG</button>
           <button type="button" class="h4ft-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Kembali ke atas"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
@@ -1517,7 +1517,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
 <script defer src="app.js?v=20261225-req-item-v1"></script>
-<script defer src="live-chat.js?v=20261225-lc-hub-v2"></script>
+<script defer src="live-chat.js?v=20261225-lc-hub-v3"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>

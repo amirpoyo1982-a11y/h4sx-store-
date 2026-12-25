@@ -1255,7 +1255,7 @@
     }
   }
 
-  function open() {
+  function open(initialTab) {
     mountWidget();
     isOpen = true;
     unreadCount = 0;
@@ -1263,13 +1263,20 @@
     syncStatus();
     refreshContext();
     bindFirebase();
+    if (initialTab === 'faq' || initialTab === 'chat') {
+      switchTab(initialTab);
+    }
     document.getElementById('h4lc-root')?.classList.add('is-open');
     document.getElementById('h4lc-toast')?.remove();
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
     }
     renderMessages(lastMsgList);
-    setTimeout(() => document.getElementById('h4lc-input')?.focus(), 200);
+    if (activeTab === 'faq') {
+      setTimeout(() => document.getElementById('h4lc-faq-search')?.focus(), 220);
+    } else {
+      setTimeout(() => document.getElementById('h4lc-input')?.focus(), 200);
+    }
     if (sessionRef && sessionMeta && sessionMeta.createdAt) {
       const latestAdminTs = lastMsgList.reduce((max, m) => m.sender === 'admin' ? Math.max(max, Number(m.createdAt || 0)) : max, 0);
       sessionRef.update({
@@ -1287,8 +1294,12 @@
     document.getElementById('h4lc-root')?.classList.remove('is-open');
   }
 
-  window.H4SXLiveChat = { open, close, toggle: () => (isOpen ? close() : open()) };
-  window.openAiHelper = open;
+  function openFaq() {
+    open('faq');
+  }
+
+  window.H4SXLiveChat = { open, openFaq, close, toggle: () => (isOpen ? close() : open()) };
+  window.openAiHelper = () => open('chat');
   window.closeAiHelper = close;
 
   function initLiveChat() {

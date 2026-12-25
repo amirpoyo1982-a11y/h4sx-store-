@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261225-v142-footer-v1';
+const CACHE_NAME = 'h4sx-pwa-20261225-v143-faq-footer-fix';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -11,7 +11,7 @@ const APP_SHELL = [
   './assets/chibi-rating/chibi-rating-3.webp',
   './assets/chibi-rating/chibi-rating-4.webp',
   './assets/chibi-rating/chibi-rating-5.webp',
-  './theme-pro.css?v=20261223-pro-v21',
+  './theme-pro.css?v=20261225-footer-fix-v1',
   './app.js?v=20261225-req-item-v1',
   './changelog-loader.js?v=changelog-v69-20261222',
   './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',

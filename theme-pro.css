@@ -539,7 +539,7 @@ body {
 }
 
 /* 10. Footer bersih */
-footer {
+footer:not(.h4ft) {
   border-radius: 20px !important;
   border: 1px solid var(--h4-border) !important;
   background: #ffffff !important;
