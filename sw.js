@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261225-v150-lc-auth';
+const CACHE_NAME = 'h4sx-pwa-20261226-v151-hero-clip';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -11,7 +11,7 @@ const APP_SHELL = [
   './assets/chibi-rating/chibi-rating-3.webp',
   './assets/chibi-rating/chibi-rating-4.webp',
   './assets/chibi-rating/chibi-rating-5.webp',
-  './theme-pro.css?v=20261225-hero-vid-fix-v2',
+  './theme-pro.css?v=20261226-hero-vid-fix-v3',
   './live-chat.css?v=20261225-lc-hub-v2',
   './app.js?v=20261225-no-perm-fruit-v1',
   './live-chat.js?v=20261225-lc-auth-v1',
