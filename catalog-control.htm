@@ -10,13 +10,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
   <link rel="stylesheet" href="catalog-control.css?v=admin-smooth-20261115">
   <link rel="stylesheet" href="catalog-control-light.css?v=20261223-note-presets">
-  <link rel="stylesheet" href="live-chat-admin.css?v=20261224-lc-presence-v2">
+  <link rel="stylesheet" href="live-chat-admin.css?v=20261225-lc-hub-v1">
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
   <script defer src="live-chat-media.js?v=20261223-chat-image-v1"></script>
   <script defer src="catalog-control.js?v=20261224-order-lc-v1"></script>
-  <script defer src="live-chat-admin.js?v=20261225-lc-admins-v1"></script>
+  <script defer src="live-chat-admin.js?v=20261225-lc-hub-v1"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -301,8 +301,8 @@
         <div class="h4lca-roster-bar" id="lc-admin-roster-bar">
           <div class="h4lca-roster-head">
             <div>
-              <strong><i class="fa-solid fa-user-shield"></i> Profil Gambar Admin Live Chat</strong>
-              <small>Tetapkan nama &amp; link gambar terus. Bila pilih 1 admin aktif, Admin 1 akan dipaparkan di Live Chat pelanggan.</small>
+              <strong><i class="fa-solid fa-user-shield"></i> Profil Gambar &amp; Identiti Admin Live Chat</strong>
+              <small>Tetapkan nama, peranan (cth: Admin 1 • Rasmi) &amp; link gambar terus. Boleh pilih admin mana yang membalas di bawah.</small>
             </div>
             <button type="button" class="h4lca-act-btn ok" id="lc-admin-roster-save"><i class="fa-solid fa-floppy-disk"></i> Simpan Profil Admin</button>
           </div>
@@ -338,6 +338,12 @@
               <div id="lc-admin-messages" class="h4lca-messages">
                 <div class="h4lca-empty"><i class="fa-regular fa-comments"></i><span>Pilih sesi chat di sebelah kiri untuk lihat perbualan.</span></div>
               </div>
+            </div>
+            <div class="h4lca-reply-as-bar" id="lc-admin-reply-as-bar">
+              <div class="h4lca-reply-as-avatar" id="lc-admin-reply-as-avatar"><span>1</span></div>
+              <label for="lc-admin-reply-as">Balas sebagai:</label>
+              <select id="lc-admin-reply-as" class="h4lca-reply-as-select" aria-label="Pilih profil admin yang membalas"></select>
+              <span class="h4lca-reply-as-hint">Dipaparkan pada balasan &amp; bar admin pelanggan</span>
             </div>
             <div id="lc-admin-quick" class="h4lca-quick"></div>
             <div class="h4lca-attachment-preview" id="lc-admin-attachment-preview" hidden></div>

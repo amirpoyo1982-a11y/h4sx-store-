@@ -25,6 +25,27 @@
   let typingRefreshTimer = 0;
   let selectedImageData = '';
   let pendingReply = null;
+  const REPLY_ADMIN_KEY = 'h4sx_lc_reply_admin_idx';
+  const DEFAULT_ROSTER = [
+    { name: 'Admin 1', role: 'Admin 1 • Rasmi', avatar: '' },
+    { name: 'Admin 2', role: 'Admin 2 • Support', avatar: '' },
+    { name: 'Admin 3', role: 'Admin 3 • Order', avatar: '' }
+  ];
+  let adminRoster = DEFAULT_ROSTER.map(a => ({ ...a }));
+  let selectedReplyAdminIdx = 0;
+  try {
+    const savedIdx = Number(localStorage.getItem(REPLY_ADMIN_KEY));
+    if (Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx <= 2) selectedReplyAdminIdx = savedIdx;
+  } catch {}
+
+  function getActiveReplyAdmin() {
+    const idx = (selectedReplyAdminIdx >= 0 && selectedReplyAdminIdx < adminRoster.length) ? selectedReplyAdminIdx : 0;
+    const item = adminRoster[idx] || DEFAULT_ROSTER[0];
+    const name = String(item.name || `Admin ${idx + 1}`).trim().slice(0, 28) || `Admin ${idx + 1}`;
+    const role = String(item.role || `Admin ${idx + 1} • Rasmi`).trim().slice(0, 32) || `Admin ${idx + 1} • Rasmi`;
+    const avatar = /^https?:\/\//i.test(String(item.avatar || '').trim()) ? String(item.avatar).trim() : '';
+    return { idx, name, role, avatar };
+  }
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({
@@ -435,7 +456,7 @@
           <div class="h4lca-bubble">${messageContent(m, s)}</div>
           <button type="button" class="h4lca-reply-btn" title="Balas mesej" aria-label="Balas mesej"><i class="fa-solid fa-reply"></i></button>
         </div>
-        <span class="h4lca-meta">${isAdm ? 'Admin H4SX' : esc(sessionDisplayName(s))} • ${esc(fmtTime(m.createdAt))}${tickHtml}</span>
+        <span class="h4lca-meta">${isAdm ? `${esc(m.adminName || 'Admin H4SX')}${m.adminRole ? ` (${esc(m.adminRole)})` : ''}` : esc(sessionDisplayName(s))} • ${esc(fmtTime(m.createdAt))}${tickHtml}</span>
       </div>`;
     }).join('') : '<div class="h4lca-empty"><i class="fa-regular fa-envelope-open"></i><span>Tiada mesej lagi dalam sesi ini.</span></div>';
 
@@ -505,12 +526,16 @@
     const now = Date.now();
     const s = sessions.find(x => x.id === activeSid);
     const replyTo = pendingReply ? { ...pendingReply } : null;
+    const activeAdmin = getActiveReplyAdmin();
     setAdminTyping(false);
     db.ref(`store/live_chat/messages/${activeSid}`).push({
       sender: 'admin',
       text: clean,
       ...(image ? { image } : {}),
       ...(replyTo ? { replyTo } : {}),
+      adminName: activeAdmin.name,
+      adminRole: activeAdmin.role,
+      ...(activeAdmin.avatar ? { adminAvatar: activeAdmin.avatar } : {}),
       createdAt: now
     });
     clearReplyTarget();
@@ -521,6 +546,9 @@
       createdAt: Number(s?.createdAt) || now,
       lastMessage: clean || '📷 Gambar',
       lastSender: 'admin',
+      lastAdminName: activeAdmin.name,
+      lastAdminRole: activeAdmin.role,
+      lastAdminAvatar: activeAdmin.avatar || '',
       updatedAt: now,
       adminTypingAt: null,
       unreadForAdmin: 0,
@@ -608,19 +636,39 @@
 
     const rosterGrid = document.getElementById('lc-admin-roster-grid');
     const rosterSaveBtn = document.getElementById('lc-admin-roster-save');
-    const DEFAULT_ROSTER = [
-      { name: 'Admin 1', avatar: '' },
-      { name: 'Admin 2', avatar: '' },
-      { name: 'Admin 3', avatar: '' }
-    ];
-    let adminRoster = DEFAULT_ROSTER.map(a => ({ ...a }));
+    const replyAsSelect = document.getElementById('lc-admin-reply-as');
+    const replyAsAvatar = document.getElementById('lc-admin-reply-as-avatar');
     function normalizeRoster(raw) {
       const list = Array.isArray(raw) ? raw : [];
       return DEFAULT_ROSTER.map((def, i) => {
         const item = list[i] || {};
         const name = String(item.name || def.name).trim().slice(0, 28) || def.name;
+        const role = String(item.role || def.role).trim().slice(0, 32) || def.role;
         const avatar = String(item.avatar || '').trim();
-        return { name, avatar };
+        return { name, role, avatar };
+      });
+    }
+    function renderReplyAsSelector() {
+      if (!replyAsSelect) return;
+      replyAsSelect.innerHTML = adminRoster.map((a, i) =>
+        `<option value="${i}">${esc(a.name)}${a.role ? ` — ${esc(a.role)}` : ''}</option>`
+      ).join('');
+      const idx = (selectedReplyAdminIdx >= 0 && selectedReplyAdminIdx < adminRoster.length) ? selectedReplyAdminIdx : 0;
+      replyAsSelect.value = String(idx);
+      const cur = getActiveReplyAdmin();
+      if (replyAsAvatar) {
+        replyAsAvatar.innerHTML = cur.avatar
+          ? `<img src="${esc(cur.avatar)}" alt="${esc(cur.name)}" onerror="this.style.display='none'">`
+          : `<span>${esc(getInitial(cur.name))}</span>`;
+      }
+    }
+    if (replyAsSelect) {
+      renderReplyAsSelector();
+      replyAsSelect.addEventListener('change', () => {
+        const nextIdx = Number(replyAsSelect.value);
+        selectedReplyAdminIdx = Number.isInteger(nextIdx) && nextIdx >= 0 && nextIdx <= 2 ? nextIdx : 0;
+        try { localStorage.setItem(REPLY_ADMIN_KEY, String(selectedReplyAdminIdx)); } catch {}
+        renderReplyAsSelector();
       });
     }
     function renderRosterEditor() {
@@ -634,6 +682,7 @@
           <div class="h4lca-roster-avatar">${imgHtml}</div>
           <div class="h4lca-roster-fields">
             <input type="text" class="h4lca-roster-name" data-idx="${i}" value="${esc(a.name)}" maxlength="28" placeholder="Admin ${i + 1}">
+            <input type="text" class="h4lca-roster-role" data-idx="${i}" value="${esc(a.role || DEFAULT_ROSTER[i].role)}" maxlength="32" placeholder="Admin ${i + 1} • Rasmi">
             <input type="url" class="h4lca-roster-url" data-idx="${i}" value="${esc(a.avatar)}" placeholder="Tampal link gambar terus">
           </div>
         </div>`;
@@ -655,16 +704,18 @@
       db.ref('store/config/liveChatAdmins').on('value', snap => {
         adminRoster = normalizeRoster(snap.val());
         renderRosterEditor();
+        renderReplyAsSelector();
       }, () => {});
       rosterSaveBtn?.addEventListener('click', () => {
         const next = [0, 1, 2].map(i => {
           const name = String(rosterGrid.querySelector(`.h4lca-roster-name[data-idx="${i}"]`)?.value || `Admin ${i + 1}`).trim().slice(0, 28) || `Admin ${i + 1}`;
+          const role = String(rosterGrid.querySelector(`.h4lca-roster-role[data-idx="${i}"]`)?.value || DEFAULT_ROSTER[i].role).trim().slice(0, 32) || DEFAULT_ROSTER[i].role;
           const avatar = String(rosterGrid.querySelector(`.h4lca-roster-url[data-idx="${i}"]`)?.value || '').trim();
-          return { name, avatar: /^https?:\/\//i.test(avatar) ? avatar : '' };
+          return { name, role, avatar: /^https?:\/\//i.test(avatar) ? avatar : '' };
         });
         db.ref('store/config/liveChatAdmins').set(next)
           .then(() => {
-            if (typeof showToast === 'function') showToast('Profil gambar admin Live Chat disimpan.');
+            if (typeof showToast === 'function') showToast('Profil identiti & gambar admin Live Chat disimpan.');
           })
           .catch(() => {
             if (typeof showToast === 'function') showToast('Gagal simpan profil admin.', true);

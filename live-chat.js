@@ -41,6 +41,131 @@
   let activeAdminProfiles = [];
   let isSending = false;
   let localPendingMsgs = [];
+  let activeTab = 'chat';
+  let faqQuery = '';
+
+  const FAQ_KEDAI = [
+    {
+      q: 'Berapa lama masa penghantaran?',
+      a: 'Selepas pembayaran disahkan, pesanan biasanya diproses dalam 1–30 minit. Jika giliran ramai atau item perlukan semakan, proses boleh mengambil masa lebih lama. Masa balasan admin ikut status kedai yang dipaparkan di bahagian atas.'
+    },
+    {
+      q: 'Adakah akaun selamat daripada hackback?',
+      a: 'Kami utamakan proses yang telus. Semak maklumat pesanan dan hubungi admin jika perlukan pengesahan tambahan.'
+    },
+    {
+      q: 'Apa kaedah pembayaran yang diterima?',
+      a: 'Tekan Beli WhatsApp dahulu. Admin akan semak item dan beri arahan bayaran rasmi melalui DuitNow QR atau TNG eWallet.'
+    },
+    {
+      q: 'Boleh beli beberapa item sekali gus?',
+      a: 'Boleh! Tambah pelbagai item ke cart dan bayar sekali. Nota: Tier Gamepass hanya boleh dibeli 1x dalam satu akaun.'
+    },
+    {
+      q: 'Bagaimana jika ada masalah selepas bayar?',
+      a: 'Hubungi admin terus melalui WhatsApp bersama resit anda. Balasan dibuat mengikut waktu operasi dan giliran semasa.'
+    }
+  ];
+
+  const FAQ_ULASAN = [
+    {
+      q: 'Macam mana nak hantar ulasan / review?',
+      a: 'Pastikan pesanan sudah selesai, hubungi admin di WhatsApp untuk dapatkan kod review khas (tidak boleh dikongsi), masukkan kod di halaman Review, kemudian tulis dan hantar ulasan. Ulasan boleh dipaparkan terus sementara menunggu semakan moderator.'
+    },
+    {
+      q: 'Boleh letak link, promosi atau jual akaun dalam review?',
+      a: 'Tidak dibenarkan. Sebarang pautan (WhatsApp, Telegram, Discord, media sosial atau laman lain) serta jualan, trade atau promosi servis joki/akaun game akan dibuang oleh moderator. Promosi berulang boleh menyebabkan ban review.'
+    },
+    {
+      q: 'Apa peraturan gambar, video & maklumat peribadi?',
+      a: 'Gambar dan video dibenarkan jika berkaitan pengalaman pembelian. Dilarang berkongsi nombor telefon, alamat rumah, IC, bank, e-mel, password, OTP atau ID game. Kandungan 18+ dilarang sama sekali dan boleh dipadam kekal tanpa notis.'
+    },
+    {
+      q: 'Adakah review negatif akan dipadam?',
+      a: 'Tidak. Kritikan yang jujur dan sopan diterima. Review hanya diedit atau dipadam jika melanggar peraturan (pautan, promosi, maklumat peribadi, kata kesat, fitnah, spam atau 18+).'
+    },
+    {
+      q: 'Macam mana nak lapor review yang melanggar syarat?',
+      a: 'Buka halaman Review, cari ulasan berkenaan, tekan butang Lapor, tulis sebab laporan dan hantar. Butang Lapor tersedia pada ulasan yang belum disemak. Tindakan boleh termasuk edit/padam, amaran, ban review atau sekatan kekal.'
+    }
+  ];
+
+  function getConnectedAdmin() {
+    const latestAdminMsg = [...lastMsgList].reverse().find(m => m && m.sender === 'admin' && (m.adminName || m.adminRole || m.adminAvatar));
+    if (latestAdminMsg) {
+      const name = String(latestAdminMsg.adminName || 'Admin H4SX').trim() || 'Admin H4SX';
+      const role = String(latestAdminMsg.adminRole || 'Admin • Rasmi').trim() || 'Admin • Rasmi';
+      const avatar = /^https?:\/\//i.test(String(latestAdminMsg.adminAvatar || '').trim()) ? String(latestAdminMsg.adminAvatar).trim() : '';
+      return { connected: true, name, role, avatar, source: 'reply' };
+    }
+    if (sessionMeta && (sessionMeta.lastAdminName || sessionMeta.lastAdminRole || sessionMeta.lastAdminAvatar)) {
+      const name = String(sessionMeta.lastAdminName || 'Admin H4SX').trim() || 'Admin H4SX';
+      const role = String(sessionMeta.lastAdminRole || 'Admin • Rasmi').trim() || 'Admin • Rasmi';
+      const avatar = /^https?:\/\//i.test(String(sessionMeta.lastAdminAvatar || '').trim()) ? String(sessionMeta.lastAdminAvatar).trim() : '';
+      return { connected: true, name, role, avatar, source: 'session' };
+    }
+    if (activeAdminCount > 0 && activeAdminProfiles.length > 0) {
+      const first = activeAdminProfiles[0] || {};
+      const name = String(first.name || 'Admin 1').trim() || 'Admin 1';
+      const role = String(first.role || 'Admin 1 • Rasmi').trim() || 'Admin 1 • Rasmi';
+      const avatar = /^https?:\/\//i.test(String(first.avatar || '').trim()) ? String(first.avatar).trim() : '';
+      return { connected: true, name, role, avatar, source: 'roster' };
+    }
+    if (activeAdminCount > 0) {
+      return { connected: true, name: 'Admin H4SX', role: 'Admin • Rasmi', avatar: '', source: 'default' };
+    }
+    return { connected: false, name: 'Tiada admin aktif', role: 'Tinggalkan mesej atau terus ke WhatsApp', avatar: '', source: 'offline' };
+  }
+
+  function renderFaqItemsHtml(items, query) {
+    const q = String(query || '').trim().toLowerCase();
+    const filtered = q ? items.filter(it => it.q.toLowerCase().includes(q) || it.a.toLowerCase().includes(q)) : items;
+    if (!filtered.length) return '';
+    return filtered.map((it, i) => `
+      <details class="h4lc-faq-item"${!q && i === 0 ? ' open' : (q ? ' open' : '')}>
+        <summary>${escapeText(it.q)}</summary>
+        <div class="h4lc-faq-a">${escapeText(it.a)}</div>
+      </details>
+    `).join('');
+  }
+
+  function renderFaqPane() {
+    const host = document.getElementById('h4lc-faq-results');
+    if (!host) return;
+    const kedaiHtml = renderFaqItemsHtml(FAQ_KEDAI, faqQuery);
+    const ulasanHtml = renderFaqItemsHtml(FAQ_ULASAN, faqQuery);
+    if (!kedaiHtml && !ulasanHtml) {
+      host.innerHTML = `<div class="h4lc-faq-empty">Tiada FAQ sepadan dengan "<strong>${escapeText(faqQuery)}</strong>". Cuba kata kunci lain atau tanya admin terus.</div>`;
+      return;
+    }
+    let out = '';
+    if (kedaiHtml) {
+      out += `<div class="h4lc-faq-group-title"><i class="fa-solid fa-store"></i> FAQ Kedai</div><div class="h4lc-faq-list">${kedaiHtml}</div>`;
+    }
+    if (ulasanHtml) {
+      out += `<div class="h4lc-faq-group-title" style="margin-top:8px;"><i class="fa-solid fa-star"></i> FAQ Ulasan &amp; Review</div><div class="h4lc-faq-list">${ulasanHtml}</div>`;
+    }
+    host.innerHTML = out;
+  }
+
+  function switchTab(tab) {
+    activeTab = tab === 'faq' ? 'faq' : 'chat';
+    const root = document.getElementById('h4lc-root');
+    if (root) root.dataset.tab = activeTab;
+    document.querySelectorAll('.h4lc-tab[data-tab-btn]').forEach(btn => {
+      const isAct = btn.getAttribute('data-tab-btn') === activeTab;
+      btn.classList.toggle('is-active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    const faqPane = document.getElementById('h4lc-faq-pane');
+    if (faqPane) faqPane.hidden = activeTab !== 'faq';
+    if (activeTab === 'faq') {
+      renderFaqPane();
+    } else {
+      const msgs = document.getElementById('h4lc-messages');
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    }
+  }
 
   function randomId() {
     const arr = new Uint8Array(8);
@@ -160,6 +285,7 @@
     root.id = 'h4lc-root';
     root.className = 'h4lc-root';
     root.dataset.status = 'open';
+    root.dataset.tab = 'chat';
     root.innerHTML = `
       <div class="h4lc-backdrop" id="h4lc-backdrop"></div>
       <div class="h4lc-launcher-wrap">
@@ -172,27 +298,52 @@
           <span class="h4lc-launcher-dot"></span>
         </button>
       </div>
-      <section class="h4lc-panel" role="dialog" aria-modal="false" aria-label="H4SX Live Chat">
+      <section class="h4lc-panel" role="dialog" aria-modal="false" aria-label="H4SX Support Hub">
         <header class="h4lc-head">
-          <div class="h4lc-head-left">
-            <div class="h4lc-avatar">
-              <img src="${AVATAR_URL}" alt="H4SX Store Official" decoding="async" />
-              <span class="h4lc-avatar-dot"></span>
+          <div class="h4lc-head-top">
+            <div class="h4lc-head-left">
+              <div class="h4lc-avatar">
+                <img src="${AVATAR_URL}" alt="H4SX Store Official" decoding="async" />
+                <span class="h4lc-avatar-dot"></span>
+              </div>
+              <div class="h4lc-head-copy">
+                <strong>H4SX Support <span class="h4lc-admin-count-badge" id="h4lc-admin-count-badge"></span><span class="h4lc-admin-avatars" id="h4lc-admin-avatars" hidden></span></strong>
+                <span class="h4lc-status-pill"><i></i><span id="h4lc-status-text">Online • Balas 1–5 minit</span></span>
+              </div>
             </div>
-            <div class="h4lc-head-copy">
-              <strong>H4SX Support <span class="h4lc-admin-count-badge" id="h4lc-admin-count-badge"></span><span class="h4lc-admin-avatars" id="h4lc-admin-avatars" hidden></span></strong>
-              <span class="h4lc-status-pill"><i></i><span id="h4lc-status-text">Online • Balas 1–5 minit</span></span>
+            <div class="h4lc-head-actions">
+              <button type="button" class="h4lc-icon-btn wa" id="h4lc-wa-btn" title="Teruskan ke WhatsApp" aria-label="WhatsApp">
+                <i class="fa-brands fa-whatsapp"></i>
+              </button>
+              <button type="button" class="h4lc-icon-btn" id="h4lc-close-btn" title="Kecilkan" aria-label="Tutup">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
             </div>
           </div>
-          <div class="h4lc-head-actions">
-            <button type="button" class="h4lc-icon-btn wa" id="h4lc-wa-btn" title="Teruskan ke WhatsApp" aria-label="WhatsApp">
-              <i class="fa-brands fa-whatsapp"></i>
-            </button>
-            <button type="button" class="h4lc-icon-btn" id="h4lc-close-btn" title="Kecilkan" aria-label="Tutup">
-              <i class="fa-solid fa-chevron-down"></i>
-            </button>
+          <div class="h4lc-conn-bar" id="h4lc-conn-bar">
+            <div class="h4lc-conn-ava" id="h4lc-conn-ava"><span>A</span><span class="h4lc-conn-dot"></span></div>
+            <div class="h4lc-conn-info">
+              <div class="h4lc-conn-name" id="h4lc-conn-name">Admin H4SX</div>
+              <div class="h4lc-conn-sub" id="h4lc-conn-sub">Terhubung • Admin • Rasmi</div>
+            </div>
+            <span class="h4lc-conn-pill" id="h4lc-conn-pill">0 Admin</span>
+          </div>
+          <div class="h4lc-tabs" role="tablist" aria-label="Menu Sokongan">
+            <button type="button" class="h4lc-tab is-active" role="tab" aria-selected="true" data-tab-btn="chat"><i class="fa-solid fa-comments"></i> Chat Admin</button>
+            <button type="button" class="h4lc-tab" role="tab" aria-selected="false" data-tab-btn="faq"><i class="fa-solid fa-circle-question"></i> FAQ Pantas</button>
           </div>
         </header>
+        <div class="h4lc-faq-pane" id="h4lc-faq-pane" hidden>
+          <div class="h4lc-faq-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="h4lc-faq-search" class="h4lc-faq-search" placeholder="Cari soalan kedai atau ulasan..." autocomplete="off">
+          </div>
+          <div id="h4lc-faq-results"></div>
+          <div class="h4lc-faq-cta">
+            <span>Masih ada soalan? Terus sembang dengan admin.</span>
+            <button type="button" id="h4lc-faq-ask-btn"><i class="fa-solid fa-comment-dots"></i> Tanya Admin</button>
+          </div>
+        </div>
         <div class="h4lc-context" id="h4lc-context" hidden>
           <div class="h4lc-context-left">
             <div class="h4lc-context-ico" id="h4lc-ctx-ico">R</div>
@@ -246,10 +397,23 @@
             <i class="fa-solid fa-paper-plane"></i>
           </button>
         </form>
-        <div class="h4lc-foot">H4SX STORE OFFICIAL • Live Chat</div>
+        <div class="h4lc-foot">H4SX STORE OFFICIAL • Support Hub</div>
       </section>
     `;
     document.body.appendChild(root);
+
+    root.querySelectorAll('.h4lc-tab[data-tab-btn]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab-btn') || 'chat'));
+    });
+    document.getElementById('h4lc-faq-search')?.addEventListener('input', e => {
+      faqQuery = e.target.value || '';
+      renderFaqPane();
+    });
+    document.getElementById('h4lc-faq-ask-btn')?.addEventListener('click', () => {
+      switchTab('chat');
+      document.getElementById('h4lc-input')?.focus();
+    });
+    renderFaqPane();
 
     document.getElementById('h4lc-open-btn').addEventListener('click', () => open());
     document.getElementById('h4lc-close-btn').addEventListener('click', () => close());
@@ -313,6 +477,33 @@
     setTimeout(bindFirebase, 600);
   }
 
+  function updateConnectedBar() {
+    const bar = document.getElementById('h4lc-conn-bar');
+    if (!bar) return;
+    const info = getConnectedAdmin();
+    const avaEl = document.getElementById('h4lc-conn-ava');
+    const nameEl = document.getElementById('h4lc-conn-name');
+    const subEl = document.getElementById('h4lc-conn-sub');
+    const pillEl = document.getElementById('h4lc-conn-pill');
+    const initial = String(info.name || 'A').trim().charAt(0).toUpperCase() || 'A';
+    bar.classList.toggle('is-offline', !info.connected);
+    if (avaEl) {
+      avaEl.innerHTML = info.avatar
+        ? `<img src="${escapeText(info.avatar)}" alt="${escapeText(info.name)}" onerror="this.style.display='none'"><span class="h4lc-conn-dot"></span>`
+        : `<span>${escapeText(initial)}</span><span class="h4lc-conn-dot"></span>`;
+    }
+    if (nameEl) nameEl.textContent = info.name;
+    if (subEl) {
+      subEl.textContent = info.connected
+        ? `${info.source === 'reply' || info.source === 'session' ? 'Terhubung' : 'Sedia membantu'} • ${info.role}`
+        : info.role;
+    }
+    if (pillEl) {
+      pillEl.classList.toggle('is-zero', activeAdminCount <= 0);
+      pillEl.textContent = activeAdminCount > 0 ? `${activeAdminCount} Admin` : '0 Admin';
+    }
+  }
+
   function syncStatus() {
     const root = document.getElementById('h4lc-root');
     if (!root) return;
@@ -359,6 +550,7 @@
       if (bannerEl) bannerEl.textContent = 'Kedai sedang tutup & admin tidak online sekarang. Tinggalkan mesej (dibalas bila buka) atau terus ke WhatsApp.';
       if (tooltipEl) tooltipEl.innerHTML = '<i></i>Admin offline';
     }
+    updateConnectedBar();
     updateLockUI();
     updateImageQuotaUI();
   }
@@ -651,11 +843,16 @@
   function renderMessages(list) {
     const host = document.getElementById('h4lc-messages');
     if (!host) return;
+    lastMsgList = list;
+    updateConnectedBar();
+    const connAdmin = getConnectedAdmin();
+    const welcomeName = connAdmin.connected ? connAdmin.name : 'Admin H4SX';
+    const welcomeRole = connAdmin.connected ? connAdmin.role : 'Rasmi';
     const welcome = `
       <div class="h4lc-date">Hari ini</div>
       <div class="h4lc-msg admin">
         <div class="h4lc-bubble">Hai! Ada soalan pasal stok, harga atau pesanan? Terus tanya dekat sini ya 👋</div>
-        <span class="h4lc-meta">Admin H4SX • Rasmi</span>
+        <span class="h4lc-meta">${escapeText(welcomeName)} • ${escapeText(welcomeRole)}</span>
       </div>
     `;
     const adminLastReadAt = Number(sessionMeta?.adminLastReadAt) || 0;
@@ -677,11 +874,19 @@
           statusHtml = '<span class="h4lc-tick is-sent" title="Dihantar">✓ Dihantar</span>';
         }
       }
+      const admName = role === 'admin' ? (String(m.adminName || '').trim() || 'Admin H4SX') : '';
+      const admRole = role === 'admin' ? (String(m.adminRole || '').trim() || 'Rasmi') : '';
+      const admAvaUrl = role === 'admin' && /^https?:\/\//i.test(String(m.adminAvatar || '').trim()) ? String(m.adminAvatar).trim() : '';
+      const admInitial = admName ? admName.charAt(0).toUpperCase() : 'A';
+      const adminHeadHtml = role === 'admin'
+        ? `<div class="h4lc-msg-admin-head"><span class="h4lc-msg-admin-ava">${admAvaUrl ? `<img src="${escapeText(admAvaUrl)}" alt="${escapeText(admName)}" onerror="this.style.display='none'">` : escapeText(admInitial)}</span><span class="h4lc-msg-admin-name">${escapeText(admName)}</span><span class="h4lc-msg-admin-role">${escapeText(admRole)}</span></div>`
+        : '';
       const meta = role === 'admin'
-        ? `Admin H4SX • ${formatTime(m.createdAt)}`
+        ? `${escapeText(admName)} • ${formatTime(m.createdAt)}`
         : `${formatTime(m.createdAt)} ${statusHtml}`;
       return `<div class="h4lc-msg ${role}${extraCls}" data-msg-id="${msgId}">
         <span class="h4lc-swipe-icon" aria-hidden="true"><i class="fa-solid fa-reply"></i></span>
+        ${adminHeadHtml}
         <div class="h4lc-msg-row">
           <div class="h4lc-bubble">${messageContent(m)}</div>
           <button type="button" class="h4lc-reply-btn" title="Balas mesej" aria-label="Balas mesej"><i class="fa-solid fa-reply"></i></button>
@@ -689,10 +894,9 @@
         <span class="h4lc-meta">${meta}</span>
       </div>`;
     }).join('');
-    lastMsgList = list;
     const adminTyping = Boolean(sessionMeta && isRecentTyping(sessionMeta.adminTypingAt));
     const typingHtml = adminTyping
-      ? `<div class="h4lc-typing" aria-live="polite"><div class="h4lc-typing-avatar"><img src="${AVATAR_URL}" alt=""></div><span>Admin H4SX sedang menaip</span><span class="h4lc-typing-dots"><span></span><span></span><span></span></span></div>`
+      ? `<div class="h4lc-typing" aria-live="polite"><div class="h4lc-typing-avatar"><img src="${AVATAR_URL}" alt=""></div><span>${escapeText(welcomeName)} sedang menaip</span><span class="h4lc-typing-dots"><span></span><span></span><span></span></span></div>`
       : '';
     host.innerHTML = welcome + html + typingHtml;
     bindSwipeToReply(host);
