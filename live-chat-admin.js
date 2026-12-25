@@ -619,12 +619,12 @@
       if (!visBtn) return;
       if (liveChatEnabled) {
         visBtn.classList.remove('is-danger');
-        visBtn.innerHTML = '<i class="fa-solid fa-eye"></i> <span>Live Chat: ON</span>';
-        visBtn.title = 'Klik untuk tutup & sorok widget Live Chat dari pelanggan';
+        visBtn.innerHTML = '<i class="fa-solid fa-eye"></i> <span>Chat Admin: ON</span>';
+        visBtn.title = 'Klik untuk sorok tab Chat Admin (FAQ Pantas kekal dibuka)';
       } else {
         visBtn.classList.add('is-danger');
-        visBtn.innerHTML = '<i class="fa-solid fa-eye-slash"></i> <span>Live Chat: DISOROK</span>';
-        visBtn.title = 'Klik untuk paparkan semula widget Live Chat kepada pelanggan';
+        visBtn.innerHTML = '<i class="fa-solid fa-eye-slash"></i> <span>Chat Admin: DISOROK</span>';
+        visBtn.title = 'Klik untuk paparkan semula tab Chat Admin';
       }
     }
     if (visBtn) {
@@ -640,12 +640,12 @@
           .then(() => {
             if (typeof showToast === 'function') {
               showToast(nextVal
-                ? 'Live Chat kini DIPAPARKAN semula kepada pelanggan.'
-                : 'Live Chat kini DISOROK dari pelanggan (tiada gangguan).');
+                ? 'Tab Chat Admin kini DIPAPARKAN semula kepada pelanggan.'
+                : 'Tab Chat Admin kini DISOROK (FAQ Pantas kekal aktif untuk pelanggan).');
             }
           })
           .catch(() => {
-            if (typeof showToast === 'function') showToast('Gagal kemas kini status Live Chat.', true);
+            if (typeof showToast === 'function') showToast('Gagal kemas kini status Chat Admin.', true);
           });
       });
     }

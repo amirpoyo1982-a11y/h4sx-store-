@@ -170,7 +170,7 @@
   }
 
   function switchTab(tab) {
-    activeTab = tab === 'faq' ? 'faq' : 'chat';
+    activeTab = (!liveChatEnabled || tab === 'faq') ? 'faq' : 'chat';
     const root = document.getElementById('h4lc-root');
     if (root) root.dataset.tab = activeTab;
     document.querySelectorAll('.h4lc-tab[data-tab-btn]').forEach(btn => {
@@ -1325,16 +1325,15 @@
   function applyVisibility() {
     const root = document.getElementById('h4lc-root');
     if (!root) return;
+    root.hidden = false;
+    root.style.display = '';
+    root.classList.remove('is-hidden-by-admin');
     if (!liveChatEnabled) {
-      if (isOpen) close();
       document.getElementById('h4lc-toast')?.remove();
-      root.classList.add('is-hidden-by-admin');
-      root.hidden = true;
-      root.style.display = 'none';
+      root.classList.add('is-admin-chat-hidden');
+      if (activeTab !== 'faq') switchTab('faq');
     } else {
-      root.classList.remove('is-hidden-by-admin');
-      root.hidden = false;
-      root.style.display = '';
+      root.classList.remove('is-admin-chat-hidden');
     }
   }
 
@@ -1359,25 +1358,18 @@
 
   function open(initialTab) {
     mountWidget();
-    if (!liveChatEnabled) {
-      applyVisibility();
-      const msg = 'Live Chat sedang ditutup buat sementara waktu. Sila hubungi WhatsApp jika perlu bantuan.';
-      if (typeof toast === 'function') {
-        toast(msg, true);
-      } else if (typeof showToast === 'function') {
-        showToast(msg, true);
-      } else {
-        alert(msg);
-      }
-      return;
-    }
+    applyVisibility();
     isOpen = true;
-    unreadCount = 0;
-    updateUnreadBadge();
-    syncStatus();
-    refreshContext();
-    bindFirebase();
-    if (initialTab === 'faq' || initialTab === 'chat') {
+    if (liveChatEnabled) {
+      unreadCount = 0;
+      updateUnreadBadge();
+      syncStatus();
+      refreshContext();
+      bindFirebase();
+    }
+    if (!liveChatEnabled) {
+      switchTab('faq');
+    } else if (initialTab === 'faq' || initialTab === 'chat') {
       switchTab(initialTab);
     }
     document.getElementById('h4lc-root')?.classList.add('is-open');

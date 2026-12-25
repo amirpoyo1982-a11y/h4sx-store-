@@ -1236,6 +1236,27 @@
 .h4lc-root[data-tab="faq"] .h4lc-banner {
   display: none !important;
 }
+/* Admin Hide Chat Mode: Hide ONLY Chat Admin, keep Support Hub + FAQ Pantas open */
+.h4lc-root.is-admin-chat-hidden .h4lc-tab[data-tab-btn="chat"],
+.h4lc-root.is-admin-chat-hidden #h4lc-conn-bar,
+.h4lc-root.is-admin-chat-hidden #h4lc-unread,
+.h4lc-root.is-admin-chat-hidden #h4lc-faq-ask-btn,
+.h4lc-root.is-admin-chat-hidden .h4lc-faq-cta-chat,
+.h4lc-root.is-admin-chat-hidden .h4lc-body-wrap,
+.h4lc-root.is-admin-chat-hidden .h4lc-chips-wrap,
+.h4lc-root.is-admin-chat-hidden .h4lc-chips,
+.h4lc-root.is-admin-chat-hidden .h4lc-image-quota,
+.h4lc-root.is-admin-chat-hidden .h4lc-blocked-note,
+.h4lc-root.is-admin-chat-hidden .h4lc-reply-bar,
+.h4lc-root.is-admin-chat-hidden .h4lc-attachment-preview,
+.h4lc-root.is-admin-chat-hidden .h4lc-form,
+.h4lc-root.is-admin-chat-hidden .h4lc-context,
+.h4lc-root.is-admin-chat-hidden .h4lc-banner {
+  display: none !important;
+}
+.h4lc-root.is-admin-chat-hidden .h4lc-tabs {
+  grid-template-columns: 1fr !important;
+}
 
 /* Collapsible Quick Chips Bar */
 .h4lc-chips-wrap {
