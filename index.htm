@@ -73,12 +73,12 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261225-rv-align-v4">
+  <link rel="stylesheet" href="styles.css?v=20261225-footer-v1">
   <link rel="stylesheet" href="/review/chibi-rating.css?v=20261224-chibi-v1">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
   <link rel="stylesheet" href="theme-pro.css?v=20261223-pro-v21">
-  <link rel="stylesheet" href="live-chat.css?v=20261225-lc-hub-v1">
+  <link rel="stylesheet" href="live-chat.css?v=20261225-lc-hub-v2">
   <script src="/review/chibi-rating.js?v=20261224-chibi-v1" defer></script>
 </head>
 <body class="market-layout-v2">
@@ -605,16 +605,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
       </div>
     </div>
     <div class="div"></div>
-    <section id="faq" class="section-panel" style="margin-bottom:48px">
-      <div class="sh reveal"><div><div class="sh-tag">Support</div><div class="sh-title">Soalan lazim</div></div></div>
-      <div class="faq-list">
-        <details class="faq reveal"><summary>Berapa lama masa penghantaran? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Selepas pembayaran disahkan, pesanan biasanya diproses dalam 1–30 minit. Jika giliran ramai atau item perlukan semakan, proses boleh mengambil masa lebih lama. Masa balasan admin ikut status kedai yang dipaparkan di bahagian atas.</div></details>
-        <details class="faq reveal"><summary>Adakah akaun selamat daripada hackback? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Kami utamakan proses yang telus. Semak maklumat pesanan dan hubungi admin jika perlukan pengesahan tambahan.</div></details>
-        <details class="faq reveal"><summary>Apa kaedah pembayaran yang diterima? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Tekan Beli WhatsApp dahulu. Admin akan semak item dan beri arahan bayaran rasmi melalui DuitNow QR atau TNG eWallet.</div></details>
-        <details class="faq reveal"><summary>Boleh beli beberapa item sekali gus? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Boleh! Tambah pelbagai item ke cart dan bayar sekali. Nota: Tier Gamepass hanya boleh dibeli 1x dalam satu akaun.</div></details>
-        <details class="faq reveal"><summary>Bagaimana jika ada masalah selepas bayar? <span class="faq-ic"><i class="fa-solid fa-plus"></i></span></summary><div class="faq-ans">Hubungi admin terus melalui WhatsApp bersama resit anda. Balasan dibuat mengikut waktu operasi dan giliran semasa.</div></details>
-      </div>
-    </section>
     <section id="home-top-reviews" class="section-panel home-top-reviews reveal" aria-label="Ulasan pilihan pembeli" hidden>
       <div class="sh">
         <div>
@@ -640,15 +630,92 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
         <button type="button" onclick="openReviewsView()"><i class="fa-solid fa-star"></i> Lihat Ulasan</button>
       </div>
     </section>
-    <footer>
-      <div class="foot-left">&copy; 2026 H4SX STORE. All rights reserved. <a href="javascript:void(0)" onclick="openChangelog(true)" style="color:var(--primary);font-weight:700;text-decoration:none;">Changelog</a><br><small class="emoji-credit">Emoji animasi: <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">Google Noto Emoji</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small></div>
-      <div class="foot-actions">
-        <button type="button" id="h4sx-notif-btn" class="h4sx-notif-btn" onclick="window.H4SXNotifications?.toggle()" aria-label="Tetapan notifikasi pesanan"><i class="fa-solid fa-bell"></i><span id="h4sx-notif-btn-text">Notifikasi</span></button>
-        <button type="button" id="pwa-install-btn" class="pwa-install-btn" hidden><i class="fa-solid fa-download"></i><span>Install H4SX App</span></button>
-        <div class="foot-social">
-          <a href="https://www.tiktok.com/@h4sxshop?lang=en" target="_blank"><i class="fa-brands fa-tiktok"></i></a>
-          <a href="https://wa.me/6285178259060" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
-          <a href="https://www.roblox.com/id/users/3264062884/profile" target="_blank"><i class="fa-solid fa-gamepad"></i></a>
+    <footer class="h4ft" aria-label="Footer H4SX Store">
+      <div class="h4ft-grid">
+        <div class="h4ft-col h4ft-brand-col">
+          <div class="h4ft-brand">
+            <img src="./assets/h4sx-livechat-logo-2027.jpg" alt="H4SX Store Official" loading="lazy" decoding="async">
+            <div>
+              <strong>H4SX STORE</strong>
+              <span>OFFICIAL</span>
+            </div>
+          </div>
+          <p class="h4ft-desc">Menawarkan pengalaman pembelian item &amp; servis game yang pantas di Malaysia. Harga berpatutan, proses telus dan selamat. Website beroperasi 24/7 untuk kemudahan anda.</p>
+          <div class="h4ft-pay-card">
+            <div class="h4ft-pay-title">Bayaran Selamat</div>
+            <div class="h4ft-pay-badges">
+              <span class="h4ft-pay-pill">TNG eWallet</span>
+              <span class="h4ft-pay-pill">DuitNow QR</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="h4ft-col">
+          <h3 class="h4ft-heading">Perlukan Bantuan?</h3>
+          <div class="h4ft-help-btns">
+            <a class="h4ft-pill-btn is-wa" href="https://wa.me/6285178259060" target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+              <span>WhatsApp</span>
+              <i class="fa-solid fa-chevron-right h4ft-chev" aria-hidden="true"></i>
+            </a>
+            <button type="button" class="h4ft-pill-btn is-chat" onclick="window.H4SXLiveChat?.open()">
+              <i class="fa-solid fa-comments" aria-hidden="true"></i>
+              <span>Live Chat &amp; FAQ</span>
+              <i class="fa-solid fa-chevron-right h4ft-chev" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="h4ft-info-row">
+            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+            <span>Waktu Operasi: Ikut status kedai (GMT+8)</span>
+          </div>
+
+          <h3 class="h4ft-heading h4ft-mt">Jaminan Transaksi</h3>
+          <p class="h4ft-note">Proses telus dengan semakan pesanan oleh admin.</p>
+          <div class="h4ft-trust">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            <span>Selamat &amp; Dipercayai</span>
+          </div>
+        </div>
+
+        <div class="h4ft-col">
+          <div class="h4ft-links-split">
+            <div>
+              <h3 class="h4ft-heading">Menu</h3>
+              <ul class="h4ft-list">
+                <li><button type="button" onclick="showHome();document.getElementById('shop-section')?.scrollIntoView({behavior:'smooth'})">Katalog</button></li>
+                <li><button type="button" onclick="openOrderHistory()">Semak Pesanan</button></li>
+                <li><button type="button" onclick="openReviewsView()">Ulasan Pembeli</button></li>
+                <li><button type="button" onclick="openChangelog(true)">Changelog</button></li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="h4ft-heading">Aplikasi &amp; Notis</h3>
+              <div class="h4ft-app-btns">
+                <button type="button" id="h4sx-notif-btn" class="h4sx-notif-btn h4ft-act-btn" onclick="window.H4SXNotifications?.toggle()" aria-label="Tetapan notifikasi pesanan"><i class="fa-solid fa-bell" aria-hidden="true"></i><span id="h4sx-notif-btn-text">Notifikasi</span></button>
+                <button type="button" id="pwa-install-btn" class="pwa-install-btn h4ft-act-btn" hidden><i class="fa-solid fa-download" aria-hidden="true"></i><span>Install H4SX App</span></button>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="h4ft-heading h4ft-mt">Media Sosial</h3>
+          <div class="h4ft-social">
+            <a href="https://www.tiktok.com/@h4sxshop?lang=en" target="_blank" rel="noopener noreferrer" aria-label="TikTok H4SX Store"><i class="fa-brands fa-tiktok" aria-hidden="true"></i></a>
+            <a href="https://wa.me/6285178259060" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp H4SX Store"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+            <a href="https://www.roblox.com/id/users/3264062884/profile" target="_blank" rel="noopener noreferrer" aria-label="Profil Roblox H4SX"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="h4ft-bottom">
+        <div class="h4ft-copy">
+          <span>&copy; 2026 H4SX STORE. All rights reserved.</span>
+          <small class="emoji-credit">Emoji animasi: <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">Google Noto Emoji</a> &middot; <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>
+        </div>
+        <div class="h4ft-legal">
+          <button type="button" onclick="window.H4SXLiveChat?.open()">FAQ &amp; BANTUAN</button>
+          <button type="button" onclick="openReviewsView()">ULASAN &amp; SYARAT</button>
+          <button type="button" onclick="openChangelog(true)">CHANGELOG</button>
+          <button type="button" class="h4ft-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Kembali ke atas"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
         </div>
       </div>
     </footer>
@@ -1450,7 +1517,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
 <script defer src="app.js?v=20261225-req-item-v1"></script>
-<script defer src="live-chat.js?v=20261225-lc-hub-v1"></script>
+<script defer src="live-chat.js?v=20261225-lc-hub-v2"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>

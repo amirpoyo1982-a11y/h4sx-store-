@@ -371,11 +371,17 @@
             </div>
           </div>
         </div>
-        <div class="h4lc-chips" id="h4lc-chips">
-          <button type="button" class="h4lc-chip" data-msg="Stok ada lagi?">Stok ada lagi?</button>
-          <button type="button" class="h4lc-chip" data-msg="Berapa lama siap?">Berapa lama siap?</button>
-          <button type="button" class="h4lc-chip" data-msg="Macam mana cara bayar?">Cara bayar?</button>
-          <button type="button" class="h4lc-chip" data-msg="Boleh semak order saya?">Semak order saya</button>
+        <div class="h4lc-chips-wrap" id="h4lc-chips-wrap">
+          <button type="button" class="h4lc-chips-toggle" id="h4lc-chips-toggle" aria-expanded="true" aria-controls="h4lc-chips" title="Tutup soalan pantas">
+            <span>Soalan pantas</span>
+            <i class="fa-solid fa-chevron-down" id="h4lc-chips-toggle-ic" aria-hidden="true"></i>
+          </button>
+          <div class="h4lc-chips" id="h4lc-chips">
+            <button type="button" class="h4lc-chip" data-msg="Stok ada lagi?">Stok ada lagi?</button>
+            <button type="button" class="h4lc-chip" data-msg="Berapa lama siap?">Berapa lama siap?</button>
+            <button type="button" class="h4lc-chip" data-msg="Macam mana cara bayar?">Cara bayar?</button>
+            <button type="button" class="h4lc-chip" data-msg="Boleh semak order saya?">Semak order saya</button>
+          </div>
         </div>
         <div class="h4lc-image-quota" id="h4lc-image-quota" aria-live="polite">Gambar buyer: 0 / 3</div>
         <div class="h4lc-blocked-note" id="h4lc-blocked-note" hidden>Sesi chat ini telah ditutup atau disekat oleh admin.</div>
@@ -401,6 +407,28 @@
       </section>
     `;
     document.body.appendChild(root);
+
+    const chipsWrap = document.getElementById('h4lc-chips-wrap');
+    const chipsToggleBtn = document.getElementById('h4lc-chips-toggle');
+    const chipsToggleIcon = document.getElementById('h4lc-chips-toggle-ic');
+    const CHIPS_KEY = 'h4sx_lc_chips_collapsed';
+    function applyChipsCollapsed(collapsed) {
+      if (!chipsWrap || !chipsToggleBtn) return;
+      chipsWrap.classList.toggle('is-collapsed', collapsed);
+      chipsToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      chipsToggleBtn.setAttribute('title', collapsed ? 'Buka soalan pantas' : 'Tutup soalan pantas');
+      if (chipsToggleIcon) {
+        chipsToggleIcon.className = collapsed ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+      }
+    }
+    let chipsCollapsed = false;
+    try { chipsCollapsed = localStorage.getItem(CHIPS_KEY) === '1'; } catch {}
+    applyChipsCollapsed(chipsCollapsed);
+    chipsToggleBtn?.addEventListener('click', () => {
+      chipsCollapsed = !chipsCollapsed;
+      try { localStorage.setItem(CHIPS_KEY, chipsCollapsed ? '1' : '0'); } catch {}
+      applyChipsCollapsed(chipsCollapsed);
+    });
 
     root.querySelectorAll('.h4lc-tab[data-tab-btn]').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab-btn') || 'chat'));

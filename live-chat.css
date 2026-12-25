@@ -1225,6 +1225,7 @@
 
 /* Tab Pane Switching */
 .h4lc-root[data-tab="faq"] .h4lc-body-wrap,
+.h4lc-root[data-tab="faq"] .h4lc-chips-wrap,
 .h4lc-root[data-tab="faq"] .h4lc-chips,
 .h4lc-root[data-tab="faq"] .h4lc-image-quota,
 .h4lc-root[data-tab="faq"] .h4lc-blocked-note,
@@ -1233,6 +1234,50 @@
 .h4lc-root[data-tab="faq"] .h4lc-form,
 .h4lc-root[data-tab="faq"] .h4lc-context,
 .h4lc-root[data-tab="faq"] .h4lc-banner {
+  display: none !important;
+}
+
+/* Collapsible Quick Chips Bar */
+.h4lc-chips-wrap {
+  background: #ffffff;
+  border-top: 1px solid #e6f0f8;
+  flex-shrink: 0;
+}
+.h4lc-chips-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 0;
+  background: #f6fbff;
+  color: #486b88;
+  font-size: 10.6px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.h4lc-chips-toggle:hover {
+  background: #eaf5ff;
+  color: #0284c7;
+}
+.h4lc-chips-toggle i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e0f2fe;
+  color: #0284c7;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+}
+.h4lc-chips-wrap .h4lc-chips {
+  border-top: 0;
+  padding-top: 5px;
+}
+.h4lc-chips-wrap.is-collapsed .h4lc-chips {
   display: none !important;
 }
 .h4lc-faq-pane {
