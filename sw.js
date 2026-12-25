@@ -1,9 +1,9 @@
-const CACHE_NAME = 'h4sx-pwa-20261225-v135-h4rf-clean';
+const CACHE_NAME = 'h4sx-pwa-20261225-v136-h4rf-landscape';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
   './review/review-presentation.js?v=20261224-kawaii-sky-v2',
-  './styles.css?v=20261225-h4rf-clean-v2',
+  './styles.css?v=20261225-h4rf-landscape-v3',
   './review/chibi-rating.css?v=20261224-chibi-v1',
   './review/chibi-rating.js?v=20261224-chibi-v1',
   './assets/chibi-rating/chibi-rating-1.webp',
