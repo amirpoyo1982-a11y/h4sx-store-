@@ -387,31 +387,24 @@ body {
   border: 2px solid #ffffff !important;
   box-shadow: 0 20px 44px rgba(14, 165, 233, 0.2), 0 4px 14px rgba(11, 37, 64, 0.08) !important;
   overflow: hidden !important;
-  isolation: isolate !important;
-  clip-path: inset(0 round 20px) !important;
-  background: #0ea5e9 !important;
+  background: #e0f2fe !important;
   aspect-ratio: 16 / 9 !important;
-  transform: translateZ(0) !important;
 }
 #home-view .hero-vid:hover,
 #hero-vid-box:hover {
-  transform: translateZ(0) !important;
+  transform: none !important;
 }
 #home-view .hero-vid video,
 #hero-video-el {
-  position: absolute !important;
-  inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
   min-height: 0 !important;
-  max-width: none !important;
+  max-width: 100% !important;
   object-fit: cover !important;
   object-position: center center !important;
-  background: #0ea5e9 !important;
-  transform: scale(1.32) !important;
-  transform-origin: center center !important;
+  background: transparent !important;
+  transform: none !important;
   display: block !important;
-  pointer-events: none !important;
 }
 #hero-vid-wrap.is-hero-vid-off #hero-vid-box {
   display: none !important;
