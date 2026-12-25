@@ -597,11 +597,77 @@
         db.ref('store/config/liveChatAdminCount').set(nextCount)
           .then(() => {
             if (typeof showToast === 'function') {
-              showToast(nextCount > 0 ? `Bilangan admin aktif dikemas kini: ${nextCount}` : 'Lencana bilangan admin aktif disembunyikan.');
+              showToast(nextCount > 0 ? `Bilangan admin aktif dikemas kini: ${nextCount}` : 'Status admin dikemas kini: 0 admin (Tiada layanan).');
             }
           })
           .catch(() => {
             if (typeof showToast === 'function') showToast('Gagal simpan bilangan admin aktif.', true);
+          });
+      });
+    }
+
+    const rosterGrid = document.getElementById('lc-admin-roster-grid');
+    const rosterSaveBtn = document.getElementById('lc-admin-roster-save');
+    const DEFAULT_ROSTER = [
+      { name: 'Admin 1', avatar: '' },
+      { name: 'Admin 2', avatar: '' },
+      { name: 'Admin 3', avatar: '' }
+    ];
+    let adminRoster = DEFAULT_ROSTER.map(a => ({ ...a }));
+    function normalizeRoster(raw) {
+      const list = Array.isArray(raw) ? raw : [];
+      return DEFAULT_ROSTER.map((def, i) => {
+        const item = list[i] || {};
+        const name = String(item.name || def.name).trim().slice(0, 28) || def.name;
+        const avatar = String(item.avatar || '').trim();
+        return { name, avatar };
+      });
+    }
+    function renderRosterEditor() {
+      if (!rosterGrid) return;
+      rosterGrid.innerHTML = adminRoster.map((a, i) => {
+        const preview = /^https?:\/\//i.test(a.avatar) ? a.avatar : '';
+        const imgHtml = preview
+          ? `<img src="${esc(preview)}" alt="${esc(a.name)}" onerror="this.style.display='none'">`
+          : `<span>${i + 1}</span>`;
+        return `<div class="h4lca-roster-card" data-idx="${i}">
+          <div class="h4lca-roster-avatar">${imgHtml}</div>
+          <div class="h4lca-roster-fields">
+            <input type="text" class="h4lca-roster-name" data-idx="${i}" value="${esc(a.name)}" maxlength="28" placeholder="Admin ${i + 1}">
+            <input type="url" class="h4lca-roster-url" data-idx="${i}" value="${esc(a.avatar)}" placeholder="Tampal link gambar terus">
+          </div>
+        </div>`;
+      }).join('');
+      rosterGrid.querySelectorAll('.h4lca-roster-url').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.idx);
+          const url = inp.value.trim();
+          const card = rosterGrid.querySelector(`.h4lca-roster-card[data-idx="${i}"] .h4lca-roster-avatar`);
+          if (!card) return;
+          card.innerHTML = /^https?:\/\//i.test(url)
+            ? `<img src="${esc(url)}" alt="Admin ${i + 1}" onerror="this.style.display='none'">`
+            : `<span>${i + 1}</span>`;
+        });
+      });
+    }
+    if (rosterGrid) {
+      renderRosterEditor();
+      db.ref('store/config/liveChatAdmins').on('value', snap => {
+        adminRoster = normalizeRoster(snap.val());
+        renderRosterEditor();
+      }, () => {});
+      rosterSaveBtn?.addEventListener('click', () => {
+        const next = [0, 1, 2].map(i => {
+          const name = String(rosterGrid.querySelector(`.h4lca-roster-name[data-idx="${i}"]`)?.value || `Admin ${i + 1}`).trim().slice(0, 28) || `Admin ${i + 1}`;
+          const avatar = String(rosterGrid.querySelector(`.h4lca-roster-url[data-idx="${i}"]`)?.value || '').trim();
+          return { name, avatar: /^https?:\/\//i.test(avatar) ? avatar : '' };
+        });
+        db.ref('store/config/liveChatAdmins').set(next)
+          .then(() => {
+            if (typeof showToast === 'function') showToast('Profil gambar admin Live Chat disimpan.');
+          })
+          .catch(() => {
+            if (typeof showToast === 'function') showToast('Gagal simpan profil admin.', true);
           });
       });
     }

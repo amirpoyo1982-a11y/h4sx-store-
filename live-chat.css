@@ -485,6 +485,29 @@
 }
 .h4lc-admin-count-badge[hidden] { display: none; }
 .h4lc-admin-count-badge i { font-size: 9px; }
+.h4lc-admin-count-badge.is-zero {
+  background: rgba(100, 116, 139, 0.38);
+  border-color: rgba(226, 232, 240, 0.45);
+  color: #f1f5f9;
+}
+.h4lc-admin-avatars {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.h4lc-admin-avatars[hidden] { display: none; }
+.h4lc-admin-avatar-chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #ffffff;
+  background: #e0f2fe;
+  margin-left: -6px;
+  box-shadow: 0 2px 6px rgba(2, 56, 98, 0.25);
+}
+.h4lc-admin-avatar-chip:first-child { margin-left: 0; }
 .h4lc-msg.buyer .h4lc-bubble {
   background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
   color: #ffffff;

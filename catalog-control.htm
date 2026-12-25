@@ -16,7 +16,7 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
   <script defer src="live-chat-media.js?v=20261223-chat-image-v1"></script>
   <script defer src="catalog-control.js?v=20261224-order-lc-v1"></script>
-  <script defer src="live-chat-admin.js?v=20261225-lc-limit3-v1"></script>
+  <script defer src="live-chat-admin.js?v=20261225-lc-admins-v1"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -277,7 +277,7 @@
           </div>
           <div class="h4lca-toolbar-actions">
             <select id="lc-admin-online-count" class="h4lca-prune-select" aria-label="Pilih bilangan admin aktif" title="Bilangan admin aktif yang dipaparkan pada Live Chat buyer">
-              <option value="0">Admin aktif: Sembunyi</option>
+              <option value="0">0 admin (Tiada layanan)</option>
               <option value="1">1 admin aktif</option>
               <option value="2">2 admin aktif</option>
               <option value="3">3 admin aktif</option>
@@ -296,6 +296,17 @@
             <button type="button" class="h4lca-tool-btn" id="lc-admin-prune-old"><i class="fa-solid fa-broom"></i> Padam Lama</button>
             <button type="button" class="h4lca-tool-btn is-danger" id="lc-admin-delete-all"><i class="fa-solid fa-trash"></i> Padam Semua</button>
           </div>
+        </div>
+
+        <div class="h4lca-roster-bar" id="lc-admin-roster-bar">
+          <div class="h4lca-roster-head">
+            <div>
+              <strong><i class="fa-solid fa-user-shield"></i> Profil Gambar Admin Live Chat</strong>
+              <small>Tetapkan nama &amp; link gambar terus. Bila pilih 1 admin aktif, Admin 1 akan dipaparkan di Live Chat pelanggan.</small>
+            </div>
+            <button type="button" class="h4lca-act-btn ok" id="lc-admin-roster-save"><i class="fa-solid fa-floppy-disk"></i> Simpan Profil Admin</button>
+          </div>
+          <div class="h4lca-roster-grid" id="lc-admin-roster-grid"></div>
         </div>
 
         <div class="h4lca-grid">

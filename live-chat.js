@@ -38,6 +38,7 @@
   let selectedImageData = '';
   let pendingReply = null;
   let activeAdminCount = 0;
+  let activeAdminProfiles = [];
 
   function randomId() {
     const arr = new Uint8Array(8);
@@ -177,7 +178,7 @@
               <span class="h4lc-avatar-dot"></span>
             </div>
             <div class="h4lc-head-copy">
-              <strong>H4SX Support <span class="h4lc-admin-count-badge" id="h4lc-admin-count-badge" hidden></span></strong>
+              <strong>H4SX Support <span class="h4lc-admin-count-badge" id="h4lc-admin-count-badge"></span><span class="h4lc-admin-avatars" id="h4lc-admin-avatars" hidden></span></strong>
               <span class="h4lc-status-pill"><i></i><span id="h4lc-status-text">Online • Balas 1–5 minit</span></span>
             </div>
           </div>
@@ -316,12 +317,29 @@
     const textEl = document.getElementById('h4lc-status-text');
     const bannerEl = document.getElementById('h4lc-banner-text');
     const badgeEl = document.getElementById('h4lc-admin-count-badge');
+    const avatarsEl = document.getElementById('h4lc-admin-avatars');
     if (badgeEl) {
+      badgeEl.hidden = false;
       if (activeAdminCount > 0) {
-        badgeEl.hidden = false;
+        badgeEl.classList.remove('is-zero');
         badgeEl.innerHTML = `<i class="fa-solid fa-user-shield"></i> ${activeAdminCount} Admin`;
       } else {
-        badgeEl.hidden = true;
+        badgeEl.classList.add('is-zero');
+        badgeEl.innerHTML = `<i class="fa-solid fa-user-slash"></i> 0 Admin • Tiada layanan`;
+      }
+    }
+    if (avatarsEl) {
+      const visible = activeAdminCount > 0
+        ? activeAdminProfiles.slice(0, activeAdminCount).filter(a => a && /^https?:\/\//i.test(a.avatar || ''))
+        : [];
+      if (visible.length) {
+        avatarsEl.hidden = false;
+        avatarsEl.innerHTML = visible.map(a =>
+          `<img class="h4lc-admin-avatar-chip" src="${escapeText(a.avatar)}" alt="${escapeText(a.name || 'Admin')}" title="${escapeText(a.name || 'Admin')} tersedia" loading="lazy">`
+        ).join('');
+      } else {
+        avatarsEl.hidden = true;
+        avatarsEl.innerHTML = '';
       }
     }
     if (mode === 'open') {
@@ -760,6 +778,11 @@
 
     db.ref('store/config/liveChatAdminCount').on('value', snap => {
       activeAdminCount = Math.max(0, Math.min(99, Number(snap.val()) || 0));
+      syncStatus();
+    }, () => {});
+    db.ref('store/config/liveChatAdmins').on('value', snap => {
+      const raw = snap.val();
+      activeAdminProfiles = Array.isArray(raw) ? raw : [];
       syncStatus();
     }, () => {});
 
