@@ -15,8 +15,8 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
   <script defer src="live-chat-media.js?v=20261223-chat-image-v1"></script>
-  <script defer src="catalog-control.js?v=20261224-order-lc-v1"></script>
-  <script defer src="live-chat-admin.js?v=20261225-lc-hub-v1"></script>
+  <script defer src="catalog-control.js?v=20261225-hero-vid-v1"></script>
+  <script defer src="live-chat-admin.js?v=20261225-lc-hub-v2"></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
@@ -247,6 +247,15 @@
             <label class="wide">Link video tutorial — PC &amp; Laptop<input id="tutorial-video-url-pc" type="url" placeholder="https://youtube.com/... atau https://vt.tiktok.com/... atau https://.../video-pc.mp4" autocomplete="url"><small>Dipaparkan pada tab PC &amp; Laptop. Kosongkan jika belum ada video.</small></label>
           </div>
           <div class="theme-preview-actions"><button type="button" class="primary" id="save-tutorial-video"><i class="fa-solid fa-floppy-disk"></i> Simpan link tutorial</button></div>
+        </section>
+        <section class="website-feature-settings" aria-labelledby="hero-video-settings-title">
+          <div class="settings-group-head"><span>VIDEO HERO UTAMA</span><h3 id="hero-video-settings-title">ON / OFF &amp; tukar video hero</h3><p>Kawal video yang dipaparkan di bahagian atas halaman utama secara langsung. Tutup suis untuk sorok video (jimat data pelanggan) atau tampal pautan <code>.mp4</code> / <code>.webm</code> baharu untuk ganti video.</p></div>
+          <div class="announcement-settings-grid">
+            <div class="wide"><label class="switch"><input id="hero-video-enabled" type="checkbox" checked><span></span> Paparkan video hero di halaman utama</label></div>
+            <label class="wide">Link video hero (.mp4 / .webm)<input id="hero-video-url" type="url" placeholder="https://.../video-hero.mp4 (kosongkan untuk guna video asal)" autocomplete="url"><small>Gunakan pautan terus video (.mp4 / .webm). Bila ditutup (OFF), video akan disembunyikan &amp; dihentikan automatik.</small></label>
+            <label class="wide">Label badge atas video<input id="hero-video-tag" type="text" maxlength="40" placeholder="H4SX Official" autocomplete="off"></label>
+          </div>
+          <div class="theme-preview-actions"><button type="button" class="primary" id="save-hero-video"><i class="fa-solid fa-floppy-disk"></i> Simpan video hero</button></div>
         </section>
         <section class="website-feature-settings" aria-labelledby="status-emoji-settings-title">
           <div class="settings-group-head"><span>IKON STATUS KEDAI</span><h3 id="status-emoji-settings-title">Emoji custom ikut status (Hijau / Kuning / Merah)</h3><p>Masukkan emoji biasa (contoh: 💚, ⏳, 😴) atau pautan gambar/GIF terus (<code>https://...</code> atau <code>assets/...</code>). Kosongkan untuk guna ikon asal dalam laman.</p></div>

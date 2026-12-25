@@ -1644,6 +1644,9 @@ function writeConfigEditor() {
   if (byId('quick-hide-review-times')) byId('quick-hide-review-times').checked = storeConfig.hide_review_times === true || String(storeConfig.hide_review_times).toLowerCase() === 'true';
   if (byId('tutorial-video-url')) byId('tutorial-video-url').value = storeConfig.tutorialVideoUrl || '';
   if (byId('tutorial-video-url-pc')) byId('tutorial-video-url-pc').value = storeConfig.tutorialVideoUrlPc || '';
+  if (byId('hero-video-enabled')) byId('hero-video-enabled').checked = storeConfig.heroVideoEnabled !== false && String(storeConfig.heroVideoEnabled).toLowerCase() !== 'false';
+  if (byId('hero-video-url')) byId('hero-video-url').value = storeConfig.heroVideoUrl || '';
+  if (byId('hero-video-tag')) byId('hero-video-tag').value = storeConfig.heroVideoTag || '';
   if (byId('status-emoji-open')) byId('status-emoji-open').value = storeConfig.statusEmojiOpen || '';
   if (byId('status-emoji-slow')) byId('status-emoji-slow').value = storeConfig.statusEmojiSlow || '';
   if (byId('status-emoji-closed')) byId('status-emoji-closed').value = storeConfig.statusEmojiClosed || '';
@@ -1855,6 +1858,29 @@ byId('save-tutorial-video')?.addEventListener('click', async event => {
     current.tutorialVideoUrlPc = rawPc;
     byId('config-editor').value = JSON.stringify(current, null, 2);
   } catch (error) { notify(error.message || 'Gagal simpan link tutorial.', true); }
+  finally { setBusy(button, false); }
+});
+
+byId('save-hero-video')?.addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const enabled = Boolean(byId('hero-video-enabled')?.checked);
+  const rawUrl = String(byId('hero-video-url')?.value || '').trim();
+  const rawTag = String(byId('hero-video-tag')?.value || '').trim().slice(0, 40);
+  if (rawUrl && !/^https?:\/\//i.test(rawUrl)) {
+    notify('Masukkan link video yang sah (bermula dengan https://).', true);
+    return;
+  }
+  setBusy(button, true, 'Menyimpan...');
+  try {
+    await saveStorePath('config/heroVideoEnabled', enabled, '');
+    await saveStorePath('config/heroVideoUrl', rawUrl, '');
+    await saveStorePath('config/heroVideoTag', rawTag, enabled ? 'Video hero dikemas kini & diaktifkan!' : 'Video hero dimatikan (OFF) di halaman utama.');
+    const current = JSON.parse(byId('config-editor').value || '{}');
+    current.heroVideoEnabled = enabled;
+    current.heroVideoUrl = rawUrl;
+    current.heroVideoTag = rawTag;
+    byId('config-editor').value = JSON.stringify(current, null, 2);
+  } catch (error) { notify(error.message || 'Gagal simpan tetapan video hero.', true); }
   finally { setBusy(button, false); }
 });
 

@@ -77,7 +77,7 @@
   <link rel="stylesheet" href="/review/chibi-rating.css?v=20261224-chibi-v1">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
-  <link rel="stylesheet" href="theme-pro.css?v=20261225-footer-fix-v1">
+  <link rel="stylesheet" href="theme-pro.css?v=20261225-footer-fix-v2">
   <link rel="stylesheet" href="live-chat.css?v=20261225-lc-hub-v2">
   <script src="/review/chibi-rating.js?v=20261224-chibi-v1" defer></script>
 </head>
@@ -288,7 +288,7 @@
   <a data-customer-hub-link onclick="showCustomerHub();toggleMenu()"><i class="fa-solid fa-trophy"></i> Leaderboard & Pembelian</a>
   <a onclick="goSection('guide');toggleMenu()"><i class="fa-solid fa-book"></i> Guide</a>
   <a onclick="openTutorialModal();toggleMenu()"><i class="fa-solid fa-circle-play"></i> Tutorial</a>
-  <a onclick="goSection('faq');toggleMenu()"><i class="fa-solid fa-circle-question"></i> FAQ</a>
+  <a onclick="window.H4SXLiveChat?.openFaq ? window.H4SXLiveChat.openFaq() : window.H4SXLiveChat?.open();toggleMenu()"><i class="fa-solid fa-circle-question"></i> FAQ</a>
   <a id="menu-reviews-link" onclick="openReviewsView();toggleMenu()"><i class="fa-solid fa-star"></i> Reviews</a>
   <a onclick="openH4ReviewForm();toggleMenu()"><i class="fa-solid fa-pen-to-square"></i> Hantar Ulasan</a>
   <a onclick="openOrderHistory();toggleMenu()"><i class="fa-solid fa-receipt"></i> Sejarah Transaksi</a>
@@ -396,10 +396,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
         </div>
       </div>
       <div class="hero-right">
-        <div class="hero-vid-wrap">
-          <div class="hero-vid">
-            <video src="https://files.catbox.moe/tncj1x.mp4" preload="metadata" autoplay loop muted playsinline></video>
-            <div class="vid-tag"><span class="vdot"></span> H4SX Official</div>
+        <div class="hero-vid-wrap" id="hero-vid-wrap">
+          <div class="hero-vid" id="hero-vid-box">
+            <video id="hero-video-el" src="https://files.catbox.moe/tncj1x.mp4" data-default-src="https://files.catbox.moe/tncj1x.mp4" preload="metadata" autoplay loop muted playsinline></video>
+            <div class="vid-tag"><span class="vdot"></span> <span id="hero-vid-tag-text">H4SX Official</span></div>
           </div>
           <div class="hero-highlights" aria-label="Maklumat kedai">
             <div class="hero-highlight"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Maklumat pembayaran jelas</span></div>
@@ -640,7 +640,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
               <span>OFFICIAL</span>
             </div>
           </div>
-          <p class="h4ft-desc">Menawarkan pengalaman pembelian item &amp; servis game yang pantas di Malaysia. Harga berpatutan, proses telus dan selamat. Website beroperasi 24/7 untuk kemudahan anda.</p>
+          <p class="h4ft-desc">Menawarkan pengalaman pembelian item &amp; servis game yang pantas di Malaysia. Harga berpatutan, proses telus dan selamat. Pesanan diproses mengikut waktu operasi &amp; giliran semasa kedai.</p>
           <div class="h4ft-pay-card">
             <div class="h4ft-pay-title">Bayaran Selamat</div>
             <div class="h4ft-pay-badges">
@@ -1517,7 +1517,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
 <script defer src="app.js?v=20261225-req-item-v1"></script>
-<script defer src="live-chat.js?v=20261225-lc-hub-v3"></script>
+<script defer src="live-chat.js?v=20261225-lc-hub-v4"></script>
 
 
 <script defer src="/review-edit-client.js?v=review-reactivation-20261018"></script>
@@ -1631,6 +1631,59 @@ document.addEventListener('keydown', function(e) {
     if (fv && !fv.hidden) closeFirstVisitGuide(true);
   }
 });
+
+/* Kawalan langsung Video Hero dari Admin -> Settings -> Video Hero Utama */
+(function initHeroVideoControl() {
+  function applyHeroVideoConfig(cfg) {
+    var wrap = document.getElementById('hero-vid-wrap');
+    var box = document.getElementById('hero-vid-box');
+    var vid = document.getElementById('hero-video-el');
+    var tag = document.getElementById('hero-vid-tag-text');
+    if (!box || !vid) return;
+    var enabled = cfg.heroVideoEnabled !== false && String(cfg.heroVideoEnabled).toLowerCase() !== 'false';
+    var defaultSrc = vid.getAttribute('data-default-src') || '';
+    var customUrl = String(cfg.heroVideoUrl || '').trim();
+    var targetSrc = /^https?:\/\//i.test(customUrl) ? customUrl : defaultSrc;
+    var customTag = String(cfg.heroVideoTag || '').trim().slice(0, 40);
+    if (tag) tag.textContent = customTag || 'H4SX Official';
+    if (!enabled) {
+      box.hidden = true;
+      box.style.display = 'none';
+      if (wrap) wrap.classList.add('is-hero-vid-off');
+      try { vid.pause(); } catch (e) {}
+      return;
+    }
+    box.hidden = false;
+    box.style.display = '';
+    if (wrap) wrap.classList.remove('is-hero-vid-off');
+    if (targetSrc && vid.getAttribute('src') !== targetSrc) {
+      vid.setAttribute('src', targetSrc);
+      try { vid.load(); } catch (e) {}
+    }
+    try {
+      var p = vid.play();
+      if (p && typeof p.catch === 'function') p.catch(function() {});
+    } catch (e) {}
+  }
+  function bindHeroVideoRealtime(tries) {
+    try {
+      if (typeof firebase !== 'undefined' && firebase.database && firebase.apps && firebase.apps.length) {
+        firebase.database().ref('store/config').on('value', function(snap) {
+          applyHeroVideoConfig((snap && snap.val && snap.val()) || {});
+        }, function() {});
+        return;
+      }
+    } catch (e) {}
+    if ((tries || 0) < 25) {
+      setTimeout(function() { bindHeroVideoRealtime((tries || 0) + 1); }, 500);
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { bindHeroVideoRealtime(0); });
+  } else {
+    bindHeroVideoRealtime(0);
+  }
+})();
 </script>
 <!-- WELCOME / FIRST-TIME BUYER GUIDE FRAME (sekali sahaja untuk pelawat baru) -->
 <div id="first-visit-guide-modal" class="fv-guide-backdrop" role="dialog" aria-modal="true" aria-labelledby="fv-guide-title" hidden onclick="if(event.target===this)closeFirstVisitGuide(true)">

@@ -90,26 +90,44 @@
     }
   ];
 
-  function getConnectedAdmin() {
-    const latestAdminMsg = [...lastMsgList].reverse().find(m => m && m.sender === 'admin' && (m.adminName || m.adminRole || m.adminAvatar));
-    if (latestAdminMsg) {
-      const name = String(latestAdminMsg.adminName || 'Admin H4SX').trim() || 'Admin H4SX';
-      const role = String(latestAdminMsg.adminRole || 'Admin • Rasmi').trim() || 'Admin • Rasmi';
-      const avatar = /^https?:\/\//i.test(String(latestAdminMsg.adminAvatar || '').trim()) ? String(latestAdminMsg.adminAvatar).trim() : '';
-      return { connected: true, name, role, avatar, source: 'reply' };
+  function resolveLiveAdmin(src) {
+    const rawIdx = src && (src.adminIdx !== undefined ? src.adminIdx : src.lastAdminIdx);
+    const hasIdx = rawIdx !== undefined && rawIdx !== null && rawIdx !== '' && Number.isInteger(Number(rawIdx));
+    const idx = hasIdx ? Number(rawIdx) : -1;
+    let live = null;
+    if (Array.isArray(activeAdminProfiles) && activeAdminProfiles.length > 0) {
+      if (idx >= 0 && activeAdminProfiles[idx]) {
+        live = activeAdminProfiles[idx];
+      } else {
+        live = activeAdminProfiles[0] || null;
+      }
     }
-    if (sessionMeta && (sessionMeta.lastAdminName || sessionMeta.lastAdminRole || sessionMeta.lastAdminAvatar)) {
-      const name = String(sessionMeta.lastAdminName || 'Admin H4SX').trim() || 'Admin H4SX';
-      const role = String(sessionMeta.lastAdminRole || 'Admin • Rasmi').trim() || 'Admin • Rasmi';
-      const avatar = /^https?:\/\//i.test(String(sessionMeta.lastAdminAvatar || '').trim()) ? String(sessionMeta.lastAdminAvatar).trim() : '';
-      return { connected: true, name, role, avatar, source: 'session' };
+    const snapName = src ? String(src.adminName || src.lastAdminName || '').trim() : '';
+    const snapRole = src ? String(src.adminRole || src.lastAdminRole || '').trim() : '';
+    const snapAva = src ? String(src.adminAvatar || src.lastAdminAvatar || '').trim() : '';
+    const liveName = live ? String(live.name || '').trim() : '';
+    const liveRole = live ? String(live.role || '').trim() : '';
+    const liveAva = live ? String(live.avatar || '').trim() : '';
+    const name = liveName || snapName || 'Admin H4SX';
+    const role = liveRole || snapRole || 'Admin 1 • Rasmi';
+    const chosenAva = live ? (liveAva || snapAva) : snapAva;
+    const avatar = /^https?:\/\//i.test(chosenAva) ? chosenAva : '';
+    return { name, role, avatar };
+  }
+
+  function getConnectedAdmin() {
+    const latestAdminMsg = [...lastMsgList].reverse().find(m => m && m.sender === 'admin' && (m.adminName || m.adminRole || m.adminAvatar || m.adminIdx !== undefined));
+    if (latestAdminMsg) {
+      const adm = resolveLiveAdmin(latestAdminMsg);
+      return { connected: true, name: adm.name, role: adm.role, avatar: adm.avatar, source: 'reply' };
+    }
+    if (sessionMeta && (sessionMeta.lastAdminName || sessionMeta.lastAdminRole || sessionMeta.lastAdminAvatar || sessionMeta.lastAdminIdx !== undefined)) {
+      const adm = resolveLiveAdmin(sessionMeta);
+      return { connected: true, name: adm.name, role: adm.role, avatar: adm.avatar, source: 'session' };
     }
     if (activeAdminCount > 0 && activeAdminProfiles.length > 0) {
-      const first = activeAdminProfiles[0] || {};
-      const name = String(first.name || 'Admin 1').trim() || 'Admin 1';
-      const role = String(first.role || 'Admin 1 • Rasmi').trim() || 'Admin 1 • Rasmi';
-      const avatar = /^https?:\/\//i.test(String(first.avatar || '').trim()) ? String(first.avatar).trim() : '';
-      return { connected: true, name, role, avatar, source: 'roster' };
+      const adm = resolveLiveAdmin({ adminIdx: 0 });
+      return { connected: true, name: adm.name, role: adm.role, avatar: adm.avatar, source: 'roster' };
     }
     if (activeAdminCount > 0) {
       return { connected: true, name: 'Admin H4SX', role: 'Admin • Rasmi', avatar: '', source: 'default' };
@@ -902,9 +920,10 @@
           statusHtml = '<span class="h4lc-tick is-sent" title="Dihantar">✓ Dihantar</span>';
         }
       }
-      const admName = role === 'admin' ? (String(m.adminName || '').trim() || 'Admin H4SX') : '';
-      const admRole = role === 'admin' ? (String(m.adminRole || '').trim() || 'Rasmi') : '';
-      const admAvaUrl = role === 'admin' && /^https?:\/\//i.test(String(m.adminAvatar || '').trim()) ? String(m.adminAvatar).trim() : '';
+      const liveAdm = role === 'admin' ? resolveLiveAdmin(m) : null;
+      const admName = role === 'admin' ? liveAdm.name : '';
+      const admRole = role === 'admin' ? liveAdm.role : '';
+      const admAvaUrl = role === 'admin' ? liveAdm.avatar : '';
       const admInitial = admName ? admName.charAt(0).toUpperCase() : 'A';
       const adminHeadHtml = role === 'admin'
         ? `<div class="h4lc-msg-admin-head"><span class="h4lc-msg-admin-ava">${admAvaUrl ? `<img src="${escapeText(admAvaUrl)}" alt="${escapeText(admName)}" onerror="this.style.display='none'">` : escapeText(admInitial)}</span><span class="h4lc-msg-admin-name">${escapeText(admName)}</span><span class="h4lc-msg-admin-role">${escapeText(admRole)}</span></div>`
@@ -1052,6 +1071,7 @@
       const raw = snap.val();
       activeAdminProfiles = Array.isArray(raw) ? raw : [];
       syncStatus();
+      renderMessages(lastMsgList);
     }, () => {});
 
     sessionRef.on('value', snap => {
