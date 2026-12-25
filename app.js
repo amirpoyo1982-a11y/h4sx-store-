@@ -873,6 +873,12 @@ function maskCustomerOrderPhone(phone) {
   return value.length > 6 ? value.slice(0, 4) + '••••' + value.slice(-3) : '••••••';
 }
 
+const CUSTOM_REQUEST_PRODUCT_ID = '__custom_request__';
+
+function isCustomRequestSelected() {
+  return document.getElementById('customer-order-product')?.value === CUSTOM_REQUEST_PRODUCT_ID;
+}
+
 function customerOrderProductOptions(selectedId = '', selectedVariantId = '') {
   const select = document.getElementById('customer-order-product');
   if (!select) return;
@@ -883,21 +889,40 @@ function customerOrderProductOptions(selectedId = '', selectedVariantId = '') {
     const inStock = variants.length ? variants.some(variant => variant.stock == null || Number(variant.stock) > 0) : (item.stock == null || Number(item.stock) > 0);
     return !consultation && isCustomerProductVisible(item) && inStock;
   });
-  select.innerHTML = '<option value="">Pilih item...</option>' + available.map(item => '<option value="' + escapeHtml(String(item.id)) + '">' + escapeHtml(item.name || ('Produk #' + item.id)) + ' — ' + formatCustomerOrderMoney(item.price) + '</option>').join('');
-  if (selectedId && available.some(item => String(item.id) === String(selectedId))) select.value = String(selectedId);
+  const requestOpt = '<option value="' + CUSTOM_REQUEST_PRODUCT_ID + '">Item Request / Custom — Masukkan harga sendiri</option>';
+  select.innerHTML = '<option value="">Pilih item...</option>'
+    + available.map(item => '<option value="' + escapeHtml(String(item.id)) + '">' + escapeHtml(item.name || ('Produk #' + item.id)) + ' — ' + formatCustomerOrderMoney(item.price) + '</option>').join('')
+    + requestOpt;
+  if (selectedId === CUSTOM_REQUEST_PRODUCT_ID) {
+    select.value = CUSTOM_REQUEST_PRODUCT_ID;
+  } else if (selectedId && available.some(item => String(item.id) === String(selectedId))) {
+    select.value = String(selectedId);
+  }
   syncCustomerOrderProduct(selectedVariantId);
 }
 
 function selectedCustomerOrderProduct() {
   const id = document.getElementById('customer-order-product')?.value || '';
+  if (id === CUSTOM_REQUEST_PRODUCT_ID) return null;
   return inventory.find(item => String(item.id) === String(id)) || null;
 }
 
 function syncCustomerOrderProduct(selectedVariantId = '') {
+  const isRequest = isCustomRequestSelected();
   const item = selectedCustomerOrderProduct();
+  const reqWrap = document.getElementById('customer-order-request-wrap');
+  const reqNameInput = document.getElementById('customer-order-request-name');
+  const reqPriceInput = document.getElementById('customer-order-request-price');
+  if (reqWrap) {
+    reqWrap.hidden = !isRequest;
+    reqWrap.style.display = isRequest ? 'grid' : 'none';
+  }
+  if (reqNameInput) reqNameInput.required = isRequest;
+  if (reqPriceInput) reqPriceInput.required = isRequest;
+
   const wrap = document.getElementById('customer-order-variant-wrap');
   const select = document.getElementById('customer-order-variant');
-  const variants = productVariants(item || {});
+  const variants = isRequest ? [] : productVariants(item || {});
   if (wrap) wrap.hidden = !variants.length;
   if (select) {
     select.innerHTML = variants.map(variant => '<option value="' + escapeHtml(variant.id) + '"' + ((variant.stock != null && Number(variant.stock) <= 0) ? ' disabled' : '') + '>' + escapeHtml(variant.name) + ' — ' + formatCustomerOrderMoney(variant.price) + ((variant.stock != null) ? ' • stok ' + Number(variant.stock) : '') + '</option>').join('');
@@ -907,7 +932,7 @@ function syncCustomerOrderProduct(selectedVariantId = '') {
   const usernameInput = document.getElementById('customer-order-username');
   if (usernameWrap) {
     const game = item ? (typeof configuredGameByName === 'function' ? configuredGameByName(item.game || item.gameGroup || '') : null) : null;
-    const hideRoblox = Boolean(game && (game.showRobloxUsername === false || String(game.showRobloxUsername).toLowerCase() === 'false'));
+    const hideRoblox = Boolean(!isRequest && game && (game.showRobloxUsername === false || String(game.showRobloxUsername).toLowerCase() === 'false'));
     usernameWrap.hidden = hideRoblox;
     if (hideRoblox && usernameInput) usernameInput.value = '';
   }
@@ -915,6 +940,18 @@ function syncCustomerOrderProduct(selectedVariantId = '') {
 }
 
 function selectedCustomerOrderItem() {
+  if (isCustomRequestSelected()) {
+    const reqName = String(document.getElementById('customer-order-request-name')?.value || '').trim().slice(0, 100);
+    const reqPrice = Number(document.getElementById('customer-order-request-price')?.value || 0);
+    return {
+      id: CUSTOM_REQUEST_PRODUCT_ID,
+      variantId: '',
+      name: reqName || 'Item Request',
+      price: Number.isFinite(reqPrice) && reqPrice > 0 ? reqPrice : 0,
+      stock: null,
+      isCustomRequest: true
+    };
+  }
   const product = selectedCustomerOrderProduct();
   if (!product) return null;
   const variants = productVariants(product);
@@ -932,10 +969,13 @@ function stepCustomerOrderQty(delta) {
 window.stepCustomerOrderQty = stepCustomerOrderQty;
 
 function syncCustomerOrderTotal() {
+  const isRequest = isCustomRequestSelected();
   const product = selectedCustomerOrderProduct();
   const item = selectedCustomerOrderItem();
   const quantity = Math.max(1, Math.min(20, Number(document.getElementById('customer-order-qty')?.value || 1)));
-  const unitPrice = item ? productPromoResult(item, savedProductPromoCode(item)).final : 0;
+  const unitPrice = item
+    ? (isRequest ? Math.max(0, Number(item.price) || 0) : productPromoResult(item, savedProductPromoCode(item)).final)
+    : 0;
   const total = unitPrice * quantity;
   const target = document.getElementById('customer-order-total');
   if (target) target.textContent = formatCustomerOrderMoney(total);
@@ -944,16 +984,23 @@ function syncCustomerOrderTotal() {
   const unitEl = document.getElementById('co-summary-unit');
   const qtyEl = document.getElementById('co-summary-qty');
   const thumbEl = document.getElementById('co-summary-thumb');
-  if (nameEl) nameEl.textContent = item ? (product?.name || item.name || 'Produk') : 'Pilih produk';
-  if (varEl) varEl.textContent = item?.variantName ? item.variantName : (item ? (product?.game || 'Stok sedia') : 'Tiada variant dipilih');
+  if (isRequest) {
+    const reqName = String(document.getElementById('customer-order-request-name')?.value || '').trim();
+    if (nameEl) nameEl.textContent = reqName ? reqName : 'Item Request (isi nama)';
+    if (varEl) varEl.textContent = 'Pesanan Request • Disemak admin';
+    if (thumbEl) thumbEl.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i>';
+  } else {
+    if (nameEl) nameEl.textContent = item ? (product?.name || item.name || 'Produk') : 'Pilih produk';
+    if (varEl) varEl.textContent = item?.variantName ? item.variantName : (item ? (product?.game || 'Stok sedia') : 'Tiada variant dipilih');
+    if (thumbEl) {
+      const imgUrl = String(item?.img || item?.image || product?.img || product?.image || '').trim();
+      thumbEl.innerHTML = imgUrl && /^https?:\/\//i.test(imgUrl)
+        ? '<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(item?.name || 'Produk') + '">'
+        : '<i class="fa-solid fa-cube"></i>';
+    }
+  }
   if (unitEl) unitEl.textContent = formatCustomerOrderMoney(unitPrice);
   if (qtyEl) qtyEl.textContent = quantity + 'x';
-  if (thumbEl) {
-    const imgUrl = String(item?.img || item?.image || product?.img || product?.image || '').trim();
-    thumbEl.innerHTML = imgUrl && /^https?:\/\//i.test(imgUrl)
-      ? '<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(item?.name || 'Produk') + '">'
-      : '<i class="fa-solid fa-cube"></i>';
-  }
   return total;
 }
 
@@ -1091,12 +1138,19 @@ async function submitCustomerOrder(event) {
   const phone = normalizeCustomerOrderPhone(document.getElementById('customer-order-phone').value);
   const username = document.getElementById('customer-order-username').value.trim();
   const note = document.getElementById('customer-order-note').value.trim();
+  const isRequest = isCustomRequestSelected();
   const item = selectedCustomerOrderItem();
   const quantity = Math.max(1, Math.min(20, Number(document.getElementById('customer-order-qty').value || 1)));
   if (!phone) return toast('Nombor WhatsApp tidak sah.', true);
   if (!item) return toast('Pilih produk dahulu.', true);
+  if (isRequest) {
+    const reqName = String(document.getElementById('customer-order-request-name')?.value || '').trim();
+    const reqPrice = Number(document.getElementById('customer-order-request-price')?.value || 0);
+    if (!reqName) return toast('Sila masukkan nama item request.', true);
+    if (!Number.isFinite(reqPrice) || reqPrice < 1 || reqPrice > 50000) return toast('Masukkan harga request yang sah (RM1 - RM50,000).', true);
+  }
   if (item.stock != null && quantity > Number(item.stock)) return toast('Kuantiti melebihi stok yang tersedia.', true);
-  const unitPrice = productPromoResult(item, savedProductPromoCode(item)).final;
+  const unitPrice = isRequest ? Number(item.price) : productPromoResult(item, savedProductPromoCode(item)).final;
   const total = unitPrice * quantity;
   if (!Number.isFinite(total) || total < 0) return toast('Harga produk tidak sah.', true);
   const original = button.innerHTML;
@@ -1128,9 +1182,10 @@ async function submitCustomerOrder(event) {
         item: {
           productId: String(item.id),
           variantId: String(item.variantId || ''),
-          name: String(item.variantName ? item.name + ' - ' + item.variantName : item.name),
+          name: isRequest ? ('[REQUEST] ' + item.name) : String(item.variantName ? item.name + ' - ' + item.variantName : item.name),
           qty: quantity,
-          unitPrice
+          unitPrice,
+          ...(isRequest ? { isCustomRequest: true } : {})
         }
       })
     });

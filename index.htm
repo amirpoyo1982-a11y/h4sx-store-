@@ -73,7 +73,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261225-h4rf-landscape-v3">
+  <link rel="stylesheet" href="styles.css?v=20261225-rv-align-v4">
   <link rel="stylesheet" href="/review/chibi-rating.css?v=20261224-chibi-v1">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
@@ -1102,6 +1102,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
             <div class="co-card-title"><i class="fa-solid fa-bag-shopping"></i> Produk &amp; pilihan</div>
             <label class="wide">Pilih produk<select id="customer-order-product" required onchange="syncCustomerOrderProduct()"><option value="">Pilih item...</option></select></label>
             <label id="customer-order-variant-wrap" class="wide" hidden>Pilihan / variant<select id="customer-order-variant" onchange="syncCustomerOrderTotal()"></select></label>
+            <div id="customer-order-request-wrap" class="wide" hidden style="display:grid;gap:10px;padding:12px;border:1px solid #bae6fd;border-radius:14px;background:#f0f9ff;">
+              <label class="wide" style="margin:0;">Nama item request<input id="customer-order-request-name" maxlength="100" placeholder="Contoh: Item / Servis / Akaun khas" oninput="syncCustomerOrderTotal()"></label>
+              <label class="wide" style="margin:0;">Harga dipersetujui (RM)<input id="customer-order-request-price" type="number" min="1" max="50000" step="0.01" inputmode="decimal" placeholder="Contoh: 25.00" oninput="syncCustomerOrderTotal()"></label>
+              <small style="color:#0369a1;font-size:11.5px;line-height:1.45;"><i class="fa-solid fa-circle-info"></i> Masukkan nama item dan harga yang telah dipersetujui. Pesanan request akan disemak admin sebelum diproses.</small>
+            </div>
             <div class="co-qty-row">
               <label for="customer-order-qty">Kuantiti</label>
               <div class="co-qty-stepper">
@@ -1444,7 +1449,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
-<script defer src="app.js?v=20261225-bh-clean-v1"></script>
+<script defer src="app.js?v=20261225-req-item-v1"></script>
 <script defer src="live-chat.js?v=20261225-lc-ux-v2"></script>
 
 

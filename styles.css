@@ -11388,9 +11388,9 @@ html.h4sx-opening-active body { overflow:hidden !important; }
 .rv-stars { display: flex; justify-content: center; gap: 2px; font-size: 10px; }
 
 .rv-panel { margin: 0; }
-.rv-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 12px; }
-.rv-card { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 15px; border: 1px solid #d9eaf2; border-radius: 16px; background: #fff; box-shadow: 0 8px 22px rgba(25,91,125,.05); }
-.rv-card-head { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.rv-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 14px; }
+.rv-card { display: flex; flex-direction: column; gap: 9px; height: 100%; min-width: 0; padding: 15px; border: 1px solid #d9eaf2; border-radius: 16px; background: #fff; box-shadow: 0 8px 22px rgba(25,91,125,.05); }
+.rv-card-head { display: flex; align-items: flex-start; gap: 11px; min-width: 0; min-height: 58px; }
 .rv-avatar { width: 46px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: 14px; color: #fff; background: linear-gradient(145deg,#38bdf8,#0ea5e9 55%,#6366f1); font-size: 15px; font-weight: 800; }
 .rv-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .rv-card-id { min-width: 0; display: grid; gap: 3px; }
@@ -11429,7 +11429,7 @@ html.h4sx-opening-active body { overflow:hidden !important; }
 .rv-media-thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .rv-media-thumb i { position: absolute; right: 4px; bottom: 4px; padding: 3px; border-radius: 5px; color: #fff; background: rgba(2,20,32,.62); font-size: 8px; }
 .rv-media-video { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid #cfe7f3; border-radius: 9px; color: #0b7fb6; background: #f3fbff; font: 800 10px inherit; cursor: pointer; }
-.rv-card-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.rv-card-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 9px; border-top: 1px solid #eef6fb; }
 .rv-card-foot time { color: #7d97a8; font-size: 9.5px; }
 .rv-report-link { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid #c8deea; border-radius: 7px; color: #476b81; background: #f6fbfe; font-size: 9px; font-weight: 800; text-decoration: none; }
 .rv-report-link:hover { border-color: #ec9ba5; color: #b4233e; background: #fff4f5; }
