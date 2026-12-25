@@ -43,6 +43,9 @@
   let localPendingMsgs = [];
   let activeTab = 'chat';
   let faqQuery = '';
+  let liveChatEnabled = true;
+  let visConfigBound = false;
+  let visConfigRetryTimer = 0;
 
   const FAQ_KEDAI = [
     {
@@ -1049,6 +1052,36 @@
     }, 25000);
   }
 
+  let buyerUid = '';
+  let authPromise = null;
+
+  function ensureBuyerAuth() {
+    try {
+      if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function' || !firebase.apps || !firebase.apps.length) {
+        return Promise.resolve('');
+      }
+      const auth = firebase.auth();
+      if (auth.currentUser && auth.currentUser.uid) {
+        buyerUid = auth.currentUser.uid;
+        return Promise.resolve(buyerUid);
+      }
+      if (!authPromise) {
+        authPromise = auth.signInAnonymously()
+          .then(cred => {
+            buyerUid = (cred && cred.user && cred.user.uid) || '';
+            return buyerUid;
+          })
+          .catch(() => {
+            authPromise = null;
+            return '';
+          });
+      }
+      return authPromise;
+    } catch {
+      return Promise.resolve('');
+    }
+  }
+
   function bindFirebase() {
     if (boundDb) return true;
     const db = getDb();
@@ -1057,6 +1090,13 @@
       return false;
     }
     boundDb = true;
+    ensureBuyerAuth().then(() => {
+      attachLiveChatListeners(db);
+    });
+    return true;
+  }
+
+  function attachLiveChatListeners(db) {
     const sid = getSessionId();
     sessionRef = db.ref(`store/live_chat/sessions/${sid}`);
     messagesRef = db.ref(`store/live_chat/messages/${sid}`);
@@ -1077,6 +1117,9 @@
     sessionRef.on('value', snap => {
       const hadCreated = Boolean(sessionMeta && sessionMeta.createdAt);
       sessionMeta = snap.val() || null;
+      if (sessionMeta && sessionMeta.createdAt && !sessionMeta.buyerUid && buyerUid) {
+        sessionRef.update({ buyerUid }).catch(() => {});
+      }
       if (!hadCreated && sessionMeta && sessionMeta.createdAt) {
         updateBuyerPresence(!document.hidden);
         try {
@@ -1196,6 +1239,7 @@
     setSendingState(true);
 
     try {
+      await ensureBuyerAuth();
       if (!clientIpHash) await ensureIpHash(getDb());
       if (ipBanned) {
         localPendingMsgs = localPendingMsgs.filter(m => m.id !== tempId);
@@ -1218,6 +1262,9 @@
         unreadForAdmin: (Number(sessionMeta?.unreadForAdmin) || 0) + 1,
         context: ctxText
       };
+      if (buyerUid && (!sessionMeta?.buyerUid || sessionMeta.buyerUid === buyerUid)) {
+        sessionPatch.buyerUid = buyerUid;
+      }
       if (restricted) {
         sessionPatch.pendingBuyerMsgs = nextPending;
         sessionPatch.awaitingAdminAccept = nextPending >= RESTRICTED_MSG_LIMIT;
@@ -1275,8 +1322,55 @@
     }
   }
 
+  function applyVisibility() {
+    const root = document.getElementById('h4lc-root');
+    if (!root) return;
+    if (!liveChatEnabled) {
+      if (isOpen) close();
+      document.getElementById('h4lc-toast')?.remove();
+      root.classList.add('is-hidden-by-admin');
+      root.hidden = true;
+      root.style.display = 'none';
+    } else {
+      root.classList.remove('is-hidden-by-admin');
+      root.hidden = false;
+      root.style.display = '';
+    }
+  }
+
+  function bindVisibilityConfig(attempt) {
+    if (visConfigBound) return;
+    const tries = Number(attempt) || 0;
+    const db = getDb();
+    if (!db) {
+      if (tries < 20) {
+        clearTimeout(visConfigRetryTimer);
+        visConfigRetryTimer = setTimeout(() => bindVisibilityConfig(tries + 1), 400);
+      }
+      return;
+    }
+    visConfigBound = true;
+    db.ref('store/config/liveChatEnabled').on('value', snap => {
+      const val = snap.val();
+      liveChatEnabled = (val === null || val === undefined) ? true : val !== false;
+      applyVisibility();
+    }, () => {});
+  }
+
   function open(initialTab) {
     mountWidget();
+    if (!liveChatEnabled) {
+      applyVisibility();
+      const msg = 'Live Chat sedang ditutup buat sementara waktu. Sila hubungi WhatsApp jika perlu bantuan.';
+      if (typeof toast === 'function') {
+        toast(msg, true);
+      } else if (typeof showToast === 'function') {
+        showToast(msg, true);
+      } else {
+        alert(msg);
+      }
+      return;
+    }
     isOpen = true;
     unreadCount = 0;
     updateUnreadBadge();
@@ -1324,6 +1418,8 @@
 
   function initLiveChat() {
     mountWidget();
+    applyVisibility();
+    bindVisibilityConfig(0);
     if (shouldAutoOpenFromUrl()) {
       setTimeout(() => open(), 180);
     }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261225-v146-lc-live-name';
+const CACHE_NAME = 'h4sx-pwa-20261225-v150-lc-auth';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -11,10 +11,12 @@ const APP_SHELL = [
   './assets/chibi-rating/chibi-rating-3.webp',
   './assets/chibi-rating/chibi-rating-4.webp',
   './assets/chibi-rating/chibi-rating-5.webp',
-  './theme-pro.css?v=20261225-footer-fix-v2',
-  './app.js?v=20261225-req-item-v1',
-  './changelog-loader.js?v=changelog-v69-20261222',
-  './h4sx-intro.html?v=hs-intro-v10-smooth-20261221',
+  './theme-pro.css?v=20261225-hero-vid-fix-v2',
+  './live-chat.css?v=20261225-lc-hub-v2',
+  './app.js?v=20261225-no-perm-fruit-v1',
+  './live-chat.js?v=20261225-lc-auth-v1',
+  './changelog-loader.js?v=changelog-v72-20261223',
+  './h4sx-intro.html?v=hs-intro-v13-smooth-20261223',
   './review-media.js?v=20261224-image-only-v1',
   './review-submit-client.js?v=review-submit-recovery2-20261222',
   './live-chat-media.js?v=20261223-chat-image-v1',
@@ -40,7 +42,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin || url.pathname.includes('/api/') || /^\/item(?:\/|$)/.test(url.pathname)) return;
 
   if (request.mode === 'navigate') {
-    const navigationCacheKey = /^\/review(?:\/|$)/.test(url.pathname) ? '/review' : url.pathname.endsWith('/h4sx-intro.html') ? './h4sx-intro.html?v=hs-intro-v10-smooth-20261221' : './index.htm';
+    const navigationCacheKey = /^\/review(?:\/|$)/.test(url.pathname) ? '/review' : url.pathname.endsWith('/h4sx-intro.html') ? './h4sx-intro.html?v=hs-intro-v13-smooth-20261223' : './index.htm';
     event.respondWith(
       fetch(request)
         .then(response => {

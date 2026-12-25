@@ -3983,7 +3983,7 @@ function productStillImageUrl(item = {}) {
 function productMediaUrl(item = {}) {
   const raw = item.video || item.videoUrl || item.mediaUrl || item.img || item.image || '';
   if (productSubcategory(item) === 'Permanent Fruit' && /blox-fruits\.fandom\.com/i.test(String(raw))) {
-    return 'assets/permanent-fruits/permanent-fruits-cover.png';
+    return 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
   }
   return normalizeImgurUrl(raw, isVideoMediaUrl(raw, item));
 }
@@ -3992,7 +3992,7 @@ function productPosterUrl(item = {}) {
   if (poster) return normalizeImgurUrl(poster, false);
   const raw = item.img || item.image || item.mediaUrl || '';
   if (productSubcategory(item) === 'Permanent Fruit' && /blox-fruits\.fandom\.com/i.test(String(raw))) {
-    return 'assets/permanent-fruits/permanent-fruits-cover.png';
+    return 'https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png';
   }
   if (isVideoMediaUrl(raw, item)) {
     const clean = cleanUrl(raw || '');
@@ -8970,7 +8970,7 @@ function permanentFruitPickerHTML(items, selected) {
 const DEFAULT_PERMANENT_FRUIT_CONFIG = {
   active: false,
   title: 'Permanent Fruit / Gamepass',
-  image: 'assets/permanent-fruits/permanent-fruit-consultation.png',
+  image: '',
   description: 'Nak beli Permanent Fruit atau Gamepass Blox Fruits? Chat admin untuk semak harga dan cara urusan.',
   buttonText: 'Konsultasi WhatsApp',
   whatsapp: '',

@@ -613,6 +613,43 @@
     started = true;
     updateNotifBtn();
 
+    const visBtn = document.getElementById('lc-admin-visibility-btn');
+    let liveChatEnabled = true;
+    function updateVisBtn() {
+      if (!visBtn) return;
+      if (liveChatEnabled) {
+        visBtn.classList.remove('is-danger');
+        visBtn.innerHTML = '<i class="fa-solid fa-eye"></i> <span>Live Chat: ON</span>';
+        visBtn.title = 'Klik untuk tutup & sorok widget Live Chat dari pelanggan';
+      } else {
+        visBtn.classList.add('is-danger');
+        visBtn.innerHTML = '<i class="fa-solid fa-eye-slash"></i> <span>Live Chat: DISOROK</span>';
+        visBtn.title = 'Klik untuk paparkan semula widget Live Chat kepada pelanggan';
+      }
+    }
+    if (visBtn) {
+      updateVisBtn();
+      db.ref('store/config/liveChatEnabled').on('value', snap => {
+        const val = snap.val();
+        liveChatEnabled = (val === null || val === undefined) ? true : val !== false;
+        updateVisBtn();
+      }, () => {});
+      visBtn.addEventListener('click', () => {
+        const nextVal = !liveChatEnabled;
+        db.ref('store/config/liveChatEnabled').set(nextVal)
+          .then(() => {
+            if (typeof showToast === 'function') {
+              showToast(nextVal
+                ? 'Live Chat kini DIPAPARKAN semula kepada pelanggan.'
+                : 'Live Chat kini DISOROK dari pelanggan (tiada gangguan).');
+            }
+          })
+          .catch(() => {
+            if (typeof showToast === 'function') showToast('Gagal kemas kini status Live Chat.', true);
+          });
+      });
+    }
+
     const adminCountSelect = document.getElementById('lc-admin-online-count');
     if (adminCountSelect) {
       db.ref('store/config/liveChatAdminCount').on('value', snap => {
