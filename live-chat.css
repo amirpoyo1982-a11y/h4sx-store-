@@ -990,3 +990,58 @@
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.5), 0 8px 20px rgba(14, 165, 233, 0.25);
   transition: box-shadow 0.25s ease;
 }
+
+/* Clearer Closed / Admin Offline State */
+.h4lc-root[data-status="closed"] .h4lc-status-pill {
+  background: rgba(239, 68, 68, 0.30);
+  border: 1px solid rgba(254, 202, 202, 0.65);
+  color: #fff1f2;
+}
+.h4lc-root[data-status="closed"] .h4lc-banner {
+  background: #fef2f2;
+  border-bottom: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+/* Send Button Loading Indicator */
+.h4lc-send.is-loading {
+  opacity: 0.85;
+  cursor: wait;
+  pointer-events: none;
+}
+
+/* Delivery Status & Timestamp Clarity */
+.h4lc-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #6b849c;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.h4lc-tick {
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin-left: 1px;
+}
+.h4lc-tick.is-sent { color: #64748b; }
+.h4lc-tick.is-read { color: #0284c7; }
+.h4lc-status-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+}
+.h4lc-status-lbl.is-sending { color: #0284c7; }
+.h4lc-status-lbl.is-failed { color: #dc2626; }
+.h4lc-msg.is-optimistic .h4lc-bubble { opacity: 0.82; }
+.h4lc-msg.is-failed .h4lc-bubble {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 6px 14px rgba(239, 68, 68, 0.22);
+}
+
+/* Clean Image-Only Bubble Spacing */
+.h4lc-bubble > .h4lc-message-image:first-child {
+  margin-top: 0;
+}

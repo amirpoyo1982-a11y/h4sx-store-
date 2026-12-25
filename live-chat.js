@@ -39,6 +39,8 @@
   let pendingReply = null;
   let activeAdminCount = 0;
   let activeAdminProfiles = [];
+  let isSending = false;
+  let localPendingMsgs = [];
 
   function randomId() {
     const arr = new Uint8Array(8);
@@ -270,7 +272,8 @@
         if (!window.H4SXLiveChatMedia) throw new Error('Fungsi gambar belum siap. Muat semula halaman.');
         if (preview) { preview.hidden = false; preview.textContent = 'Sedang kecilkan gambar…'; }
         selectedImageData = await window.H4SXLiveChatMedia.compressImage(file);
-        if (preview) preview.innerHTML = `<img src="${selectedImageData}" alt="Pratonton lampiran"><span>Gambar sedia dihantar</span><button type="button" id="h4lc-remove-image" aria-label="Buang gambar">×</button>`;
+        if (preview) preview.innerHTML = `<img src="${selectedImageData}" alt="Pratonton lampiran"><span>Gambar sedia — boleh hantar terus tanpa teks</span><button type="button" id="h4lc-remove-image" aria-label="Buang gambar">×</button>`;
+        if (buyerInputEl) buyerInputEl.placeholder = 'Kapsyen (pilihan) — atau terus tekan hantar';
         document.getElementById('h4lc-remove-image')?.addEventListener('click', clearSelectedImage);
       } catch (error) {
         clearSelectedImage();
@@ -293,6 +296,7 @@
     });
     document.getElementById('h4lc-form').addEventListener('submit', async e => {
       e.preventDefault();
+      if (isSending) return;
       const input = document.getElementById('h4lc-input');
       const text = String(input.value || '').trim();
       if (!text && !selectedImageData) return;
@@ -318,6 +322,7 @@
     const bannerEl = document.getElementById('h4lc-banner-text');
     const badgeEl = document.getElementById('h4lc-admin-count-badge');
     const avatarsEl = document.getElementById('h4lc-admin-avatars');
+    const tooltipEl = root.querySelector('.h4lc-tooltip');
     if (badgeEl) {
       badgeEl.hidden = false;
       if (activeAdminCount > 0) {
@@ -344,12 +349,15 @@
     }
     if (mode === 'open') {
       if (textEl) textEl.textContent = 'Online • Balas 1–5 minit';
+      if (tooltipEl) tooltipEl.innerHTML = '<i></i>Tanya Admin?';
     } else if (mode === 'slow') {
       if (textEl) textEl.textContent = 'Balasan ikut giliran';
       if (bannerEl) bannerEl.textContent = 'Admin tengah layan giliran sekarang. Nak lebih pantas, tekan WhatsApp.';
+      if (tooltipEl) tooltipEl.innerHTML = '<i></i>Balasan ikut giliran';
     } else {
-      if (textEl) textEl.textContent = 'Closed • Tinggalkan mesej';
-      if (bannerEl) bannerEl.textContent = 'Kedai tengah tutup. Tinggalkan mesej atau terus ke WhatsApp.';
+      if (textEl) textEl.textContent = 'Tutup • Admin tidak online';
+      if (bannerEl) bannerEl.textContent = 'Kedai sedang tutup & admin tidak online sekarang. Tinggalkan mesej (dibalas bila buka) atau terus ke WhatsApp.';
+      if (tooltipEl) tooltipEl.innerHTML = '<i></i>Admin offline';
     }
     updateLockUI();
     updateImageQuotaUI();
@@ -572,6 +580,21 @@
     selectedImageData = '';
     const preview = document.getElementById('h4lc-attachment-preview');
     if (preview) { preview.hidden = true; preview.innerHTML = ''; }
+    const input = document.getElementById('h4lc-input');
+    if (input) input.placeholder = 'Tulis mesej anda...';
+  }
+
+  function setSendingState(sending) {
+    isSending = Boolean(sending);
+    const send = document.getElementById('h4lc-send');
+    if (send) {
+      send.classList.toggle('is-loading', isSending);
+      send.setAttribute('aria-busy', isSending ? 'true' : 'false');
+      send.innerHTML = isSending
+        ? '<i class="fa-solid fa-spinner fa-spin"></i>'
+        : '<i class="fa-solid fa-paper-plane"></i>';
+    }
+    updateLockUI();
   }
 
   function getImageQuota() {
@@ -587,6 +610,8 @@
     const restricted = isRestrictedStatusMode();
     const pendingMsgs = getPendingBuyerCount();
     const waiting = isWaitingAdminAccept();
+    const blocked = Boolean(ipBanned || (sessionMeta && sessionMeta.blocked === true));
+    const cooling = !blocked && Date.now() < cooldownUntil;
     if (label) {
       const imgText = used >= quota
         ? `Had gambar penuh (${used} / ${quota})`
@@ -602,7 +627,7 @@
           : imgText;
       }
     }
-    if (attach) attach.disabled = used >= quota || waiting || attach.disabled;
+    if (attach) attach.disabled = blocked || cooling || waiting || isSending || used >= quota;
   }
 
   function shouldAutoOpenFromUrl() {
@@ -634,17 +659,28 @@
       </div>
     `;
     const adminLastReadAt = Number(sessionMeta?.adminLastReadAt) || 0;
-    const html = list.map(m => {
+    const combined = localPendingMsgs.length ? [...list, ...localPendingMsgs] : list;
+    const html = combined.map(m => {
       const role = m.sender === 'admin' ? 'admin' : 'buyer';
       const msgId = escapeText(m.id || '');
-      const isSeen = role === 'buyer' && adminLastReadAt > 0 && Number(m.createdAt || 0) <= adminLastReadAt;
-      const tickHtml = isSeen
-        ? '<span class="h4lc-tick is-read" title="Dilihat admin">✓✓</span>'
-        : '<span class="h4lc-tick is-sent" title="Dihantar">✓</span>';
+      const extraCls = m._pending ? ' is-optimistic' : (m._failed ? ' is-failed' : '');
+      const isSeen = role === 'buyer' && !m._pending && !m._failed && adminLastReadAt > 0 && Number(m.createdAt || 0) <= adminLastReadAt;
+      let statusHtml = '';
+      if (role === 'buyer') {
+        if (m._pending) {
+          statusHtml = '<span class="h4lc-status-lbl is-sending"><i class="fa-solid fa-clock"></i> Menghantar…</span>';
+        } else if (m._failed) {
+          statusHtml = '<span class="h4lc-status-lbl is-failed"><i class="fa-solid fa-circle-exclamation"></i> Gagal</span>';
+        } else if (isSeen) {
+          statusHtml = '<span class="h4lc-tick is-read" title="Dilihat admin">✓✓ Dilihat</span>';
+        } else {
+          statusHtml = '<span class="h4lc-tick is-sent" title="Dihantar">✓ Dihantar</span>';
+        }
+      }
       const meta = role === 'admin'
         ? `Admin H4SX • ${formatTime(m.createdAt)}`
-        : `${formatTime(m.createdAt)} ${tickHtml}`;
-      return `<div class="h4lc-msg ${role}" data-msg-id="${msgId}">
+        : `${formatTime(m.createdAt)} ${statusHtml}`;
+      return `<div class="h4lc-msg ${role}${extraCls}" data-msg-id="${msgId}">
         <span class="h4lc-swipe-icon" aria-hidden="true"><i class="fa-solid fa-reply"></i></span>
         <div class="h4lc-msg-row">
           <div class="h4lc-bubble">${messageContent(m)}</div>
@@ -697,9 +733,9 @@
     const lockInput = blocked || cooling || waitingAccept;
     const atImageQuota = Math.max(0, Number(sessionMeta?.buyerImageCount) || 0) >= getImageQuota();
     if (input) input.disabled = lockInput;
-    if (send) send.disabled = lockInput;
-    if (attach) attach.disabled = lockInput || atImageQuota;
-    chips.forEach(btn => { btn.disabled = lockInput; });
+    if (send) send.disabled = lockInput || isSending;
+    if (attach) attach.disabled = lockInput || atImageQuota || isSending;
+    chips.forEach(btn => { btn.disabled = lockInput || isSending; });
   }
 
   function startCooldown(ms) {
@@ -856,12 +892,13 @@
   }
 
   async function sendMessage(rawText, imageData = '') {
+    if (isSending) return false;
     const text = String(rawText || '').trim().slice(0, MAX_LEN);
     const image = safeImageData(imageData);
-    if (!text && !image) return;
+    if (!text && !image) return false;
     if (ipBanned || (sessionMeta && sessionMeta.blocked === true)) {
       updateLockUI();
-      return;
+      return false;
     }
     if (isWaitingAdminAccept()) {
       updateLockUI();
@@ -871,7 +908,7 @@
     const now = Date.now();
     if (now < cooldownUntil) {
       updateLockUI();
-      return;
+      return false;
     }
     recentSentTimes = recentSentTimes.filter(t => now - t < 10000);
     if (recentSentTimes.length >= 5) {
@@ -880,45 +917,63 @@
       if (spamStrikes >= 2 && sessionRef && sessionMeta) {
         sessionRef.update({ spamFlag: true, updatedAt: now }).catch(() => {});
       }
-      return;
+      return false;
     }
-    if (now - lastSentAt < MIN_INTERVAL_MS) return;
+    if (now - lastSentAt < MIN_INTERVAL_MS) return false;
     lastSentAt = now;
     recentSentTimes.push(now);
 
     if (!bindFirebase()) {
       window.open(buildWhatsAppUrl(), '_blank', 'noopener');
-      return;
-    }
-    if (!clientIpHash) await ensureIpHash(getDb());
-    if (ipBanned) {
-      updateLockUI();
-      return;
+      return false;
     }
 
-    const sid = getSessionId();
-    const ctxText = currentContext ? currentContext.title : (sessionMeta?.context || '');
-    const restricted = isRestrictedStatusMode();
-    const nextPending = restricted ? (getPendingBuyerCount() + 1) : 0;
-    const sessionPatch = {
-      id: sid,
-      buyerName: getBuyerLabel(),
-      lastMessage: text || '📷 Gambar',
-      lastSender: 'buyer',
-      updatedAt: now,
-      status: 'open',
-      unreadForAdmin: (Number(sessionMeta?.unreadForAdmin) || 0) + 1,
-      context: ctxText
+    const tempId = 'tmp_' + now + '_' + Math.random().toString(36).slice(2, 6);
+    const replyTo = pendingReply ? { ...pendingReply } : null;
+    const optimisticMsg = {
+      id: tempId,
+      sender: 'buyer',
+      text,
+      ...(image ? { image } : {}),
+      ...(replyTo ? { replyTo } : {}),
+      createdAt: now,
+      _pending: true
     };
-    if (restricted) {
-      sessionPatch.pendingBuyerMsgs = nextPending;
-      sessionPatch.awaitingAdminAccept = nextPending >= RESTRICTED_MSG_LIMIT;
-    }
-    if (clientIpHash) sessionPatch.ipHash = clientIpHash;
-    if (spamStrikes >= 1) sessionPatch.spamFlag = true;
-    if (!sessionMeta?.createdAt) sessionPatch.createdAt = now;
+    localPendingMsgs.push(optimisticMsg);
+    renderMessages(lastMsgList);
+    setSendingState(true);
 
     try {
+      if (!clientIpHash) await ensureIpHash(getDb());
+      if (ipBanned) {
+        localPendingMsgs = localPendingMsgs.filter(m => m.id !== tempId);
+        renderMessages(lastMsgList);
+        updateLockUI();
+        return false;
+      }
+
+      const sid = getSessionId();
+      const ctxText = currentContext ? currentContext.title : (sessionMeta?.context || '');
+      const restricted = isRestrictedStatusMode();
+      const nextPending = restricted ? (getPendingBuyerCount() + 1) : 0;
+      const sessionPatch = {
+        id: sid,
+        buyerName: getBuyerLabel(),
+        lastMessage: text || '📷 Gambar',
+        lastSender: 'buyer',
+        updatedAt: now,
+        status: 'open',
+        unreadForAdmin: (Number(sessionMeta?.unreadForAdmin) || 0) + 1,
+        context: ctxText
+      };
+      if (restricted) {
+        sessionPatch.pendingBuyerMsgs = nextPending;
+        sessionPatch.awaitingAdminAccept = nextPending >= RESTRICTED_MSG_LIMIT;
+      }
+      if (clientIpHash) sessionPatch.ipHash = clientIpHash;
+      if (spamStrikes >= 1) sessionPatch.spamFlag = true;
+      if (!sessionMeta?.createdAt) sessionPatch.createdAt = now;
+
       if (image) {
         let atQuota = false;
         const quotaTx = await sessionRef.transaction(current => {
@@ -929,13 +984,14 @@
           return { ...state, ...sessionPatch, imageQuota: quota, buyerImageCount: used + 1 };
         });
         if (!quotaTx.committed) {
+          localPendingMsgs = localPendingMsgs.filter(m => m.id !== tempId);
+          renderMessages(lastMsgList);
           if (atQuota) { sessionMeta = quotaTx.snapshot.val() || sessionMeta; updateImageQuotaUI(); }
-          return;
+          return false;
         }
       } else {
         await sessionRef.update(sessionPatch);
       }
-      const replyTo = pendingReply ? { ...pendingReply } : null;
       await messagesRef.push({
         sender: 'buyer',
         text,
@@ -943,14 +999,27 @@
         ...(replyTo ? { replyTo } : {}),
         createdAt: now
       });
+      localPendingMsgs = localPendingMsgs.filter(m => m.id !== tempId);
       clearReplyTarget();
+      renderMessages(lastMsgList);
       return true;
     } catch (err) {
       if (image) sessionRef.transaction(current => current ? { ...current, buyerImageCount: Math.max(0, (Number(current.buyerImageCount) || 1) - 1) } : current).catch(() => {});
+      const idx = localPendingMsgs.findIndex(m => m.id === tempId);
+      if (idx !== -1) {
+        localPendingMsgs[idx] = { ...localPendingMsgs[idx], _pending: false, _failed: true };
+        renderMessages(lastMsgList);
+        setTimeout(() => {
+          localPendingMsgs = localPendingMsgs.filter(m => m.id !== tempId);
+          renderMessages(lastMsgList);
+        }, 5000);
+      }
       const preview = document.getElementById('h4lc-attachment-preview');
       if (preview) { preview.hidden = false; preview.textContent = 'Mesej gagal dihantar. Sila cuba lagi.'; }
       console.warn('Live chat gagal hantar:', err?.message || err);
       return false;
+    } finally {
+      setSendingState(false);
     }
   }
 

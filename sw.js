@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261225-v136-h4rf-landscape';
+const CACHE_NAME = 'h4sx-pwa-20261225-v137-lc-ux';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
