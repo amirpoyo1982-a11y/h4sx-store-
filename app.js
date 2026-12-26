@@ -5986,7 +5986,7 @@ function openCatalogControl(tab = 'products') {
   const safeTab = ['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration'].includes(tab) ? tab : 'products';
   if (frame.dataset.tab !== safeTab) {
     frame.dataset.tab = safeTab;
-    frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(safeTab) + '&v=20261226-auth-fix-v1';
+    frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(safeTab) + '&v=20261226-all-in-one-v2';
   }
   overlay.hidden = false;
   requestAnimationFrame(() => overlay.classList.add('show'));
