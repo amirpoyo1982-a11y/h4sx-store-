@@ -25,7 +25,53 @@ firebase.initializeApp(firebaseConfig);
 if (new URLSearchParams(location.search).get('embedded') === '1') document.body.classList.add('embedded-control');
 const auth = firebase.auth();
 const database = firebase.database();
-const requestedCatalogTab = new URLSearchParams(location.search).get('tab') || 'products';
+const CATALOG_LAST_TAB_KEY = 'h4sx_catalog_last_tab';
+const CATALOG_LAST_SCROLL_KEY = 'h4sx_catalog_last_scroll';
+const CATALOG_ALLOWED_TABS = new Set(['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration']);
+function readSavedCatalogTab() {
+  try {
+    const saved = localStorage.getItem(CATALOG_LAST_TAB_KEY) || '';
+    return CATALOG_ALLOWED_TABS.has(saved) ? saved : '';
+  } catch { return ''; }
+}
+function saveCatalogTab(tabName) {
+  if (!CATALOG_ALLOWED_TABS.has(tabName)) return;
+  try { localStorage.setItem(CATALOG_LAST_TAB_KEY, tabName); } catch {}
+}
+function readSavedCatalogScrollMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CATALOG_LAST_SCROLL_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch { return {}; }
+}
+function getActiveCatalogTabName() {
+  return document.querySelector('.tabs button.active')?.dataset.tab || readSavedCatalogTab() || 'products';
+}
+let isRestoringCatalogScroll = false;
+function saveCatalogScroll(tabName) {
+  if (isRestoringCatalogScroll) return;
+  const tab = tabName || getActiveCatalogTabName();
+  if (!CATALOG_ALLOWED_TABS.has(tab)) return;
+  const y = Math.max(0, Math.round(window.scrollY || document.documentElement.scrollTop || 0));
+  const map = readSavedCatalogScrollMap();
+  map[tab] = y;
+  try { localStorage.setItem(CATALOG_LAST_SCROLL_KEY, JSON.stringify(map)); } catch {}
+}
+function restoreCatalogScroll(tabName) {
+  const tab = tabName || getActiveCatalogTabName();
+  const map = readSavedCatalogScrollMap();
+  const targetY = Number(map[tab] || 0);
+  if (!(targetY > 0)) return;
+  isRestoringCatalogScroll = true;
+  const apply = () => window.scrollTo({ top: targetY, behavior: 'auto' });
+  requestAnimationFrame(() => {
+    apply();
+    setTimeout(apply, 180);
+    setTimeout(() => { apply(); isRestoringCatalogScroll = false; }, 520);
+  });
+}
+const explicitCatalogTab = new URLSearchParams(location.search).get('tab') || '';
+const requestedCatalogTab = (CATALOG_ALLOWED_TABS.has(explicitCatalogTab) ? explicitCatalogTab : '') || readSavedCatalogTab() || 'products';
 let products = [];
 let games = [];
 let storeConfig = {};
@@ -610,15 +656,42 @@ async function uploadImgBB(kind, button) {
 }
 
 document.querySelectorAll('.tabs button').forEach(button => button.addEventListener('click', () => {
+  const prevTab = document.querySelector('.tabs button.active')?.dataset.tab;
+  const nextTab = button.dataset.tab;
+  if (prevTab && prevTab !== nextTab) saveCatalogScroll(prevTab);
   document.querySelectorAll('.tabs button').forEach(item => item.classList.toggle('active', item === button));
-  document.querySelectorAll('.panel').forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.tab));
+  document.querySelectorAll('.panel').forEach(panel => panel.classList.toggle('active', panel.dataset.panel === nextTab));
+  if (nextTab) {
+    saveCatalogTab(nextTab);
+    restoreCatalogScroll(nextTab);
+  }
 }));
 
 function activateCatalogTab(tabName) {
-  const allowed = new Set(['products','games','promos','orders','leaderboard','settings','drafts','health','migration']);
-  const name = allowed.has(tabName) ? tabName : 'products';
+  const name = CATALOG_ALLOWED_TABS.has(tabName) ? tabName : (readSavedCatalogTab() || 'products');
   document.querySelector('.tabs button[data-tab="' + name + '"]')?.click();
+  restoreCatalogScroll(name);
 }
+
+let catalogScrollTimer = 0;
+window.addEventListener('scroll', () => {
+  if (catalogScrollTimer || isRestoringCatalogScroll) return;
+  catalogScrollTimer = setTimeout(() => {
+    catalogScrollTimer = 0;
+    saveCatalogScroll();
+  }, 120);
+}, { passive: true });
+window.addEventListener('pagehide', () => saveCatalogScroll());
+window.addEventListener('beforeunload', () => saveCatalogScroll());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveCatalogScroll();
+});
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin) return;
+  if (event.data?.type === 'h4sx:catalog-tab' && event.data?.tab) {
+    activateCatalogTab(String(event.data.tab));
+  }
+});
 
 function leaderboardPeriodLabel(period) {
   return ({ daily:'Harian', weekly:'Mingguan', monthly:'Bulanan' })[period] || period;

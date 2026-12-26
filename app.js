@@ -5957,24 +5957,24 @@ function openOrderAdmin(historyOnly = false) {
   setDefaultManualOrderDate();
 }
 
-function quickOpenCatalogControl(tab = 'products') {
+function quickOpenCatalogControl(tab = '') {
   const user = orderAuth?.currentUser;
   if (user && !user.isAnonymous) {
     openCatalogControl(tab);
     return;
   }
-  const safeTab = ['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration'].includes(tab) ? tab : 'products';
-  window.open('catalog-control.htm?tab=' + encodeURIComponent(safeTab), '_blank', 'noopener');
+  const safeTab = ['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration'].includes(tab) ? tab : '';
+  window.open(safeTab ? ('catalog-control.htm?tab=' + encodeURIComponent(safeTab)) : 'catalog-control.htm', '_blank', 'noopener');
 }
 window.quickOpenCatalogControl = quickOpenCatalogControl;
 document.addEventListener('keydown', e => {
   if ((e.altKey && (e.key === 'k' || e.key === 'K')) || (e.ctrlKey && e.shiftKey && (e.key === 'K' || e.key === 'k'))) {
     e.preventDefault();
-    quickOpenCatalogControl('products');
+    quickOpenCatalogControl();
   }
 });
 
-function openCatalogControl(tab = 'products') {
+function openCatalogControl(tab = '') {
   const user = orderAuth?.currentUser;
   if (!user || user.isAnonymous) {
     toast('Log masuk admin dahulu untuk urus katalog.', true);
@@ -5983,10 +5983,21 @@ function openCatalogControl(tab = 'products') {
   const overlay = document.getElementById('catalog-control-overlay');
   const frame = document.getElementById('catalog-control-frame');
   if (!overlay || !frame) return;
-  const safeTab = ['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration'].includes(tab) ? tab : 'products';
-  if (frame.dataset.tab !== safeTab) {
-    frame.dataset.tab = safeTab;
-    frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(safeTab) + '&v=20261226-all-in-one-v2';
+  const allowedTabs = ['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration'];
+  const explicitTab = allowedTabs.includes(tab) ? tab : '';
+  const isLoaded = frame.dataset.loaded === '1' && frame.getAttribute('src');
+  if (!isLoaded) {
+    const query = explicitTab ? ('?embedded=1&tab=' + encodeURIComponent(explicitTab) + '&v=20261226-keep-pos-v1') : '?embedded=1&v=20261226-keep-pos-v1';
+    frame.src = 'catalog-control.htm' + query;
+    frame.dataset.loaded = '1';
+    frame.dataset.tab = explicitTab || 'last';
+  } else if (explicitTab && frame.dataset.tab !== explicitTab) {
+    frame.dataset.tab = explicitTab;
+    try {
+      frame.contentWindow?.postMessage({ type: 'h4sx:catalog-tab', tab: explicitTab }, location.origin);
+    } catch {
+      frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(explicitTab) + '&v=20261226-keep-pos-v1';
+    }
   }
   overlay.hidden = false;
   requestAnimationFrame(() => overlay.classList.add('show'));
