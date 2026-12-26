@@ -15,7 +15,7 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
   <script defer src="live-chat-media.js?v=20261223-chat-image-v1"></script>
-  <script defer src="catalog-control.js?v=20261226-auth-fix-v1"></script>
+  <script defer src="catalog-control.js?v=20261226-all-in-one-v1"></script>
   <script defer src="live-chat-admin.js?v=20261226-faq-stay-v1"></script>
 </head>
 <body>
@@ -247,6 +247,25 @@
             <label class="wide">Link video tutorial — PC &amp; Laptop<input id="tutorial-video-url-pc" type="url" placeholder="https://youtube.com/... atau https://vt.tiktok.com/... atau https://.../video-pc.mp4" autocomplete="url"><small>Dipaparkan pada tab PC &amp; Laptop. Kosongkan jika belum ada video.</small></label>
           </div>
           <div class="theme-preview-actions"><button type="button" class="primary" id="save-tutorial-video"><i class="fa-solid fa-floppy-disk"></i> Simpan link tutorial</button></div>
+        </section>
+        <section class="website-feature-settings" aria-labelledby="all-in-one-admin-title">
+          <div class="settings-group-head"><span>PUSAT KAWALAN ADMIN</span><h3 id="all-in-one-admin-title">Semua suis &amp; alat Admin dalam satu tempat</h3><p>Tukar suis di bawah terus tanpa perlu keluar masuk modal Admin Profile. Perubahan disimpan &amp; dikemas kini secara langsung di kedai.</p></div>
+          <div class="announcement-settings-grid">
+            <div class="wide"><label class="switch"><input id="aio-customer-hub" type="checkbox" checked><span></span> <strong>Halaman Pelanggan</strong> — papar menu &amp; halaman pelanggan</label></div>
+            <div class="wide"><label class="switch"><input id="aio-website-intro" type="checkbox" checked><span></span> <strong>Intro Website</strong> — animasi pembukaan masa mula buka laman</label></div>
+            <div class="wide"><label class="switch"><input id="aio-image-slider" type="checkbox" checked><span></span> <strong>Image Slider</strong> — mod slide gambar pada produk</label></div>
+            <div class="wide"><label class="switch"><input id="aio-livechat-admin" type="checkbox" checked><span></span> <strong>Chat Admin Live Chat</strong> — bila OFF, tab Chat Admin disorok (FAQ Pantas kekal dibuka)</label></div>
+          </div>
+          <div class="theme-preview-actions" style="flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <button type="button" data-aio-tab="orders"><i class="fa-solid fa-list-check"></i> Semakan Pesanan</button>
+            <button type="button" data-aio-tab="leaderboard"><i class="fa-solid fa-ranking-star"></i> Leaderboard</button>
+            <button type="button" data-aio-tab="livechat"><i class="fa-solid fa-comments"></i> Inbox Live Chat</button>
+            <button type="button" data-aio-jump="popup"><i class="fa-solid fa-bag-shopping"></i> Popup Pembelian</button>
+            <button type="button" data-aio-jump="reviewShowcase"><i class="fa-solid fa-message"></i> Paparan Ulasan</button>
+            <button type="button" data-aio-jump="flashDrop"><i class="fa-solid fa-bolt"></i> Flash Drop</button>
+            <button type="button" data-aio-jump="addHistory"><i class="fa-solid fa-clock-rotate-left"></i> Add History</button>
+            <button type="button" data-aio-jump="sessions"><i class="fa-solid fa-laptop"></i> Peranti &amp; Sesi Admin</button>
+          </div>
         </section>
         <section class="website-feature-settings" aria-labelledby="hero-video-settings-title">
           <div class="settings-group-head"><span>VIDEO HERO UTAMA</span><h3 id="hero-video-settings-title">ON / OFF &amp; tukar video hero</h3><p>Kawal video yang dipaparkan di bahagian atas halaman utama secara langsung. Tutup suis untuk sorok video (jimat data pelanggan) atau tampal pautan <code>.mp4</code> / <code>.webm</code> baharu untuk ganti video.</p></div>

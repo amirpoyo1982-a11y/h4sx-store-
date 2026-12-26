@@ -77,7 +77,7 @@
   <link rel="stylesheet" href="/review/chibi-rating.css?v=20261224-chibi-v1">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
-  <link rel="stylesheet" href="theme-pro.css?v=20261226-hero-vid-clean-v4">
+  <link rel="stylesheet" href="theme-pro.css?v=20261226-oh-revamp-v1">
   <link rel="stylesheet" href="live-chat.css?v=20261226-faq-stay-v1">
   <script src="/review/chibi-rating.js?v=20261224-chibi-v1" defer></script>
 </head>
@@ -266,6 +266,7 @@
           <button type="button" role="menuitem" onclick="shareH4sxStore();closeNavMore()"><i class="fa-solid fa-share-nodes"></i><span><strong>Ajak Kawan</strong><small>Kongsi link H4SX Store</small></span></button>
           <button type="button" role="menuitem" onclick="installH4sxApp();closeNavMore()"><i class="fa-solid fa-download"></i><span><strong>Install H4SX App</strong><small>Akses pantas dari skrin utama</small></span></button>
           <button type="button" role="menuitem" onclick="hardRefreshSite();closeNavMore()"><i class="fa-solid fa-rotate"></i><span><strong>Hard Refresh</strong><small>Muat semula versi terkini</small></span></button>
+          <button type="button" role="menuitem" onclick="quickOpenCatalogControl();closeNavMore()"><i class="fa-solid fa-sliders"></i><span><strong>Kawalan Katalog</strong><small>Buka panel admin (Alt+K)</small></span></button>
         </div>
       </div>
       <button class="nav-ham" onclick="toggleMenu()" aria-label="Menu telefon"><span></span><span></span><span></span></button>
@@ -1116,22 +1117,32 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
   </div>
 </div><!-- TRANSACTION HISTORY -->
 <div id="order-history-modal" class="order-modal" onclick="if(event.target===this)closeOrderHistory()">
-  <div class="order-modal-card">
-    <button class="order-modal-close" onclick="closeOrderHistory()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
-    <div class="order-modal-kicker"><i class="fa-solid fa-receipt"></i> H4SX STORE</div>
-    <h2>Sejarah Transaksi</h2>
-    <p>Masukkan nombor transaksi, username atau nombor WhatsApp semasa membuat order.</p>
-    <button type="button" id="customer-order-launch" class="customer-order-launch" onclick="openCustomerOrder()" hidden><i class="fa-solid fa-bag-shopping"></i><span><strong>Buat Pesanan Sendiri</strong><small>Pilih item, dapatkan Order ID dan bayar melalui QR.</small></span><i class="fa-solid fa-arrow-right"></i></button>
-    <div id="customer-order-recovery" class="customer-order-recovery" hidden>
-      <div class="customer-order-recovery-head"><span><i class="fa-solid fa-location-crosshairs"></i></span><div><strong>Track pesanan baru</strong><small>Buka semula halaman bayaran dan status menggunakan Order ID.</small></div></div>
-      <button type="button" id="customer-order-last" class="customer-order-last" onclick="openLastCustomerOrder()"><i class="fa-solid fa-clock-rotate-left"></i><span><strong>Semak Pesanan Terakhir</strong><small id="customer-order-last-id">Order terakhir dalam telefon ini</small></span><i class="fa-solid fa-arrow-right"></i></button>
-      <form class="customer-order-lookup" onsubmit="lookupCustomerOrder(event)"><input id="customer-order-lookup-id" autocomplete="off" placeholder="Contoh: H4SX-20260929-ABCDE" aria-label="Order ID pesanan"><button type="submit"><i class="fa-solid fa-magnifying-glass"></i> Semak</button></form>
+  <div class="order-modal-card oh-modal-card">
+    <div class="oh-head">
+      <div class="oh-head-badge" aria-hidden="true"><i class="fa-solid fa-receipt"></i></div>
+      <div class="oh-head-copy">
+        <div class="order-modal-kicker">H4SX STORE • REKOD &amp; STATUS</div>
+        <h2>Sejarah Transaksi</h2>
+        <p>Semak status pesanan atau cari rekod lama guna Order ID, username, atau nombor WhatsApp.</p>
+      </div>
+      <button class="order-modal-close" onclick="closeOrderHistory()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <form class="order-search-form" onsubmit="findOrder(event)">
-      <input id="order-search-code" autocomplete="off" placeholder="No. transaksi, username atau WhatsApp" aria-label="Nombor transaksi, username atau WhatsApp">
-      <button type="submit">Cari</button>
-    </form>
-    <div id="order-search-result" class="order-search-result">Belum ada carian.</div>
+    <div class="oh-body">
+      <button type="button" id="customer-order-launch" class="customer-order-launch" onclick="openCustomerOrder()" hidden><i class="fa-solid fa-bag-shopping"></i><span><strong>Buat Pesanan Sendiri</strong><small>Pilih item, dapatkan Order ID dan bayar melalui QR.</small></span><span class="oh-launch-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></button>
+      <div id="customer-order-recovery" class="customer-order-recovery" hidden>
+        <div class="customer-order-recovery-head"><span><i class="fa-solid fa-location-crosshairs"></i></span><div><strong>Track pesanan baru</strong><small>Buka semula halaman bayaran dan status menggunakan Order ID.</small></div></div>
+        <button type="button" id="customer-order-last" class="customer-order-last" onclick="openLastCustomerOrder()"><i class="fa-solid fa-clock-rotate-left"></i><span><strong>Semak Pesanan Terakhir</strong><small id="customer-order-last-id">Order terakhir dalam telefon ini</small></span><i class="fa-solid fa-arrow-right"></i></button>
+        <form class="customer-order-lookup" onsubmit="lookupCustomerOrder(event)"><div class="oh-input-wrap"><i class="fa-solid fa-hashtag" aria-hidden="true"></i><input id="customer-order-lookup-id" autocomplete="off" placeholder="Contoh: H4SX-20260929-ABCDE" aria-label="Order ID pesanan"></div><button type="submit"><i class="fa-solid fa-magnifying-glass"></i> Semak</button></form>
+      </div>
+      <div class="oh-section-block">
+        <div class="oh-section-label"><i class="fa-solid fa-magnifying-glass"></i><span>Semak Rekod Transaksi</span></div>
+        <form class="order-search-form" onsubmit="findOrder(event)">
+          <div class="oh-input-wrap"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="order-search-code" autocomplete="off" placeholder="No. transaksi, username atau WhatsApp" aria-label="Nombor transaksi, username atau WhatsApp"></div>
+          <button type="submit"><i class="fa-solid fa-arrow-right"></i><span>Cari</span></button>
+        </form>
+        <div id="order-search-result" class="order-search-result"><div class="oh-empty"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><strong>Belum ada carian</strong><span>Masukkan No. Transaksi, username atau nombor WhatsApp di atas untuk papar status &amp; butiran pesanan.</span></div></div>
+      </div>
+    </div>
   </div>
 </div>
 <!-- QUICK PRODUCT PREVIEW -->
@@ -1514,7 +1525,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
-<script defer src="app.js?v=20261225-no-perm-fruit-v1"></script>
+<script defer src="app.js?v=20261226-oh-revamp-v1"></script>
 <script defer src="live-chat.js?v=20261226-auth-fix-v1"></script>
 
 

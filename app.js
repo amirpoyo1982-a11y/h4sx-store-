@@ -5957,18 +5957,36 @@ function openOrderAdmin(historyOnly = false) {
   setDefaultManualOrderDate();
 }
 
+function quickOpenCatalogControl(tab = 'products') {
+  const user = orderAuth?.currentUser;
+  if (user && !user.isAnonymous) {
+    openCatalogControl(tab);
+    return;
+  }
+  const safeTab = ['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration'].includes(tab) ? tab : 'products';
+  window.open('catalog-control.htm?tab=' + encodeURIComponent(safeTab), '_blank', 'noopener');
+}
+window.quickOpenCatalogControl = quickOpenCatalogControl;
+document.addEventListener('keydown', e => {
+  if ((e.altKey && (e.key === 'k' || e.key === 'K')) || (e.ctrlKey && e.shiftKey && (e.key === 'K' || e.key === 'k'))) {
+    e.preventDefault();
+    quickOpenCatalogControl('products');
+  }
+});
+
 function openCatalogControl(tab = 'products') {
-  if (!orderAuth?.currentUser) {
+  const user = orderAuth?.currentUser;
+  if (!user || user.isAnonymous) {
     toast('Log masuk admin dahulu untuk urus katalog.', true);
     return;
   }
   const overlay = document.getElementById('catalog-control-overlay');
   const frame = document.getElementById('catalog-control-frame');
   if (!overlay || !frame) return;
-  const safeTab = ['products','games','promos','orders','leaderboard','settings','drafts','health','migration'].includes(tab) ? tab : 'products';
+  const safeTab = ['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration'].includes(tab) ? tab : 'products';
   if (frame.dataset.tab !== safeTab) {
     frame.dataset.tab = safeTab;
-    frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(safeTab) + '&v=admin-smooth-20261115';
+    frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(safeTab) + '&v=20261226-auth-fix-v1';
   }
   overlay.hidden = false;
   requestAnimationFrame(() => overlay.classList.add('show'));
@@ -6185,8 +6203,8 @@ async function findOrder(event) {
   const search = String(document.getElementById('order-search-code').value || '').trim();
   const code = normaliseOrderCode(search);
   if (!search) return;
-  if (!db) { box.textContent = 'Sistem transaksi belum dapat dihubungkan.'; return; }
-  box.textContent = 'Mencari transaksi...';
+  if (!db) { box.innerHTML = '<div class="oh-empty is-error"><i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i><strong>Sambungan tergendala</strong><span>Sistem transaksi belum dapat dihubungkan buat masa ini.</span></div>'; return; }
+  box.innerHTML = '<div class="oh-empty is-loading"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><strong>Mencari transaksi...</strong><span>Sila tunggu sebentar.</span></div>';
   try {
     let records = [];
     if (code.startsWith('H4SX-')) {
@@ -6201,17 +6219,52 @@ async function findOrder(event) {
         records = orders.filter(snap => snap.exists).map(snap => ({ code:snap.id, ...snap.data(), usernameSearch }));
       }
     }
-    if (!records.length) { box.textContent = 'Transaksi tidak dijumpai. Semak nombor transaksi, username atau WhatsApp dengan admin.'; return; }
+    if (!records.length) { box.innerHTML = '<div class="oh-empty is-error"><i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i><strong>Transaksi tidak dijumpai</strong><span>Semak semula nombor transaksi, username atau nombor WhatsApp dengan admin.</span></div>'; return; }
     box.innerHTML = records.map(item => {
-      const image = item.image ? '<img src="' + escapeHtml(item.image) + '" alt="Produk" onerror="this.style.display=\'none\'">' : '';
+      const thumb = item.image
+        ? '<div class="oh-result-thumb"><img src="' + escapeHtml(item.image) + '" alt="Produk" onerror="this.parentElement.innerHTML=\'<i class=&quot;fa-solid fa-box-open&quot;></i>\'"></div>'
+        : '<div class="oh-result-thumb"><i class="fa-solid fa-box-open" aria-hidden="true"></i></div>';
       const invoiceCode = escapeHtml(item.code || '');
-      const invoice = '<span class="order-invoice-line"><small>No. transaksi: <b>' + invoiceCode + '</b></small><button class="order-copy-code" type="button" data-code="' + invoiceCode + '" onclick="copyInvoiceCode(this.dataset.code,this)" aria-label="Salin nombor transaksi"><i class="fa-regular fa-copy"></i><span>Copy</span></button></span>';
       const status = item.status || 'Dalam proses';
-      const statusClass = status.toLowerCase().replace(/\s+/g, '-');
-      const customerIdentity = item.usernameSearch ? '<small>Username: ' + escapeHtml(search.replace(/^@/, '')) + '</small>' : '<small>WhatsApp: ' + escapeHtml(item.phoneMasked || 'Tidak diberikan') + '</small>';
-      return '<div class="order-result-card">' + image + '<div><strong>' + escapeHtml(item.product || 'Produk') + '</strong>' + invoice + customerIdentity + '<small>Tarikh & masa: ' + escapeHtml(formatOrderTimestamp(item.orderedAt || item.updatedAt)) + '</small><small>Jumlah: RM' + Number(item.price || 0).toFixed(2) + '</small><span class="order-status status-' + escapeHtml(statusClass) + '">' + escapeHtml(status) + '</span></div></div>';
-    }).join('<hr style="border:0;border-top:1px solid var(--border);margin:12px 0">');
-  } catch (error) { console.error(error); box.textContent = 'Tak dapat semak sekarang. Cuba lagi atau chat admin.'; }
+      const statusLower = status.toLowerCase();
+      const statusClass = statusLower.replace(/\s+/g, '-');
+      const statusTone = /siap|selesai|completed|berjaya/.test(statusLower)
+        ? 'is-done'
+        : /batal|cancel|gagal|reject/.test(statusLower)
+          ? 'is-cancel'
+          : /sah|proses|pending|tunggu/.test(statusLower)
+            ? 'is-pending'
+            : 'is-info';
+      const statusIcon = statusTone === 'is-done'
+        ? 'fa-circle-check'
+        : statusTone === 'is-cancel'
+          ? 'fa-circle-xmark'
+          : statusTone === 'is-pending'
+            ? 'fa-clock'
+            : 'fa-circle-info';
+      const identityLabel = item.usernameSearch ? 'Username' : 'WhatsApp';
+      const identityVal = item.usernameSearch ? escapeHtml(search.replace(/^@/, '')) : escapeHtml(item.phoneMasked || 'Tidak diberikan');
+      const timeText = escapeHtml(formatOrderTimestamp(item.orderedAt || item.updatedAt));
+      const amountText = 'RM' + Number(item.price || 0).toFixed(2);
+      return '<article class="order-result-card oh-result-card">'
+        + '<div class="oh-result-top">'
+        + thumb
+        + '<div class="oh-result-head">'
+        + '<div class="oh-result-title-row">'
+        + '<strong>' + escapeHtml(item.product || 'Produk') + '</strong>'
+        + '<span class="order-status status-' + escapeHtml(statusClass) + ' ' + statusTone + '"><i class="fa-solid ' + statusIcon + '" aria-hidden="true"></i>' + escapeHtml(status) + '</span>'
+        + '</div>'
+        + '<div class="order-invoice-line"><span class="oh-code-chip"><small>ID</small><b>' + invoiceCode + '</b></span><button class="order-copy-code" type="button" data-code="' + invoiceCode + '" onclick="copyInvoiceCode(this.dataset.code,this)" aria-label="Salin nombor transaksi"><i class="fa-regular fa-copy"></i><span>Copy</span></button></div>'
+        + '</div>'
+        + '</div>'
+        + '<div class="oh-meta-grid">'
+        + '<div class="oh-meta-item"><span><i class="fa-brands fa-' + (item.usernameSearch ? 'roblox' : 'whatsapp') + '" aria-hidden="true"></i> ' + identityLabel + '</span><strong>' + identityVal + '</strong></div>'
+        + '<div class="oh-meta-item"><span><i class="fa-regular fa-calendar" aria-hidden="true"></i> Tarikh &amp; Masa</span><strong>' + timeText + '</strong></div>'
+        + '<div class="oh-meta-item is-total"><span><i class="fa-solid fa-wallet" aria-hidden="true"></i> Jumlah</span><strong>' + amountText + '</strong></div>'
+        + '</div>'
+        + '</article>';
+    }).join('');
+  } catch (error) { console.error(error); box.innerHTML = '<div class="oh-empty is-error"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><strong>Tak dapat semak sekarang</strong><span>Sila cuba lagi sebentar lagi atau terus hubungi admin.</span></div>'; }
 }
 
 async function copyInvoiceCode(code, button) {

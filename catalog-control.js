@@ -1886,6 +1886,69 @@ byId('save-hero-video')?.addEventListener('click', async event => {
   finally { setBusy(button, false); }
 });
 
+/* Pusat Kawalan Admin (All-in-One) — suis langsung & pintasan satu jalan */
+(function initAllInOneAdminHub() {
+  const bindToggle = (id, path, labelOn, labelOff, transformWrite, transformRead) => {
+    const el = byId(id);
+    if (!el || typeof database === 'undefined') return;
+    const ref = database.ref('store/' + path);
+    ref.on('value', snap => {
+      const val = snap.val();
+      el.checked = transformRead ? transformRead(val) : (val === null || val === undefined ? true : val !== false);
+    }, () => {});
+    el.addEventListener('change', async () => {
+      const next = Boolean(el.checked);
+      el.disabled = true;
+      try {
+        const payload = transformWrite ? transformWrite(next) : next;
+        await withTimeout(ref.set(payload), labelOn);
+        notify(next ? labelOn : labelOff);
+      } catch (err) {
+        el.checked = !next;
+        notify(err?.message || 'Gagal simpan tetapan.', true);
+      } finally {
+        el.disabled = false;
+      }
+    });
+  };
+  const metaWrap = enabled => ({
+    enabled,
+    updatedAt: firebase.database.ServerValue.TIMESTAMP,
+    updatedBy: auth.currentUser?.email || 'admin'
+  });
+  const metaRead = v => v === null || v === undefined ? true : v === false ? false : v === true ? true : v?.enabled !== false;
+
+  bindToggle('aio-customer-hub', 'config/customerHub', 'Halaman Pelanggan dipaparkan (ON).', 'Halaman Pelanggan disembunyikan (OFF).', metaWrap, metaRead);
+  bindToggle('aio-website-intro', 'config/websiteIntro', 'Intro Website dihidupkan (ON).', 'Intro Website dimatikan (OFF).', metaWrap, metaRead);
+  bindToggle('aio-image-slider', 'config/imageSliderEnabled', 'Image Slider diaktifkan (ON).', 'Image Slider dimatikan (OFF).');
+  bindToggle('aio-livechat-admin', 'config/liveChatEnabled', 'Tab Chat Admin dipaparkan semula (ON).', 'Tab Chat Admin disorok (FAQ Pantas kekal aktif).');
+
+  document.querySelectorAll('[data-aio-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-aio-tab');
+      if (tab && typeof activateCatalogTab === 'function') activateCatalogTab(tab);
+    });
+  });
+
+  document.querySelectorAll('[data-aio-jump]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-aio-jump');
+      const p = (window.parent && window.parent !== window) ? window.parent : null;
+      if (p) {
+        try {
+          if (typeof p.closeCatalogControl === 'function') p.closeCatalogControl();
+          if (key === 'popup' && typeof p.openPurchasePopupAdmin === 'function') return p.openPurchasePopupAdmin();
+          if (key === 'reviewShowcase' && typeof p.openAdminProfile === 'function') return p.openAdminProfile();
+          if (key === 'flashDrop' && typeof p.openFlashDropAdmin === 'function') return p.openFlashDropAdmin();
+          if (key === 'addHistory' && typeof p.openAdminHistoryFromProfile === 'function') return p.openAdminHistoryFromProfile();
+          if (key === 'sessions' && p.H4SXAdminSessions?.open) return p.H4SXAdminSessions.open();
+        } catch {}
+      }
+      notify('Buka Kawalan Katalog melalui Alt+K di halaman utama untuk akses pantas modal ini.');
+    });
+  });
+})();
+
 byId('save-status-emoji')?.addEventListener('click', async event => {
   const button = event.currentTarget;
   const openVal = String(byId('status-emoji-open')?.value || '').trim();
