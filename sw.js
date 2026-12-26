@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261226-v153-faq-stay';
+const CACHE_NAME = 'h4sx-pwa-20261226-v154-auth-fix';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -14,7 +14,7 @@ const APP_SHELL = [
   './theme-pro.css?v=20261226-hero-vid-clean-v4',
   './live-chat.css?v=20261226-faq-stay-v1',
   './app.js?v=20261225-no-perm-fruit-v1',
-  './live-chat.js?v=20261226-faq-stay-v1',
+  './live-chat.js?v=20261226-auth-fix-v1',
   './changelog-loader.js?v=changelog-v72-20261223',
   './h4sx-intro.html?v=hs-intro-v13-smooth-20261223',
   './review-media.js?v=20261224-image-only-v1',

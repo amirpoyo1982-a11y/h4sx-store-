@@ -1057,6 +1057,9 @@
 
   function ensureBuyerAuth() {
     try {
+      if (typeof location !== 'undefined' && /catalog-control/i.test(location.pathname || '')) {
+        return Promise.resolve('');
+      }
       if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function' || !firebase.apps || !firebase.apps.length) {
         return Promise.resolve('');
       }
@@ -1066,15 +1069,33 @@
         return Promise.resolve(buyerUid);
       }
       if (!authPromise) {
-        authPromise = auth.signInAnonymously()
-          .then(cred => {
-            buyerUid = (cred && cred.user && cred.user.uid) || '';
-            return buyerUid;
-          })
-          .catch(() => {
-            authPromise = null;
-            return '';
+        authPromise = new Promise(resolve => {
+          let settled = false;
+          const finish = uid => {
+            if (settled) return;
+            settled = true;
+            buyerUid = uid || '';
+            resolve(buyerUid);
+          };
+          const unsub = auth.onAuthStateChanged(user => {
+            try { unsub(); } catch {}
+            if (user && user.uid) {
+              finish(user.uid);
+            } else {
+              auth.signInAnonymously()
+                .then(cred => finish((cred && cred.user && cred.user.uid) || ''))
+                .catch(() => { authPromise = null; finish(''); });
+            }
           });
+          setTimeout(() => {
+            if (!settled) {
+              try { unsub(); } catch {}
+              auth.signInAnonymously()
+                .then(cred => finish((cred && cred.user && cred.user.uid) || ''))
+                .catch(() => { authPromise = null; finish(''); });
+            }
+          }, 1500);
+        });
       }
       return authPromise;
     } catch {

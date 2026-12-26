@@ -312,16 +312,18 @@ window.addEventListener('h4sx:notification-permission', () => {
 });
 
 auth.onAuthStateChanged(user => {
-  byId('login-view').hidden = !!user;
-  byId('control-view').hidden = !user;
-  if (user) {
+  const isAdminSession = Boolean(user && !user.isAnonymous);
+  byId('login-view').hidden = isAdminSession;
+  byId('control-view').hidden = !isAdminSession;
+  if (isAdminSession) {
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') syncCatalogAdminPushSubscription(false);
     startListeners();
     renderDrafts();
     updateUndoButton();
     requestAnimationFrame(() => activateCatalogTab(requestedCatalogTab));
+  } else {
+    stopListeners();
   }
-  else stopListeners();
 });
 
 byId('undo-last').addEventListener('click', undoLastChange);
