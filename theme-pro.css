@@ -3029,3 +3029,263 @@ body.market-layout-v2 #shop-section .platform-open-info span {
     justify-content: space-between;
   }
 }
+
+/* 19. Tab Khas Akaun Saya & Profil Auto-Isi Checkout */
+#order-history-modal .ca-modal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 22px 0;
+  background: #f4f9fe;
+}
+#order-history-modal .ca-modal-tabs[hidden] { display: none; }
+#order-history-modal .ca-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1.5px solid #d5e6f4;
+  background: #ffffff;
+  color: #4f6c84;
+  font-size: 12.5px;
+  font-weight: 850;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+#order-history-modal .ca-tab-btn:hover {
+  border-color: #7dd3fc;
+  color: #0284c7;
+}
+#order-history-modal .ca-tab-btn.is-active {
+  border-color: #0284c7;
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.22);
+}
+#order-history-modal .ca-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+#order-history-modal .ca-tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+#order-history-modal .ca-tab-btn.is-active .ca-tab-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* Kawalan paparan tab supaya tak sesak */
+#order-history-modal[data-oh-tab="track"] #ca-account-panel { display: none; }
+#order-history-modal[data-oh-tab="account"] .oh-body > :not(#ca-account-panel) { display: none !important; }
+#order-history-modal .ca-tab-panel {
+  display: grid;
+  gap: 13px;
+}
+
+/* Skrin Log Masuk (bila belum login) */
+#order-history-modal .ca-login-hero {
+  padding: 22px 18px;
+  border-radius: 20px;
+  border: 1px solid #cce3f6;
+  background: linear-gradient(180deg, #ffffff 0%, #eff8ff 100%);
+  box-shadow: 0 8px 24px rgba(6, 24, 44, 0.05);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+}
+#order-history-modal .ca-login-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
+  box-shadow: 0 12px 24px rgba(2, 132, 199, 0.24);
+}
+#order-history-modal .ca-login-hero h3 {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: #0a2239;
+}
+#order-history-modal .ca-login-hero p {
+  margin: 0;
+  max-width: 390px;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #536f86;
+}
+#order-history-modal .ca-login-perks {
+  list-style: none;
+  margin: 2px 0;
+  padding: 12px 14px;
+  width: 100%;
+  max-width: 400px;
+  border-radius: 14px;
+  border: 1px solid #dbeafe;
+  background: #ffffff;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+#order-history-modal .ca-login-perks li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f2742;
+}
+#order-history-modal .ca-login-perks i {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: #0284c7;
+  background: #e0f2fe;
+  flex: 0 0 auto;
+}
+#order-history-modal .ca-login-big-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  border: 0;
+  background: linear-gradient(135deg, #06213c 0%, #0284c7 60%, #0ea5e9 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow: 0 12px 24px rgba(2, 132, 199, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#order-history-modal .ca-login-big-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 28px rgba(2, 132, 199, 0.34);
+}
+#order-history-modal .ca-login-note {
+  font-size: 11px;
+  color: #6b859c;
+}
+
+/* Borang Profil Auto-Isi Checkout */
+#order-history-modal .ca-profile-card {
+  padding: 15px;
+  border-radius: 18px;
+  border: 1px solid #d4e6f5;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(6, 24, 44, 0.04);
+  display: grid;
+  gap: 12px;
+}
+#order-history-modal .ca-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#order-history-modal .ca-profile-head > i {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: #0284c7;
+  background: #e0f2fe;
+  flex: 0 0 auto;
+}
+#order-history-modal .ca-profile-head strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 900;
+  color: #0a2239;
+}
+#order-history-modal .ca-profile-head small {
+  display: block;
+  font-size: 11px;
+  color: #5a758c;
+}
+#order-history-modal .ca-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#order-history-modal .ca-profile-grid label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+#order-history-modal .ca-profile-grid label.is-full {
+  grid-column: 1 / -1;
+}
+#order-history-modal .ca-profile-grid label span {
+  font-size: 11px;
+  font-weight: 800;
+  color: #334e68;
+}
+#order-history-modal .ca-profile-grid label small {
+  font-weight: 600;
+  color: #7c95aa;
+}
+#order-history-modal .ca-profile-grid input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #cde2f3;
+  background: #f8fbff;
+  color: #0a2239;
+  font-size: 12.5px;
+  font-weight: 700;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+#order-history-modal .ca-profile-grid input:focus {
+  background: #ffffff;
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+#order-history-modal .ca-profile-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 0;
+  background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.22);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+#order-history-modal .ca-profile-save-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+#order-history-modal .ca-oh-card.is-orders-card {
+  border-color: #d4e6f5;
+  background: #ffffff;
+}
+@media (max-width: 580px) {
+  #order-history-modal .ca-modal-tabs { padding: 10px 14px 0; }
+  #order-history-modal .ca-profile-grid { grid-template-columns: 1fr; }
+}

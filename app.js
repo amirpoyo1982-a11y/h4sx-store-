@@ -761,14 +761,18 @@ function saveCustomerOrderProfile(customerName, phone) {
 
 function restoreCustomerOrderProfile() {
   try {
+    const accountProfile = window.H4SXCustomerAuth?.getProfile?.() || null;
     const raw = localStorage.getItem(CUSTOMER_ORDER_PROFILE_KEY);
     const saved = raw ? JSON.parse(raw) : {};
     const nameInput = document.getElementById('customer-order-name');
     const phoneInput = document.getElementById('customer-order-phone');
-    const savedName = String(saved?.name || '').trim();
-    const savedPhone = String(saved?.phone || localStorage.getItem('h4sx_last_phone') || '').trim();
+    const usernameInput = document.getElementById('customer-order-username');
+    const savedName = String(accountProfile?.fullName || saved?.name || '').trim();
+    const savedPhone = String(accountProfile?.phone || saved?.phone || localStorage.getItem('h4sx_last_phone') || '').trim();
+    const savedUsername = String(accountProfile?.username || '').trim();
     if (nameInput && !nameInput.value.trim() && savedName) nameInput.value = savedName;
     if (phoneInput && !phoneInput.value.trim() && savedPhone) phoneInput.value = savedPhone;
+    if (usernameInput && !usernameInput.value.trim() && savedUsername) usernameInput.value = savedUsername;
   } catch (error) {}
 }
 
@@ -4388,6 +4392,7 @@ if (firebaseConfig.apiKey) {
     db = firebase.firestore();
     realtimeDb = firebase.database();
     orderAuth = firebase.auth();
+    try { orderAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {}); } catch (e) {}
     const promoApp = firebase.apps.find(app => app.name === 'h4sx-promo-phone') || firebase.initializeApp(firebaseConfig, 'h4sx-promo-phone');
     promoDb = promoApp.firestore();
     promoAuth = promoApp.auth();
@@ -7508,15 +7513,7 @@ function showCoachMark() {
   positionCoachMark();
   requestAnimationFrame(positionCoachMark);
   setTimeout(() => { if (!coach.hidden) positionCoachMark(); }, 350);
-  if (coachTimer) clearTimeout(coachTimer);
-  coachTimer = setTimeout(markCoachSeen, 12000);
-  const dismissOutside = event => {
-    if (coach.hidden) return;
-    if (coach.contains(event.target) || target.contains(event.target)) return;
-    document.removeEventListener('click', dismissOutside, true);
-    markCoachSeen();
-  };
-  document.addEventListener('click', dismissOutside, true);
+  if (coachTimer) { clearTimeout(coachTimer); coachTimer = null; }
   target.addEventListener('click', markCoachSeen, { once: true });
 }
 

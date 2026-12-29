@@ -4,12 +4,18 @@
   const ADMIN_UID = 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3';
   const ACCESS_PREFIX = 'h4sx_customer_order_access_';
   const LOCAL_CACHE_KEY = 'h4sx_customer_orders_cache_v1';
+  const LOCAL_PROFILE_KEY = 'h4sx_customer_account_profile_v1';
+  const ORDER_PROFILE_KEY = 'h4sx_customer_order_profile';
+
   let currentCustomer = null;
   let boundAuth = false;
   let cachedOrders = [];
+  let cachedProfile = { fullName: '', phone: '', username: '' };
   let liveOrderMap = {};
   let customerOrdersRef = null;
+  let customerProfileRef = null;
   let statusListeners = {};
+  let activeModalTab = 'track'; // 'track' | 'account'
 
   function getAuth() {
     try {
@@ -56,12 +62,19 @@
     return Boolean(user && !user.isAnonymous && user.uid === ADMIN_UID);
   }
 
+  function normalizePhone(raw) {
+    const digits = String(raw || '').replace(/\D+/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('60')) return digits.slice(0, 13);
+    if (digits.startsWith('0')) return ('60' + digits.slice(1)).slice(0, 13);
+    return digits.slice(0, 13);
+  }
+
   function readLocalOrders(uid) {
     if (!uid) return [];
     try {
       const raw = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
-      const list = raw && raw[uid];
-      return Array.isArray(list) ? list : [];
+      return Array.isArray(raw?.[uid]) ? raw[uid] : [];
     } catch { return []; }
   }
 
@@ -75,10 +88,60 @@
     } catch {}
   }
 
+  function readLocalProfile(uid) {
+    if (!uid) return { fullName: '', phone: '', username: '' };
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY) || '{}');
+      const p = raw?.[uid];
+      if (p && typeof p === 'object') {
+        return {
+          fullName: String(p.fullName || '').trim(),
+          phone: String(p.phone || '').trim(),
+          username: String(p.username || '').trim()
+        };
+      }
+    } catch {}
+    return { fullName: '', phone: '', username: '' };
+  }
+
+  function writeLocalProfile(uid, profile) {
+    if (!uid) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY) || '{}');
+      const safe = raw && typeof raw === 'object' ? raw : {};
+      safe[uid] = {
+        fullName: String(profile.fullName || '').trim().slice(0, 80),
+        phone: String(profile.phone || '').trim().slice(0, 20),
+        username: String(profile.username || '').trim().slice(0, 60)
+      };
+      localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(safe));
+      // Mirror into Buy Now checkout storage so forms pre-fill instantly
+      if (safe[uid].fullName || safe[uid].phone) {
+        localStorage.setItem(ORDER_PROFILE_KEY, JSON.stringify({
+          name: safe[uid].fullName,
+          phone: safe[uid].phone
+        }));
+      }
+      if (safe[uid].phone) {
+        localStorage.setItem('h4sx_last_phone', safe[uid].phone);
+      }
+    } catch {}
+  }
+
+  function getProfile() {
+    if (!currentCustomer) return null;
+    return {
+      fullName: cachedProfile.fullName || currentCustomer.displayName || '',
+      phone: cachedProfile.phone || '',
+      username: cachedProfile.username || '',
+      email: currentCustomer.email || '',
+      photoURL: currentCustomer.photoURL || ''
+    };
+  }
+
   function showWebViewNotice() {
-    const url = location.href;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).catch(() => {});
+      navigator.clipboard.writeText(location.href).catch(() => {});
     }
     notify('Google Login tak disokong dalam browser TikTok/WhatsApp/IG. Link dah disalin — buka dalam Chrome atau Safari ya.', true);
   }
@@ -97,6 +160,11 @@
       showWebViewNotice();
       return null;
     }
+    try {
+      if (firebase.auth.Auth?.Persistence?.LOCAL && typeof auth.setPersistence === 'function') {
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      }
+    } catch {}
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
@@ -129,7 +197,8 @@
       }
       const user = cred?.user || auth.currentUser;
       if (isCustomerUser(user)) {
-        saveCustomerProfile(user);
+        saveBaseProfile(user);
+        setModalTab('account');
         notify('Berjaya log masuk sebagai ' + (user.displayName || user.email || 'Pelanggan') + '!');
       }
       return user;
@@ -155,11 +224,13 @@
       return;
     }
     try {
-      stopOrderListeners();
+      stopCustomerListeners();
       await auth.signOut();
       currentCustomer = null;
       cachedOrders = [];
+      cachedProfile = { fullName: '', phone: '', username: '' };
       liveOrderMap = {};
+      activeModalTab = 'track';
       renderUI();
       notify('Dah log keluar akaun pelanggan.');
     } catch {
@@ -167,7 +238,7 @@
     }
   }
 
-  function saveCustomerProfile(user) {
+  function saveBaseProfile(user) {
     if (!isCustomerUser(user)) return;
     const rtdb = getRtdb();
     if (!rtdb) return;
@@ -177,6 +248,70 @@
       photoURL: String(user.photoURL || '').slice(0, 400),
       lastLoginAt: Date.now()
     }).catch(() => {});
+  }
+
+  async function saveProfileForm(event) {
+    if (event) event.preventDefault();
+    if (!currentCustomer) return;
+    const nameEl = document.getElementById('ca-profile-name');
+    const phoneEl = document.getElementById('ca-profile-phone');
+    const userEl = document.getElementById('ca-profile-username');
+    const saveBtn = document.getElementById('ca-profile-save');
+
+    const fullName = String(nameEl?.value || '').trim().slice(0, 80);
+    const phoneRaw = String(phoneEl?.value || '').trim();
+    const phone = normalizePhone(phoneRaw);
+    const username = String(userEl?.value || '').trim().slice(0, 60);
+
+    if (phoneRaw && (phone.length < 9 || phone.length > 15)) {
+      notify('Nombor WhatsApp tidak sah. Contoh: 01112345678', true);
+      return;
+    }
+
+    cachedProfile = { fullName, phone, username };
+    writeLocalProfile(currentCustomer.uid, cachedProfile);
+    if (phoneEl && phone) phoneEl.value = phone;
+
+    // Immediately sync into open Buy Now form if present
+    applyProfileToOrderForm();
+
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...';
+    }
+    try {
+      const rtdb = getRtdb();
+      if (rtdb) {
+        await rtdb.ref(`store/customers/${currentCustomer.uid}/profile`).update({
+          fullName,
+          phone,
+          username,
+          name: String(currentCustomer.displayName || '').slice(0, 80),
+          email: String(currentCustomer.email || '').slice(0, 120),
+          photoURL: String(currentCustomer.photoURL || '').slice(0, 400),
+          updatedAt: Date.now()
+        });
+      }
+      notify('Profil disimpan! Tekan Buy Now nanti terus auto-isi nama & nombor telefon.');
+    } catch {
+      notify('Profil disimpan pada peranti ini.');
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Profil';
+      }
+    }
+  }
+
+  function applyProfileToOrderForm() {
+    const p = getProfile();
+    if (!p) return;
+    const nameInput = document.getElementById('customer-order-name');
+    const phoneInput = document.getElementById('customer-order-phone');
+    const usernameInput = document.getElementById('customer-order-username');
+    if (nameInput && p.fullName && !nameInput.value.trim()) nameInput.value = p.fullName;
+    if (phoneInput && p.phone && !phoneInput.value.trim()) phoneInput.value = p.phone;
+    if (usernameInput && p.username && !usernameInput.value.trim()) usernameInput.value = p.username;
   }
 
   function extractItemName(publicOrder) {
@@ -205,33 +340,23 @@
       deliveryToken: deliveryToken ? String(deliveryToken).slice(0, 128) : ''
     };
 
-    // Always update local cache immediately so it shows up even offline/before rule publish
     const existing = readLocalOrders(user.uid).filter(o => o && o.id !== id);
     const merged = [entry, ...existing].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
     writeLocalOrders(user.uid, merged);
-    if (!cachedOrders.some(o => o.id === id)) {
-      cachedOrders = merged;
-    } else {
-      cachedOrders = cachedOrders.map(o => (o.id === id ? { ...o, ...entry } : o));
-    }
+    cachedOrders = merged;
     watchOrderStatus(id);
-    renderOrderHistoryCard();
+    renderAccountPanel();
 
-    // Sync to Firebase RTDB under store/customers/{uid}/orders/{orderId}
     const rtdb = getRtdb();
     if (rtdb) {
       rtdb.ref(`store/customers/${user.uid}/orders/${id}`).set(entry).catch(() => {});
     }
   }
 
-  function stopOrderListeners() {
-    if (customerOrdersRef) {
-      try { customerOrdersRef.off(); } catch {}
-      customerOrdersRef = null;
-    }
-    Object.values(statusListeners).forEach(ref => {
-      try { ref.off(); } catch {}
-    });
+  function stopCustomerListeners() {
+    if (customerOrdersRef) { try { customerOrdersRef.off(); } catch {} customerOrdersRef = null; }
+    if (customerProfileRef) { try { customerProfileRef.off(); } catch {} customerProfileRef = null; }
+    Object.values(statusListeners).forEach(ref => { try { ref.off(); } catch {} });
     statusListeners = {};
   }
 
@@ -245,18 +370,40 @@
       const val = snap.val();
       if (!val || typeof val !== 'object') return;
       liveOrderMap[orderId] = val;
-      renderOrderHistoryCard();
+      renderAccountPanel();
     }, () => {});
   }
 
-  function startCustomerOrderListeners(user) {
-    stopOrderListeners();
+  function startCustomerListeners(user) {
+    stopCustomerListeners();
+    cachedProfile = readLocalProfile(user.uid);
     cachedOrders = readLocalOrders(user.uid);
     cachedOrders.forEach(o => watchOrderStatus(o.id));
-    renderOrderHistoryCard();
+    renderUI();
 
     const rtdb = getRtdb();
     if (!rtdb) return;
+
+    customerProfileRef = rtdb.ref(`store/customers/${user.uid}/profile`);
+    customerProfileRef.on('value', snap => {
+      const p = snap.val();
+      if (p && typeof p === 'object') {
+        cachedProfile = {
+          fullName: String(p.fullName || cachedProfile.fullName || '').trim(),
+          phone: String(p.phone || cachedProfile.phone || '').trim(),
+          username: String(p.username || cachedProfile.username || '').trim()
+        };
+        writeLocalProfile(user.uid, cachedProfile);
+        // Only update inputs if user isn't actively typing in them
+        const nameEl = document.getElementById('ca-profile-name');
+        const phoneEl = document.getElementById('ca-profile-phone');
+        const userEl = document.getElementById('ca-profile-username');
+        if (nameEl && document.activeElement !== nameEl) nameEl.value = cachedProfile.fullName || user.displayName || '';
+        if (phoneEl && document.activeElement !== phoneEl) phoneEl.value = cachedProfile.phone || '';
+        if (userEl && document.activeElement !== userEl) userEl.value = cachedProfile.username || '';
+      }
+    }, () => {});
+
     customerOrdersRef = rtdb.ref(`store/customers/${user.uid}/orders`);
     customerOrdersRef.on('value', snap => {
       const raw = snap.val();
@@ -264,9 +411,7 @@
       readLocalOrders(user.uid).forEach(o => { if (o && o.id) map[o.id] = o; });
       if (raw && typeof raw === 'object') {
         Object.entries(raw).forEach(([id, data]) => {
-          if (data && typeof data === 'object') {
-            map[id] = { ...(map[id] || {}), ...data, id };
-          }
+          if (data && typeof data === 'object') map[id] = { ...(map[id] || {}), ...data, id };
         });
       }
       cachedOrders = Object.values(map)
@@ -274,10 +419,10 @@
         .slice(0, 30);
       writeLocalOrders(user.uid, cachedOrders);
       cachedOrders.slice(0, 12).forEach(o => watchOrderStatus(o.id));
-      renderOrderHistoryCard();
+      renderModalTabs();
+      renderAccountPanel();
     }, () => {
-      // Rules not published yet — local cache remains active silently
-      renderOrderHistoryCard();
+      renderAccountPanel();
     });
   }
 
@@ -296,8 +441,22 @@
       openCustomerOrderById(id);
     } else {
       const inp = document.getElementById('order-search-code');
-      if (inp) { inp.value = id; inp.form?.requestSubmit?.(); }
+      if (inp) { inp.value = id; setModalTab('track'); inp.form?.requestSubmit?.(); }
     }
+  }
+
+  function setModalTab(tab) {
+    activeModalTab = tab === 'account' ? 'account' : 'track';
+    const modal = document.getElementById('order-history-modal');
+    if (modal) modal.dataset.ohTab = activeModalTab;
+    renderModalTabs();
+    if (activeModalTab === 'account') renderAccountPanel();
+  }
+
+  function openAccountTab() {
+    if (typeof openOrderHistory === 'function') openOrderHistory();
+    else document.getElementById('order-history-modal')?.classList.add('show');
+    setModalTab('account');
   }
 
   function statusMeta(rawStatus) {
@@ -318,9 +477,207 @@
   function formatShortDate(ts) {
     const n = Number(ts || 0);
     if (!n) return '';
-    try {
-      return new Date(n).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' });
-    } catch { return ''; }
+    try { return new Date(n).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' }); }
+    catch { return ''; }
+  }
+
+  function ensureModalTabsAndPanel() {
+    const modal = document.getElementById('order-history-modal');
+    const card = modal?.querySelector('.oh-modal-card');
+    const body = modal?.querySelector('.oh-body');
+    if (!modal || !card || !body) return null;
+
+    if (!modal.dataset.ohTab) modal.dataset.ohTab = activeModalTab;
+
+    let tabs = document.getElementById('ca-modal-tabs');
+    if (!tabs) {
+      tabs = document.createElement('div');
+      tabs.id = 'ca-modal-tabs';
+      tabs.className = 'ca-modal-tabs';
+      tabs.setAttribute('role', 'tablist');
+      card.insertBefore(tabs, body);
+    }
+
+    let panel = document.getElementById('ca-account-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'ca-account-panel';
+      panel.className = 'ca-tab-panel';
+      panel.setAttribute('role', 'tabpanel');
+      body.insertBefore(panel, body.firstChild);
+    }
+
+    // Remove legacy stacked card if present
+    document.getElementById('customer-auth-oh-card')?.remove();
+
+    return { modal, tabs, panel };
+  }
+
+  function renderModalTabs() {
+    const els = ensureModalTabsAndPanel();
+    if (!els) return;
+    const { modal, tabs } = els;
+    const auth = getAuth();
+    if (isAdminUser(auth?.currentUser)) {
+      tabs.hidden = true;
+      modal.dataset.ohTab = 'track';
+      return;
+    }
+    tabs.hidden = false;
+    modal.dataset.ohTab = activeModalTab;
+    const countBadge = currentCustomer && cachedOrders.length
+      ? `<span class="ca-tab-count">${cachedOrders.length}</span>`
+      : '';
+    const dot = currentCustomer ? `<span class="ca-tab-dot" aria-hidden="true"></span>` : '';
+    const accountLabel = currentCustomer ? 'Akaun Saya' : 'Log Masuk';
+    tabs.innerHTML = `
+      <button type="button" role="tab" aria-selected="${activeModalTab === 'track'}" class="ca-tab-btn${activeModalTab === 'track' ? ' is-active' : ''}" onclick="window.H4SXCustomerAuth?.setTab('track')">
+        <i class="fa-solid fa-magnifying-glass"></i><span>Semak Order</span>
+      </button>
+      <button type="button" role="tab" aria-selected="${activeModalTab === 'account'}" class="ca-tab-btn${activeModalTab === 'account' ? ' is-active' : ''}" onclick="window.H4SXCustomerAuth?.setTab('account')">
+        ${currentCustomer ? '<i class="fa-solid fa-circle-user"></i>' : '<i class="fa-brands fa-google"></i>'}<span>${accountLabel}</span>${dot}${countBadge}
+      </button>
+    `;
+  }
+
+  function renderAccountPanel() {
+    const els = ensureModalTabsAndPanel();
+    if (!els) return;
+    const { panel } = els;
+    const auth = getAuth();
+    if (isAdminUser(auth?.currentUser)) {
+      panel.innerHTML = '';
+      return;
+    }
+
+    if (!currentCustomer) {
+      panel.innerHTML = `
+        <div class="ca-login-hero">
+          <div class="ca-login-icon"><i class="fa-brands fa-google"></i></div>
+          <h3>Akaun Pelanggan H4SX</h3>
+          <p>Log masuk dengan Google (pilihan) untuk simpan profil nama &amp; nombor WhatsApp serta tengok semua order &amp; proses live dalam satu tempat.</p>
+          <ul class="ca-login-perks">
+            <li><i class="fa-solid fa-bolt"></i> Tekan <strong>Buy Now</strong> terus auto-isi nama &amp; no. telefon</li>
+            <li><i class="fa-solid fa-box-archive"></i> Semua sejarah transaksi tersimpan bawah akaun</li>
+            <li><i class="fa-solid fa-arrows-rotate"></i> Pantau proses order secara langsung bila-bila masa</li>
+          </ul>
+          <button type="button" class="ca-login-big-btn" onclick="window.H4SXCustomerAuth?.signIn()">
+            <i class="fa-brands fa-google"></i> Teruskan dengan Google
+          </button>
+          <small class="ca-login-note">Tak wajib pun — guest tetap boleh beli macam biasa.</small>
+        </div>
+      `;
+      return;
+    }
+
+    const name = esc(currentCustomer.displayName || 'Pelanggan');
+    const email = esc(currentCustomer.email || '');
+    const ava = currentCustomer.photoURL
+      ? `<img src="${esc(currentCustomer.photoURL)}" alt="" referrerpolicy="no-referrer">`
+      : `<i class="fa-solid fa-user"></i>`;
+
+    const prefName = esc(cachedProfile.fullName || currentCustomer.displayName || '');
+    const prefPhone = esc(cachedProfile.phone || '');
+    const prefUsername = esc(cachedProfile.username || '');
+
+    let ordersHtml = '';
+    if (cachedOrders.length) {
+      ordersHtml = `<div class="ca-orders-list">
+        <div class="ca-orders-title"><i class="fa-solid fa-box-archive"></i> Order &amp; Proses Saya (${cachedOrders.length})</div>
+        ${cachedOrders.slice(0, 12).map(o => {
+          const live = liveOrderMap[o.id];
+          const id = esc(o.id);
+          const title = esc(live ? extractItemName(live) : (o.itemName || 'Pesanan H4SX'));
+          const totalNum = Number((live && live.total != null ? live.total : o.total) || 0);
+          const totalTxt = totalNum > 0 ? `RM${totalNum.toFixed(2)}` : '';
+          const dateTxt = formatShortDate((live && live.createdAt) || o.createdAt);
+          const meta = statusMeta((live && live.status) || o.status);
+          const progressBar = meta.step > 0
+            ? `<span class="ca-order-steps" aria-hidden="true">
+                <i class="${meta.step >= 1 ? 'on' : ''}"></i>
+                <i class="${meta.step >= 2 ? 'on' : ''}"></i>
+                <i class="${meta.step >= 3 ? 'on' : ''}"></i>
+              </span>`
+            : '';
+          return `<button type="button" class="ca-order-chip" onclick="window.H4SXCustomerAuth?.openOrder('${id}')">
+            <span class="ca-order-chip-main">
+              <strong>${title}</strong>
+              <small>${id}${dateTxt ? ' • ' + esc(dateTxt) : ''}${totalTxt ? ' • ' + esc(totalTxt) : ''}</small>
+              ${progressBar}
+            </span>
+            <span class="ca-order-chip-right">
+              <span class="ca-order-chip-status ${meta.cls}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i>${esc(meta.label)}</span>
+              <span class="ca-order-chip-cta">Lihat proses <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </span>
+          </button>`;
+        }).join('')}
+      </div>`;
+    } else {
+      ordersHtml = `<div class="ca-orders-empty">
+        <i class="fa-regular fa-bag-shopping" aria-hidden="true"></i>
+        <span>Belum ada order tersimpan bawah akaun ni. Lepas buat pesanan baru dalam keadaan log masuk, status &amp; proses dia terus muncul dekat sini.</span>
+      </div>`;
+    }
+
+    // Preserve active input focus/values if user is typing when live update arrives
+    const activeId = document.activeElement?.id;
+    const isEditingProfile = activeId && ['ca-profile-name', 'ca-profile-phone', 'ca-profile-username'].includes(activeId);
+    const keepName = isEditingProfile ? document.getElementById('ca-profile-name')?.value : null;
+    const keepPhone = isEditingProfile ? document.getElementById('ca-profile-phone')?.value : null;
+    const keepUser = isEditingProfile ? document.getElementById('ca-profile-username')?.value : null;
+
+    panel.innerHTML = `
+      <div class="ca-oh-card is-signed-in">
+        <div class="ca-oh-row">
+          <div class="ca-oh-ava">${ava}</div>
+          <div class="ca-oh-info">
+            <strong>${name}</strong>
+            <small>${email}</small>
+          </div>
+          <button type="button" class="ca-oh-logout" onclick="window.H4SXCustomerAuth?.signOut()">
+            <i class="fa-solid fa-right-from-bracket"></i> Log keluar
+          </button>
+        </div>
+      </div>
+
+      <form class="ca-profile-card" onsubmit="window.H4SXCustomerAuth?.saveProfile(event)">
+        <div class="ca-profile-head">
+          <i class="fa-solid fa-address-card"></i>
+          <div>
+            <strong>Profil Auto-Isi Checkout</strong>
+            <small>Bila tekan <em>Buy Now</em>, nama &amp; nombor WhatsApp ni terus terisi.</small>
+          </div>
+        </div>
+        <div class="ca-profile-grid">
+          <label>
+            <span>Nama penuh / panggilan</span>
+            <input id="ca-profile-name" type="text" maxlength="80" value="${prefName}" placeholder="Contoh: Muhd Ahmad">
+          </label>
+          <label>
+            <span>No. WhatsApp</span>
+            <input id="ca-profile-phone" type="tel" maxlength="20" value="${prefPhone}" placeholder="Contoh: 01112345678">
+          </label>
+          <label class="is-full">
+            <span>Username Game <small>(pilihan)</small></span>
+            <input id="ca-profile-username" type="text" maxlength="60" value="${prefUsername}" placeholder="Contoh: username Roblox">
+          </label>
+        </div>
+        <button id="ca-profile-save" type="submit" class="ca-profile-save-btn">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Profil
+        </button>
+      </form>
+
+      <div class="ca-oh-card is-orders-card">
+        ${ordersHtml}
+      </div>
+    `;
+
+    if (isEditingProfile) {
+      if (keepName != null) document.getElementById('ca-profile-name').value = keepName;
+      if (keepPhone != null) document.getElementById('ca-profile-phone').value = keepPhone;
+      if (keepUser != null) document.getElementById('ca-profile-username').value = keepUser;
+      document.getElementById(activeId)?.focus();
+    }
   }
 
   function renderNavButton() {
@@ -343,122 +700,29 @@
     }
     btn.hidden = false;
     if (currentCustomer) {
-      const name = esc(currentCustomer.displayName || 'Pelanggan');
-      const count = cachedOrders.length;
-      const sub = count > 0 ? `${count} order tersimpan • Log keluar` : `${esc(currentCustomer.email || 'Akaun Google')} • Log keluar`;
+      const name = esc(cachedProfile.fullName || currentCustomer.displayName || 'Pelanggan');
+      const sub = cachedOrders.length > 0 ? `${cachedOrders.length} order • Profil & proses` : 'Urus profil & order saya';
       const ava = currentCustomer.photoURL
         ? `<img src="${esc(currentCustomer.photoURL)}" alt="" class="ca-nav-ava" referrerpolicy="no-referrer">`
         : `<i class="fa-solid fa-circle-user"></i>`;
       btn.innerHTML = `${ava}<span><strong>${name}</strong><small>${sub}</small></span>`;
       btn.onclick = () => {
-        if (window.confirm('Log keluar akaun Google (' + (currentCustomer.email || 'pelanggan') + ')?')) signOut();
         if (typeof closeNavMore === 'function') closeNavMore();
+        openAccountTab();
       };
     } else {
-      btn.innerHTML = `<i class="fa-brands fa-google ca-google-icon"></i><span><strong>Log masuk Google</strong><small>Simpan sejarah order &amp; proses</small></span>`;
+      btn.innerHTML = `<i class="fa-brands fa-google ca-google-icon"></i><span><strong>Log masuk Google</strong><small>Profil pantas &amp; sejarah order</small></span>`;
       btn.onclick = () => {
         if (typeof closeNavMore === 'function') closeNavMore();
-        signIn();
+        openAccountTab();
       };
-    }
-  }
-
-  function renderOrderHistoryCard() {
-    const body = document.querySelector('#order-history-modal .oh-body');
-    if (!body) return;
-    let card = document.getElementById('customer-auth-oh-card');
-    if (!card) {
-      card = document.createElement('div');
-      card.id = 'customer-auth-oh-card';
-      card.className = 'ca-oh-card';
-      body.insertBefore(card, body.firstChild);
-    }
-    const auth = getAuth();
-    if (isAdminUser(auth?.currentUser)) {
-      card.hidden = true;
-      return;
-    }
-    card.hidden = false;
-    if (currentCustomer) {
-      const name = esc(currentCustomer.displayName || 'Pelanggan');
-      const email = esc(currentCustomer.email || '');
-      const ava = currentCustomer.photoURL
-        ? `<img src="${esc(currentCustomer.photoURL)}" alt="" referrerpolicy="no-referrer">`
-        : `<i class="fa-solid fa-user"></i>`;
-
-      let ordersHtml = '';
-      if (cachedOrders.length) {
-        ordersHtml = `<div class="ca-orders-list">
-          <div class="ca-orders-title"><i class="fa-solid fa-box-archive"></i> Order &amp; Proses Saya (${cachedOrders.length})</div>
-          ${cachedOrders.slice(0, 8).map(o => {
-            const live = liveOrderMap[o.id];
-            const id = esc(o.id);
-            const title = esc(live ? extractItemName(live) : (o.itemName || 'Pesanan H4SX'));
-            const totalNum = Number((live && live.total != null ? live.total : o.total) || 0);
-            const totalTxt = totalNum > 0 ? `RM${totalNum.toFixed(2)}` : '';
-            const dateTxt = formatShortDate((live && live.createdAt) || o.createdAt);
-            const meta = statusMeta((live && live.status) || o.status);
-            const progressBar = meta.step > 0
-              ? `<span class="ca-order-steps" aria-hidden="true">
-                  <i class="${meta.step >= 1 ? 'on' : ''}"></i>
-                  <i class="${meta.step >= 2 ? 'on' : ''}"></i>
-                  <i class="${meta.step >= 3 ? 'on' : ''}"></i>
-                </span>`
-              : '';
-            return `<button type="button" class="ca-order-chip" onclick="window.H4SXCustomerAuth?.openOrder('${id}')">
-              <span class="ca-order-chip-main">
-                <strong>${title}</strong>
-                <small>${id}${dateTxt ? ' • ' + esc(dateTxt) : ''}${totalTxt ? ' • ' + esc(totalTxt) : ''}</small>
-                ${progressBar}
-              </span>
-              <span class="ca-order-chip-right">
-                <span class="ca-order-chip-status ${meta.cls}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i>${esc(meta.label)}</span>
-                <span class="ca-order-chip-cta">Lihat proses <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
-              </span>
-            </button>`;
-          }).join('')}
-        </div>`;
-      } else {
-        ordersHtml = `<div class="ca-orders-empty">
-          <i class="fa-regular fa-bag-shopping" aria-hidden="true"></i>
-          <span>Belum ada order tersimpan bawah akaun ni. Lepas kau buat pesanan baru dalam keadaan log masuk, status &amp; proses dia terus muncul dekat sini.</span>
-        </div>`;
-      }
-
-      card.className = 'ca-oh-card is-signed-in';
-      card.innerHTML = `
-        <div class="ca-oh-row">
-          <div class="ca-oh-ava">${ava}</div>
-          <div class="ca-oh-info">
-            <strong>${name}</strong>
-            <small>${email}</small>
-          </div>
-          <button type="button" class="ca-oh-logout" onclick="window.H4SXCustomerAuth?.signOut()">
-            <i class="fa-solid fa-right-from-bracket"></i> Log keluar
-          </button>
-        </div>
-        ${ordersHtml}
-      `;
-    } else {
-      card.className = 'ca-oh-card';
-      card.innerHTML = `
-        <div class="ca-oh-row">
-          <div class="ca-oh-badge"><i class="fa-brands fa-google"></i></div>
-          <div class="ca-oh-info">
-            <strong>Log masuk dengan Google <span class="ca-opt-pill">Pilihan</span></strong>
-            <small>Semua sejarah order &amp; proses live terus tersimpan dalam akaun kau. Tetap boleh beli tanpa log masuk.</small>
-          </div>
-          <button type="button" class="ca-oh-login" onclick="window.H4SXCustomerAuth?.signIn()">
-            <i class="fa-brands fa-google"></i> Masuk
-          </button>
-        </div>
-      `;
     }
   }
 
   function renderUI() {
     renderNavButton();
-    renderOrderHistoryCard();
+    renderModalTabs();
+    renderAccountPanel();
   }
 
   function bindAuth() {
@@ -469,10 +733,16 @@
       return;
     }
     boundAuth = true;
+    try {
+      if (firebase?.auth?.Auth?.Persistence?.LOCAL && typeof auth.setPersistence === 'function') {
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+      }
+    } catch {}
     if (typeof auth.getRedirectResult === 'function') {
       auth.getRedirectResult().then(res => {
         if (res && isCustomerUser(res.user)) {
-          saveCustomerProfile(res.user);
+          saveBaseProfile(res.user);
+          setModalTab('account');
           notify('Berjaya log masuk sebagai ' + (res.user.displayName || res.user.email || 'Pelanggan') + '!');
         }
       }).catch(() => {});
@@ -480,10 +750,15 @@
     auth.onAuthStateChanged(user => {
       currentCustomer = isCustomerUser(user) ? user : null;
       if (currentCustomer) {
-        startCustomerOrderListeners(currentCustomer);
+        try { localStorage.setItem('h4sx_customer_logged_in', '1'); } catch {}
+        startCustomerListeners(currentCustomer);
       } else {
-        stopOrderListeners();
+        if (!user || isAdminUser(user)) {
+          try { localStorage.removeItem('h4sx_customer_logged_in'); } catch {}
+        }
+        stopCustomerListeners();
         cachedOrders = [];
+        cachedProfile = { fullName: '', phone: '', username: '' };
         liveOrderMap = {};
       }
       renderUI();
@@ -498,8 +773,13 @@
   window.H4SXCustomerAuth = {
     signIn,
     signOut,
+    saveProfile: saveProfileForm,
+    getProfile,
+    applyProfileToOrderForm,
     recordOrder,
     openOrder,
+    setTab: setModalTab,
+    openAccountTab,
     getUser: () => currentCustomer,
     isCustomer: () => Boolean(currentCustomer),
     refreshUI: renderUI

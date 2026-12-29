@@ -1089,11 +1089,21 @@
           setTimeout(() => {
             if (!settled) {
               try { unsub(); } catch {}
+              if (auth.currentUser && auth.currentUser.uid) {
+                finish(auth.currentUser.uid);
+                return;
+              }
+              let hadCustomerSession = false;
+              try { hadCustomerSession = localStorage.getItem('h4sx_customer_logged_in') === '1'; } catch {}
+              if (hadCustomerSession) {
+                finish('');
+                return;
+              }
               auth.signInAnonymously()
                 .then(cred => finish((cred && cred.user && cred.user.uid) || ''))
                 .catch(() => { authPromise = null; finish(''); });
             }
-          }, 1500);
+          }, 5000);
         });
       }
       return authPromise;
