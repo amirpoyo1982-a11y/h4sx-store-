@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
+import { ALLOWED_HOSTNAMES } from '../lib/allowed-origins.js';
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-const ALLOWED_HOSTNAMES = new Set(['www.h4sxmy.xyz', 'h4sxmy.xyz']);
 const ROBLOX_USERNAME_URL = 'https://users.roblox.com/v1/usernames/users';
 const ROBLOX_SEARCH_URL = 'https://users.roblox.com/v1/users/search';
 const ROBLOX_THUMBNAIL_URL = 'https://thumbnails.roblox.com/v1/users/avatar-headshot';

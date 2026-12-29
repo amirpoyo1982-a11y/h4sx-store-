@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const ADMIN_UID = 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3';
-  const ENDPOINT = 'https://www.h4sxmy.xyz/api/admin-sessions';
+  const ENDPOINT = '/api/admin-sessions';
   let context = null, generation = 0, unsubscribe = null, timer = null, lastRegister = 0, panel = null;
   let currentSessionId = '', signedInTime = 0, securityState = null, visibleDevices = [];
   let deviceId;

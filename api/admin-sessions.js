@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
+import { ALLOWED_ORIGINS as ORIGINS } from '../lib/allowed-origins.js';
 
 const ADMIN_UID = 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3';
 const PROJECT_ID = 'h4sx-6712c';
-const ORIGINS = new Set(['https://www.h4sxmy.xyz', 'https://h4sxmy.xyz', 'https://review.h4sxmy.xyz']);
 let services;
 
 export async function firebaseServices() {
