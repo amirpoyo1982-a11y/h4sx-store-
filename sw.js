@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261226-v159-keep-pos';
+const CACHE_NAME = 'h4sx-pwa-20261229-v163-item-tag';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -11,10 +11,11 @@ const APP_SHELL = [
   './assets/chibi-rating/chibi-rating-3.webp',
   './assets/chibi-rating/chibi-rating-4.webp',
   './assets/chibi-rating/chibi-rating-5.webp',
-  './theme-pro.css?v=20261226-oh-revamp-v1',
+  './theme-pro.css?v=20261229-google-orders-v1',
   './live-chat.css?v=20261226-faq-stay-v1',
-  './app.js?v=20261226-keep-pos-v1',
-  './live-chat.js?v=20261226-auth-fix-v1',
+  './app.js?v=20261229-item-tag-v1',
+  './customer-auth.js?v=20261229-google-orders-v1',
+  './live-chat.js?v=20261229-lazy-auth-v1',
   './changelog-loader.js?v=changelog-v72-20261223',
   './h4sx-intro.html?v=hs-intro-v13-smooth-20261223',
   './review-media.js?v=20261224-image-only-v1',

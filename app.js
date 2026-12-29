@@ -1213,6 +1213,9 @@ async function submitCustomerOrder(event) {
       localStorage.setItem(CUSTOMER_ORDER_STORAGE_KEY, orderId);
       localStorage.setItem(CUSTOMER_ORDER_ACCESS_PREFIX + orderId, deliveryToken);
     } catch (error) {}
+    try {
+      window.H4SXCustomerAuth?.recordOrder(orderId, publicOrder, deliveryToken);
+    } catch (error) {}
     updateLastCustomerOrderButton();
     const orderUrl = new URL(location.href);
     orderUrl.searchParams.set('order', orderId);
@@ -5454,14 +5457,19 @@ function openAdminProfile() {
   syncAdminProfileUI();
 }
 function closeAdminProfile() { document.getElementById('admin-profile-modal')?.classList.remove('show'); }
+const H4SX_ADMIN_UID = 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3';
+function isH4sxAdminUser(user) {
+  return Boolean(user && !user.isAnonymous && user.uid === H4SX_ADMIN_UID);
+}
 function syncAdminProfileUI() {
   const user = orderAuth?.currentUser;
+  const isAdmin = isH4sxAdminUser(user);
   const login = document.getElementById('admin-profile-login');
   const home = document.getElementById('admin-profile-home');
-  if (login) login.hidden = !!user;
-  if (home) home.hidden = !user;
+  if (login) login.hidden = isAdmin;
+  if (home) home.hidden = !isAdmin;
   const display = document.getElementById('admin-profile-email-display');
-  if (display) display.textContent = user?.email || 'Admin';
+  if (display) display.textContent = isAdmin ? (user?.email || 'Admin') : 'Admin';
   syncAdminReviewShowcaseToggle();
   syncWebsiteIntroAdminToggle();
   syncCustomerHubAdminToggle();
@@ -5959,7 +5967,7 @@ function openOrderAdmin(historyOnly = false) {
 
 function quickOpenCatalogControl(tab = '') {
   const user = orderAuth?.currentUser;
-  if (user && !user.isAnonymous) {
+  if (isH4sxAdminUser(user)) {
     openCatalogControl(tab);
     return;
   }
@@ -5976,7 +5984,7 @@ document.addEventListener('keydown', e => {
 
 function openCatalogControl(tab = '') {
   const user = orderAuth?.currentUser;
-  if (!user || user.isAnonymous) {
+  if (!isH4sxAdminUser(user)) {
     toast('Log masuk admin dahulu untuk urus katalog.', true);
     return;
   }
@@ -5987,7 +5995,7 @@ function openCatalogControl(tab = '') {
   const explicitTab = allowedTabs.includes(tab) ? tab : '';
   const isLoaded = frame.dataset.loaded === '1' && frame.getAttribute('src');
   if (!isLoaded) {
-    const query = explicitTab ? ('?embedded=1&tab=' + encodeURIComponent(explicitTab) + '&v=20261226-keep-pos-v1') : '?embedded=1&v=20261226-keep-pos-v1';
+    const query = explicitTab ? ('?embedded=1&tab=' + encodeURIComponent(explicitTab) + '&v=20261229-google-auth-v1') : '?embedded=1&v=20261229-google-auth-v1';
     frame.src = 'catalog-control.htm' + query;
     frame.dataset.loaded = '1';
     frame.dataset.tab = explicitTab || 'last';
@@ -5996,7 +6004,7 @@ function openCatalogControl(tab = '') {
     try {
       frame.contentWindow?.postMessage({ type: 'h4sx:catalog-tab', tab: explicitTab }, location.origin);
     } catch {
-      frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(explicitTab) + '&v=20261226-keep-pos-v1';
+      frame.src = 'catalog-control.htm?embedded=1&tab=' + encodeURIComponent(explicitTab) + '&v=20261229-google-auth-v1';
     }
   }
   overlay.hidden = false;
@@ -6018,13 +6026,14 @@ function closeOrderAdmin() {
 }
 function syncOrderAdminUI() {
   const user = orderAuth?.currentUser;
+  const isAdmin = isH4sxAdminUser(user);
   const login = document.getElementById('order-admin-login');
   const form = document.getElementById('order-admin-form-wrap');
-  if (login) login.hidden = !!user;
-  if (form) form.hidden = !user;
+  if (login) login.hidden = isAdmin;
+  if (form) form.hidden = !isAdmin;
   const display = document.getElementById('order-admin-email-display');
-  if (display) display.textContent = user?.email || '';
-  if (user) { loadAdminOrders(); loadVisitorDashboard(); loadCustomVote(); loadReviewShowcaseConfig(); }
+  if (display) display.textContent = isAdmin ? (user?.email || '') : '';
+  if (isAdmin) { loadAdminOrders(); loadVisitorDashboard(); loadCustomVote(); loadReviewShowcaseConfig(); }
   else { syncCustomVoteAdmin(customVoteConfig); syncReviewShowcaseAdmin(); }
 }
 async function adminOrderLogin(event) {
@@ -6394,9 +6403,13 @@ function reviewIdentityRole(data = {}) {
   const websiteBadge = data.verifiedOrder === true
     ? '<span class="rv-website-role"><i class="fa-solid fa-globe" aria-hidden="true"></i> Beli dari Website</span>'
     : '';
+  const purchasedItemText = String(data.purchasedItem || '').trim().slice(0, 120);
+  const purchasedItemBadge = purchasedItemText
+    ? '<span class="rv-website-role" style="background:#eef6ff;border:1px solid #bfdbfe;color:#0369a1;"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Order: ' + escapeHtml(purchasedItemText) + '</span>'
+    : '';
   const medalText = String(data.medalText || '').trim();
   const medal = medalText ? '<span class="review-identity-medal' + (data.medalAnimated !== false || data.medalRainbow === true ? ' is-animated' : '') + '" style="' + reviewIdentityMedalStyle(data) + '">' + customNameEmojiHTML(data.medalEmoji) + escapeHtml(medalText) + '</span>' : '';
-  return medal + customBadge + defaultRole + approvedRole + websiteBadge;
+  return medal + customBadge + defaultRole + approvedRole + websiteBadge + purchasedItemBadge;
 }
 
 function toReviewTime(value) {

@@ -358,7 +358,7 @@ window.addEventListener('h4sx:notification-permission', () => {
 });
 
 auth.onAuthStateChanged(user => {
-  const isAdminSession = Boolean(user && !user.isAnonymous);
+  const isAdminSession = Boolean(user && !user.isAnonymous && user.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3');
   byId('login-view').hidden = isAdminSession;
   byId('control-view').hidden = !isAdminSession;
   if (isAdminSession) {

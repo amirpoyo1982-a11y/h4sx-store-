@@ -523,7 +523,6 @@
 
     syncStatus();
     setInterval(syncStatus, 5000);
-    setTimeout(bindFirebase, 600);
   }
 
   function updateConnectedBar() {

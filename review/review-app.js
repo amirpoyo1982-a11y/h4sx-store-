@@ -1257,6 +1257,11 @@ function reviewAnnouncementAction(config) {
       onConfirm: async (selectedDocs) => {
         if (!confirm(`Padam ${selectedDocs.length} ulasan yang dipilih? Tindakan ni tak boleh diundur.`)) return false;
         await Promise.all(selectedDocs.map(dataDoc => moderationRequest({action:'delete',id:dataDoc.id})));
+        const deletedIds = new Set(selectedDocs.map(dataDoc => dataDoc.id));
+        lastAdminWriteAt = Date.now();
+        allDocs = allDocs.filter(r => !deletedIds.has(r.id));
+        renderReviews();
+        if (typeof loadPublicReviewsFromApi === 'function') loadPublicReviewsFromApi(true).catch(() => {});
         showToast(`${selectedDocs.length} ulasan berjaya dipadam.`, "success");
       }
     });
@@ -4002,6 +4007,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
             <div class="review-header-extras">${data.hideRating===true ? "" : `<div class="star-display">${starHtml}</div>`}${data.announcementGifEnabled!==false && data.announcementGif ? `<span class="review-announcement-gif" style="--announcement-gif-size:${announcementGifSize(data.announcementGifSize) * 0.48}px" aria-label="GIF pengumuman">${announcementGifMarkup(data.announcementGif)}</span>` : ""}</div>
           </div>
           ${data.hideReviewTime===true ? "" : `<div class="buyer-time" data-review-time="${reviewTime}">${masa}</div>`}
+          ${String(data.purchasedItem || "").trim() ? `<div class="review-purchased-item" style="display:inline-flex;align-items:center;gap:6px;margin:2px 0 8px;padding:4px 10px;border-radius:999px;background:#eef6ff;border:1px solid #bfdbfe;color:#0369a1;font-size:11px;font-weight:800;max-width:100%;"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Order: ${escapeHtml(String(data.purchasedItem).trim())}</span></div>` : ""}
           ${adaUlasan
             ?`${reviewChatBackgroundMarkup(data, `<p class="buyer-feedback${gunaTextToggle && !textMulaBuka ? " is-collapsed" : ""}" style="--review-lines:${textLines};">${formatMessageText(ulasanPaparan)}</p>`)}
               ${gunaTextToggle ? `<button class="review-text-toggle" type="button" style="--toggle-color:${toggleColor};" data-open="${textMulaBuka ? "1" : "0"}" data-expand="${escapeHtml(expandLabel)}" data-collapse="${escapeHtml(collapseLabel)}">${escapeHtml(textMulaBuka ? collapseLabel : expandLabel)}</button>` : ""}`
@@ -4030,6 +4036,15 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
               <button type="button" class="btn-close-pin-controls">Tutup</button>
             </div>
           </div>
+          <div class="admin-time-edit-form admin-order-item-form" data-nosnippet>
+            <strong style="font-size:12px;color:#0f2742;">Barang / pesanan yang dibeli</strong>
+            <input type="text" class="admin-order-item-input" maxlength="120" value="${escapeHtml(String(data.purchasedItem || ""))}" placeholder="Contoh: Akun Fresh CPM1 50M / 500 Robux" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #bfdbfe;background:#fff;font-size:12.5px;">
+            <div class="admin-reply-form-actions">
+              <button type="button" class="btn-simpan-order-item admin-action-btn" style="background:#0284c7;color:#fff;border-color:#0284c7;">Simpan Barang</button>
+              ${String(data.purchasedItem || "").trim() ? `<button type="button" class="btn-padam-order-item admin-action-btn admin-action-reply-delete">Buang</button>` : ""}
+              <button type="button" class="btn-batal-order-item admin-action-btn">Batal</button>
+            </div>
+          </div>
           ${adaFeedbackImg?`<button class="btn-see-feedback" type="button">See image</button>`:""}${data.feedbackVideo?`<button class="btn-see-feedback-video btn-see-feedback" type="button">Lihat video</button>`:""}
           ${data.reportDisabled===true&&!adminOk()?'':'<button class="review-report-btn" type="button" data-nosnippet><i class="fa-regular fa-flag"></i> '+(data.reportDisabled===true?'Ujian lapor (admin)':'Lapor')+'</button>'}
           ${adaBalasan?`
@@ -4053,6 +4068,7 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
             <button class="reply-toggle-btn admin-action-btn admin-action-edit" title="Edit balasan">${adaBalasan?"Edit":"Balas"}</button>
             ${adaBalasan ? `<button class="btn-padam-balasan admin-action-btn admin-action-reply-delete" type="button" title="Padam balasan admin sahaja">Padam Balasan</button>` : ""}
             <button class="btn-edit-ulasan admin-action-btn admin-action-review" title="Edit ulasan pelanggan">Edit Ulasan</button>
+            <button type="button" class="btn-order-item admin-action-btn" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;" title="Tulis barang/pesanan yang dibeli (termasuk luar website)">Barang</button>
             <button class="btn-edit-masa admin-action-btn admin-action-time" title="Edit tarikh masa">Masa</button>
             <button class="btn-profile-ulasan admin-action-btn admin-action-profile" title="Edit nama, profil dan pingat">Profile</button>
             <button type="button" class="btn-open-pin-controls admin-action-btn admin-action-pin${data.pinned===true?" is-active":""}" title="Tetapan semat dan label pin" aria-expanded="false">Pin</button>
@@ -4190,6 +4206,62 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
         if(!mintaAdmin())return;
         bukaCustomerModal(id, data);
       });
+      const orderItemForm = card.querySelector('.admin-order-item-form');
+      const orderItemInput = card.querySelector('.admin-order-item-input');
+      const btnOrderItem = card.querySelector('.btn-order-item');
+      const btnSaveOrderItem = card.querySelector('.btn-simpan-order-item');
+      const btnClearOrderItem = card.querySelector('.btn-padam-order-item');
+      const btnCancelOrderItem = card.querySelector('.btn-batal-order-item');
+      if (btnOrderItem && orderItemForm) {
+        btnOrderItem.addEventListener('click', () => {
+          if (!mintaAdmin()) return;
+          pinControls.classList.remove('show');
+          editTimeForm.classList.remove('show');
+          orderItemForm.classList.toggle('show');
+          if (orderItemForm.classList.contains('show')) orderItemInput?.focus({ preventScroll: true });
+        });
+      }
+      if (btnCancelOrderItem && orderItemForm) {
+        btnCancelOrderItem.addEventListener('click', () => {
+          orderItemForm.classList.remove('show');
+          if (orderItemInput) orderItemInput.value = String(data.purchasedItem || '');
+        });
+      }
+      if (btnSaveOrderItem && orderItemInput) {
+        btnSaveOrderItem.addEventListener('click', async () => {
+          if (!mintaAdmin()) return;
+          const val = String(orderItemInput.value || '').trim().slice(0, 120);
+          btnSaveOrderItem.disabled = true;
+          btnSaveOrderItem.textContent = 'Menyimpan...';
+          try {
+            await sbUpdate('ratings', id, { purchasedItem: val || null });
+            orderItemForm.classList.remove('show');
+            showToast(val ? 'Barang pesanan berjaya disimpan.' : 'Tag barang pesanan dibuang.', 'success');
+          } catch (err) {
+            console.error(err);
+            showToast(err?.message || 'Gagal simpan barang pesanan.', 'error');
+          } finally {
+            btnSaveOrderItem.disabled = false;
+            btnSaveOrderItem.textContent = 'Simpan Barang';
+          }
+        });
+      }
+      if (btnClearOrderItem) {
+        btnClearOrderItem.addEventListener('click', async () => {
+          if (!mintaAdmin()) return;
+          btnClearOrderItem.disabled = true;
+          try {
+            await sbUpdate('ratings', id, { purchasedItem: null });
+            orderItemForm?.classList.remove('show');
+            showToast('Tag barang pesanan dibuang.', 'success');
+          } catch (err) {
+            console.error(err);
+            showToast(err?.message || 'Gagal buang barang pesanan.', 'error');
+          } finally {
+            btnClearOrderItem.disabled = false;
+          }
+        });
+      }
       card.querySelector('.btn-toggle-pin-label').addEventListener('click', event => setReviewVisibility(id, 'hidePinLabel', data.hidePinLabel !== true, event.currentTarget));
       card.querySelector('.btn-toggle-review-time').addEventListener('click', event => setReviewVisibility(id, 'hideReviewTime', data.hideReviewTime !== true, event.currentTarget));
       btnPin.addEventListener("click", async ()=>{
@@ -4219,6 +4291,10 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
         btnPadam.disabled=true; btnPadam.textContent="Memadam...";
         try {
           await moderationRequest({action:'delete',id});
+          lastAdminWriteAt=Date.now();
+          allDocs=allDocs.filter(r=>r.id!==id);
+          renderReviews();
+          if(typeof loadPublicReviewsFromApi==='function') loadPublicReviewsFromApi(true).catch(()=>{});
           showToast("Ulasan berjaya dipadam.", "success");
         } catch(err) {
           console.error(err);

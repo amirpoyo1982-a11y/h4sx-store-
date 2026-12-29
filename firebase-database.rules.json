@@ -78,6 +78,12 @@
         ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
         ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
       },
+      "customers": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3')",
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3')"
+        }
+      },
       "live_chat": {
         "sessions": {
           ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
