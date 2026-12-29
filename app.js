@@ -10912,10 +10912,12 @@ function openH4ReviewForm(prefilledCode = '') {
   syncH4ReviewCodeMode(validPrefill);
   const modal = ensureH4ReviewModalMounted();
   if (!modal) return;
+  if (typeof window.setH4rfStep === 'function') window.setH4rfStep(1);
   document.body.classList.add('h4rf-open');
   modal.classList.add('show');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { if (typeof window.setH4rfStep === 'function') window.setH4rfStep(1); });
   setTimeout(() => document.getElementById(validPrefill ? 'h4rf-name' : 'h4rf-code')?.focus(), 100);
 }
 
@@ -10928,10 +10930,12 @@ function openH4ReviewFormForOrder(orderId, accessToken) {
   const modal = ensureH4ReviewModalMounted();
   if (!modal) return;
   document.getElementById('customer-order-modal')?.classList.remove('show');
+  if (typeof window.setH4rfStep === 'function') window.setH4rfStep(1);
   document.body.classList.add('h4rf-open');
   modal.classList.add('show');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { if (typeof window.setH4rfStep === 'function') window.setH4rfStep(1); });
   setTimeout(() => document.getElementById('h4rf-name')?.focus(), 120);
 }
 
@@ -11444,8 +11448,11 @@ else startMojibakeRepair();
     }, true);
     const modal = document.getElementById('h4rf-modal');
     if (modal) {
+      let wasShown = modal.classList.contains('show');
       new MutationObserver(() => {
-        if (modal.classList.contains('show')) setStep(1);
+        const isShown = modal.classList.contains('show');
+        if (isShown && !wasShown) setStep(1);
+        wasShown = isShown;
       }).observe(modal, { attributes: true, attributeFilter: ['class'] });
     }
     setStep(1);
