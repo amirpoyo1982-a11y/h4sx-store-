@@ -2506,14 +2506,12 @@ Zixu hanya menggunakan SATU nombor telefon rasmi dan semua ulasan (review) dikaw
     currentUser = user;
     if(!adminOk())adminOriginalNames.clear();
     clearAdminReviewHistory();
-    if (user && !adminOk()) {
-      showToast("Akaun ini bukan admin H4SX.", "error");
-      signOut(auth);
-      return;
-    }
+    // Non-admin customers (Google sign-in / Live Chat anonymous) share Firebase Auth on the same origin.
+    // Never force signOut() here or /review will log them out across all tabs!
+    const isAdminSession = adminOk();
     updateAdminUi();
     window.H4SXAdminSessions?.bind({
-      user:currentUser, signOut:() => signOut(auth),
+      user:isAdminSession ? currentUser : null, signOut:() => signOut(auth),
       watchRevocations:callback => onSnapshot(doc(db, 'config', 'admin_session_security'), snapshot => callback(snapshot.data() || {}), () => {})
     });
     syncReviewCodesListener();
