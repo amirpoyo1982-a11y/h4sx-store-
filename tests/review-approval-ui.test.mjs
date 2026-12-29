@@ -45,7 +45,7 @@ test('duration save protects a draft while saving and preserves it on backend fa
 });
 
 test('periodic moderation reload loads saved duration without overwriting unsaved drafts',async()=>{
- const t=durationControls();Object.assign(t.context,{queueLoading:false,queuedReviews:[],adminOriginalNames:new Map(),adminOk:()=>true,moderationRequest:async()=>({records:[],enabled:true,editMinutes:90}),adminReviewRecords:()=>[],renderAdminModeration(){},renderAdminDashboard(){}});
+ const t=durationControls();Object.assign(t.context,{queueLoading:false,queuedReviews:[],lastPendingModCount:null,adminOriginalNames:new Map(),adminOk:()=>true,moderationRequest:async()=>({records:[],enabled:true,editMinutes:90}),adminReviewRecords:()=>[],renderAdminModeration(){},renderAdminDashboard(){}});
  vm.runInContext(app.slice(app.indexOf('  async function loadQueuedReviews(){'),app.indexOf("  document.getElementById('adminModerationEnabled').addEventListener")),t.context);
  await t.context.loadQueuedReviews();assert.equal(t.el('adminEditMinutes').value,'90');t.el('adminEditMinutes').value='60';t.el('adminEditMinutes').events.input();await t.context.loadQueuedReviews();assert.equal(t.el('adminEditMinutes').value,'60');
 });
@@ -80,7 +80,7 @@ function roleEditor(){
  const context={document:{createElement:()=>dialog,body:{append(){}},querySelector:()=>dialogExists?dialog:null},mintaAdmin:()=>true,adminOk:()=>true,
   moderationRequest:async payload=>{calls.push(payload);if(payload.action==='detail')return {review:{nama:'Ali',ulasan:'Asal',approvedRoleText:'Disemak'}};if(context.failSave)throw Error('Backend gagal');return {success:true};},
   mountAdminFeedbackFields:()=>{mounted++;return {getPatch:async()=>({}),setSaving:value=>element('.admin-feedback-save').disabled=value,dispose:()=>disposed++};},
-  showToast(){},loadQueuedReviews:async()=>loaded++};
+  showToast(){},loadQueuedReviews:async()=>loaded++,applyOptimisticDocPatch(){},buildOptimisticFeedbackPatch:p=>p,loadPublicReviewsFromApi(){}};
  vm.createContext(context);vm.runInContext(app.slice(app.indexOf('  async function openAdminFeedbackDialog('),app.indexOf('  function timestampToDatetimeLocal(')),context);
  return {context,element,dialog,calls,save:()=>handlers.get('.admin-feedback-save:click')(),get mounted(){return mounted;},get loaded(){return loaded;},get disposed(){return disposed;}};
 }

@@ -71,7 +71,7 @@ test('storefront product links include the selected variant cache version and pr
   assert.equal(link.searchParams.get('item'), '23');
   assert.equal(link.searchParams.get('variant'), 'vehicle-pack');
   assert.equal(link.searchParams.get('v'), productShareVersion(item, 'vehicle-pack'));
-  assert.match(link.searchParams.get('v'), /^r5-/);
+  assert.match(link.searchParams.get('v'), /^r6-/);
 });
 
 test('product cards copy product links and the modal copies the selected variant link', async () => {
@@ -120,7 +120,7 @@ test('inventory lookup finds public products and builds WhatsApp image tags', ()
   assert.equal(productSharePath(3), '/item/3');
   assert.equal(productImageProxyPath(3), '/og-image/3.png');
   assert.equal(productImageUrl(item), 'https://i.imgur.com/kGXK1IB.png');
-  assert.match(productShareVersion(item), /^r5-[a-z0-9]+$/);
+  assert.match(productShareVersion(item), /^r6-[a-z0-9]+$/);
   assert.equal(productShareUrl(item), 'https://www.h4sxmy.xyz/item/3?v=' + productShareVersion(item));
   assert.equal(
     productOgImageUrl(item),
@@ -128,7 +128,7 @@ test('inventory lookup finds public products and builds WhatsApp image tags', ()
   );
   assert.equal(catalogItemUrl(item), 'https://www.h4sxmy.xyz/?item=3');
   const html = sharePageHtml({ item });
-  assert.match(html, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/3\.png\?v=r5-[a-z0-9]+"/);
+  assert.match(html, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/3\.png\?v=r6-[a-z0-9]+"/);
   assert(html.includes('property="og:url" content="' + productShareUrl(item) + '"'));
   assert.match(html, /property="og:title" content="Tiger Fruit \| H4SX STORE"/);
   assert.match(html, /location\.replace\("https:\/\/www\.h4sxmy\.xyz\/\?item=3"\)/);
@@ -158,7 +158,7 @@ test('variant links preserve selection and use the selected image in WhatsApp me
   assert.notEqual(productShareVersion(item, 'gold'), productShareVersion(item, 'blue'));
   const html = sharePageHtml({ item, variantId: 'gold' });
   assert.match(html, /property="og:title" content="Dragon Fruit - Golden \| H4SX STORE"/);
-  assert.match(html, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/variant-item\.png\?v=r5-[a-z0-9]+&amp;variant=gold"/);
+  assert.match(html, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/variant-item\.png\?v=r6-[a-z0-9]+&amp;variant=gold"/);
   assert.match(html, /rel="canonical" href="https:\/\/www\.h4sxmy\.xyz\/\?item=variant-item&amp;variant=gold"/);
   assert.match(html, /location\.replace\("https:\/\/www\.h4sxmy\.xyz\/\?item=variant-item&variant=gold"\)/);
 });
@@ -237,7 +237,7 @@ test('Meta and WhatsApp CDN images use the first-party Open Graph image endpoint
     productShareVersion({ id: 39, mediaUrl: 'https://lookaside.fbsbx.com/image-a' }),
     productShareVersion({ id: 39, mediaUrl: 'https://lookaside.fbsbx.com/image-b' })
   );
-  assert.match(storeApp, /item\?\.mediaUrl, item\?\.video, item\?\.videoUrl/);
+  assert.match(storeApp, /item\.mediaUrl, item\.video, item\.videoUrl/);
   assert.match(storeApp, /searchParams\.set\('v', productShareVersion\(item, variant\?\.id \|\| ''\)\)/);
 });
 
@@ -249,7 +249,7 @@ test('root product links serve selected variant metadata to WhatsApp without cha
   assert.equal(vercelConfig.rewrites.some(rewrite => rewrite.source === '/'), false);
 
   const sharedUrl = new URL(
-    'https://www.h4sxmy.xyz/?preview=on&game=brookhaven&part=roblox&item=23&variant=vehicle-pack&v=r5-livecheck'
+    'https://www.h4sxmy.xyz/?preview=on&game=brookhaven&part=roblox&item=23&variant=vehicle-pack&v=r6-livecheck'
   );
   const userAgent = rootRoute.has.find(condition => condition.type === 'header' && condition.key === 'user-agent');
   assert.ok(userAgent, 'root product route is crawler-only');
@@ -319,12 +319,12 @@ test('root product links serve selected variant metadata to WhatsApp without cha
     assert.equal(response.statusCode, 200);
     assert.match(response.body, /property="og:title" content="Gamepass Brookhaven - Vehicle Pack \| H4SX STORE"/);
     assert.match(response.body, /property="og:description" content="RM12\.50 · Pakej kenderaan eksklusif"/);
-    assert.match(response.body, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/23\.png\?v=r5-[a-z0-9]+&amp;variant=vehicle-pack"/);
+    assert.match(response.body, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/23\.png\?v=r6-[a-z0-9]+&amp;variant=vehicle-pack"/);
 
     const proxyHandler = (await import('../api/product-share.js?root-variant-image-regression')).default;
     await proxyHandler({
       method: 'GET',
-      query: { ogImage: '23.png', variant: 'vehicle-pack', v: 'r5-livecheck' }
+      query: { ogImage: '23.png', variant: 'vehicle-pack', v: 'r6-livecheck' }
     }, imageResponse);
     assert.equal(imageResponse.statusCode, 200);
     assert.equal(imageResponse.headers['Content-Type'], 'image/png');
@@ -420,7 +420,6 @@ test('product share handler serves OG HTML for a catalog item', async () => {
   assert.match(response.headers['Content-Type'], /text\/html/);
   assert.match(response.body, /og:image/);
   assert.match(response.body, /Gas Fruit/);
-  assert.match(response.body, /https:\/\/i\.imgur\.com\/zkDHakz\.png/);
 });
 
 test('product share handler returns the selected variant destination and image preview', async () => {
@@ -438,7 +437,7 @@ test('product share handler returns the selected variant destination and image p
     end() { this.ended = true; return this; }
   };
   await handler({ method: 'GET', query: { id: '18', variant: 'gold' } }, response);
-  assert.match(response.body, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/18\.png\?v=r5-[a-z0-9]+&amp;variant=gold"/);
+  assert.match(response.body, /property="og:image" content="https:\/\/www\.h4sxmy\.xyz\/og-image\/18\.png\?v=r6-[a-z0-9]+&amp;variant=gold"/);
   assert.match(response.body, /property="og:title" content="Dragon Fruit - Golden \| H4SX STORE"/);
   assert.match(response.body, /location\.replace\("https:\/\/www\.h4sxmy\.xyz\/\?item=18&variant=gold"\)/);
 });

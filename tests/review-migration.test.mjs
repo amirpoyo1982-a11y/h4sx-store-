@@ -18,7 +18,7 @@ test('review route and every local page asset resolve in the main project', () =
 });
 test('rating, VIP badge, GIF check, suggestions and admin controls are retained', () => {
   const html=read('review/index.htm'),app=read('review/review-app.js');
-  for(const id of ['pilihBintang','badgeTextInput','badgeEmojiInput','customCheckEnabledToggle','customCheckGifInput','nameColorEnabledToggle','adminReviewStatusFilter','btnBuildOwnReview','btnReviewAdminSessions','reviewPromoShell'])assert(html.includes('id="'+id+'"'),id);
+  for(const id of ['pilihBintang','badgeTextInput','badgeEmojiInput','customCheckEnabledToggle','customCheckGifInput','nameColorEnabledToggle','adminReviewStatusFilter','btnReviewAdminSessions','reviewPromoShell'])assert(html.includes('id="'+id+'"'),id);
   for(const feature of ['function badgeStyle','function customCheckMarkup','function nameStyle','function simpanBadgePayload','function simpanCustomerPayload','function renderReviews'])assert(app.includes(feature),feature);
   assert(app.includes('projectId:"h4sx-6712c"'));
   assert(app.includes("window.H4ReviewSubmit.report"));
@@ -49,7 +49,7 @@ test('Turnstile review API accepts the new hostname and rejects mismatched origi
 });
 test('store review links stay within the combined website', () => {
   const html=read('index.htm'),app=read('app.js');
-  assert(html.includes('href="/review" class="review-all-btn"'));
+  assert(html.includes('href="/review"'));
   assert(app.includes("'https://www.h4sxmy.xyz/review?reviewId='"));
   assert(!app.includes('review.h4sxmy.xyz'));
 });

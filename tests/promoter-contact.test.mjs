@@ -5,6 +5,7 @@ import vm from 'node:vm';
 
 const appSource = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const adminSource = fs.readFileSync(new URL('../catalog-control.js', import.meta.url), 'utf8');
+const adminHtml = fs.readFileSync(new URL('../catalog-control.htm', import.meta.url), 'utf8');
 
 function functionSource(source, name, nextFunction) {
   const start = source.indexOf(`function ${name}(`);
@@ -63,6 +64,7 @@ function adminPayload(promoter) {
     editorMode: 'product',
     editingKey: null,
     products: [],
+    productExtraImages: [],
     ADMIN_PRODUCT_BADGE_EMOJIS: [],
     numberOrBlank: value => value === '' ? null : Number(value),
     compact: object => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== '' && value !== null && value !== undefined)),
@@ -130,8 +132,8 @@ test('admin rejects enabled promoter with missing or invalid contact data', () =
 });
 
 test('product editor exposes the promoter switch and fields', () => {
-  assert.match(adminSource, /id="p-promoted"/);
-  assert.match(adminSource, /id="p-promoted-by"/);
-  assert.match(adminSource, /id="p-promoter-phone"/);
-  assert.match(adminSource, /id="p-promoter-fields"/);
+  assert.match(adminHtml, /id="p-promoted"/);
+  assert.match(adminHtml, /id="p-promoted-by"/);
+  assert.match(adminHtml, /id="p-promoter-phone"/);
+  assert.match(adminHtml, /id="p-promoter-fields"/);
 });

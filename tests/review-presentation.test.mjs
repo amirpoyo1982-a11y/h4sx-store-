@@ -173,7 +173,7 @@ test('storefront review cards apply card or message backgrounds and announcement
   assert.match(card, /cardClasses\.push\('is-announcement'\)/);
   assert.match(card, /reviewAnnouncementStyle\(announcement\)/);
   assert.match(card, /class="rv-chat-bg/);
-  assert.match(storeApp, /bindReviewChatVideos\(\);\s*if \(more\) more\.hidden/);
+  assert.match(storeApp, /bindReviewChatVideos\(\);\s*(?:syncReviewReadMoreButtons\(list\);\s*)?if \(more\) more\.hidden/);
   assert.match(storeCss, /\.rv-card\.has-chat-bg/);
   assert.match(storeCss, /\.rv-card\.is-announcement/);
   assert.match(storeCss, /@keyframes rvChatMotion/);

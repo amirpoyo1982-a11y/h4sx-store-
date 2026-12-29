@@ -182,7 +182,7 @@ test('history request failure is visible and can be retried without remaining st
   c.context.moderationRequest=async()=>({records:[],nextCursor:null});await c.context.loadAdminReviewHistory();assert.match(c.element('adminHistoryStatus').textContent,/0 rekod/);assert.equal(c.element('btnAdminMoreHistory').hidden,true);
 });
 test('history tab starts hidden and does not modify customer edit controls',()=>{
-  const html=readFileSync(new URL('../review/index.htm',import.meta.url),'utf8');assert(html.includes('data-admin-center-tab="history" hidden'));assert(html.includes('data-admin-center-panel="history" hidden'));assert(html.includes('data-customer-review-edit'));assert(html.includes('review-edit-reactivation-20261018'));assert(html.includes('review-reactivation-20261018'));assert(!html.includes('H4SX-AAAA'));
+  const html=readFileSync(new URL('../review/index.htm',import.meta.url),'utf8');assert(html.includes('data-admin-center-tab="history" hidden'));assert(html.includes('data-admin-center-panel="history" hidden'));assert(html.includes('data-customer-review-edit'));assert(html.includes('/review/review-app.js?v='));assert(html.includes('review-reactivation-20261018'));assert(!html.includes('H4SX-AAAA'));
   const store=readFileSync(new URL('../index.htm',import.meta.url),'utf8');assert(store.includes('review-reactivation-20261018'));
 });
 

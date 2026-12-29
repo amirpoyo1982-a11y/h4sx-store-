@@ -78,7 +78,7 @@ test('closed notices can be hidden without marking the store open or allowing or
   assert.match(storeApp, /store_closed_notice_visible:\s*true/);
   assert.match(storeApp, /review_closed_notice_visible:\s*true/);
   assert.match(storeApp, /statusEl\.style\.display = ''/);
-  assert.match(storeApp, /statusTextEl\.textContent = "TUTUP"/);
+  assert.match(storeApp, /statusTextEl\.textContent = 'CLOSED'/);
   assert.match(storeApp, /closureType !== 'maintenance' && flagOff\(currentStoreConfig\.store_closed_notice_visible\)/);
   assert.match(storeApp, /function isClosedCatalogView\(config = currentStoreConfig\)/);
   assert.match(storeApp, /function blockOrderInClosedCatalogView\(\)/);

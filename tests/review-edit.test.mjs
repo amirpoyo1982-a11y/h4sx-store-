@@ -133,7 +133,7 @@ test('reactivated grant permits only its code until expiry and cannot reactivate
 });
 
 test('customer edit API accepts code-only requests only when an admin reactivation grant exists',async()=>{
- const d=await staged();await decideSubmission(d.firestore,id,'approve',1100);await reactivateCustomerEdit(d.firestore,id,5,1200);
+ const d=await staged();await decideSubmission(d.firestore,id,'approve',1100);await reactivateCustomerEdit(d.firestore,id,5,Date.now());
  const handler=createEditHandler(async()=>({firestore:d.firestore}),async(req,res)=>res.status(200).json({success:true}));
  const res={setHeader(){},status(value){this.statusCode=value;return this;},json(value){this.body=value;return this;}};
  await handler({method:'POST',headers:{origin:'https://www.h4sxmy.xyz'},body:{action:'load',code}},res);

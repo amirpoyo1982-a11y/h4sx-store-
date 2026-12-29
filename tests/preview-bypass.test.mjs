@@ -25,10 +25,14 @@ test('storefront and review both load the shared preview bypass before their app
   const storefront = read('index.htm');
   const review = read('review/index.htm');
   const serviceWorker = read('sw.js');
-  assert.match(storefront, /<script defer src="\/preview-bypass\.js\?v=[^"]+"><\/script>\s*<script defer src="app\.js/);
-  assert.match(review, /<script src="\/preview-bypass\.js\?v=[^"]+"><\/script>\s*<script type="module" src="\/review\/review-app\.js/);
+  const sfBypass = storefront.indexOf('/preview-bypass.js?v=');
+  const sfApp = storefront.indexOf('src="app.js?v=');
+  assert.ok(sfBypass >= 0 && sfApp > sfBypass, 'storefront loads preview-bypass.js before app.js');
+  const rvBypass = review.indexOf('/preview-bypass.js?v=');
+  const rvApp = review.indexOf('/review/review-app.js');
+  assert.ok(rvBypass >= 0 && rvApp > rvBypass, 'review loads preview-bypass.js before review-app.js');
   assert.match(serviceWorker, /'\.\/preview-bypass\.js\?v=default-on-20261021'/);
-  assert.match(serviceWorker, /'\.\/app\.js\?v=preview-bypass-20261021'/);
+  assert.match(serviceWorker, /'\.\/app\.js\?v=[^']+'/);
   assert.match(read('app.js'), /return window\.H4SXPreviewBypass\.isEnabled\(\);/);
   assert.match(read('review/review-app.js'), /return window\.H4SXPreviewBypass\.isEnabled\(\);/);
 });

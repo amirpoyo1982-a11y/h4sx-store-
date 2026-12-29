@@ -21,15 +21,15 @@ test('feedback paste consumes image once in its own zone without hijacking text 
  const text={clipboardData:{items:[{type:'text/plain'}]},preventDefault(){throw Error('Must preserve text paste');},stopPropagation(){throw Error('Must not intercept text');}};box.events.paste(text);
  await Promise.resolve();
 });
-test('clipboard button works alongside direct video links without Storage',async()=>{
+test('clipboard button works in image-only mode without video links',async()=>{
  const ctx=setup();await ctx.nodes.get('[data-feedback-paste]').events.click();assert.equal(ctx.images.length,1);assert.equal(ctx.images[0].type,'image/png');assert.equal(ctx.errors.length,0);
- await Promise.resolve();assert(ctx.nodes.get('[data-feedback-video-link]'));assert(ctx.nodes.get('[data-feedback-video-preview-button]'));
+ await Promise.resolve();assert.equal(ctx.nodes.get('[data-feedback-video-link]'),undefined);assert.equal(ctx.nodes.get('[data-feedback-video-preview-button]'),undefined);
 });
 
-test('video link selection, draft restore and removal survive customer saves without upload calls',async()=>{
- const ctx=setup(),url='https://example.com/feedback.mp4',input=ctx.nodes.get('[data-feedback-video-link]');
- input.value=url;input.events.input();assert.equal((await ctx.root.H4ReviewMedia.prepareFeedback('CODE',{},ctx.anchor)).feedbackVideo,url);
- ctx.picker.complete(true);input.value='';input.events.input();assert.equal((await ctx.root.H4ReviewMedia.prepareFeedback('CODE',{},ctx.anchor)).feedbackVideo,'');ctx.picker.complete(true);assert.equal(input.value,'');
- ctx.picker.setDraft(url);assert.equal(ctx.root.H4ReviewMedia.getFeedbackLink(ctx.picker.container),url);assert.equal((await ctx.root.H4ReviewMedia.prepareFeedback('CODE',{},ctx.anchor)).feedbackVideo,url);
- input.value='javascript:alert(1)';input.events.input();await assert.rejects(ctx.root.H4ReviewMedia.prepareFeedback('CODE',{},ctx.anchor),/HTTPS/);
+test('image-only feedback mode returns no video link and ignores draft video urls',async()=>{
+ const ctx=setup(),url='https://example.com/feedback.mp4';
+ const prepared=await ctx.root.H4ReviewMedia.prepareFeedback('CODE',{},ctx.anchor);
+ assert.equal(prepared.feedbackVideo,undefined);
+ ctx.picker.setDraft(url);
+ assert.equal(ctx.root.H4ReviewMedia.getFeedbackLink(ctx.picker.container),'');
 });

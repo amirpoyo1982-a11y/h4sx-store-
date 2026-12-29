@@ -2904,7 +2904,7 @@ function productShareVersion(item = {}, variantId = '') {
     hash ^= source.charCodeAt(index);
     hash = Math.imul(hash, 16777619);
   }
-  return 'r5-' + (hash >>> 0).toString(36);
+  return 'r6-' + (hash >>> 0).toString(36);
 }
 function productLink(item, variantId = '') {
   const url = new URL(window.location.href);
@@ -8801,6 +8801,7 @@ function promoterWhatsAppTarget(value) {
   return /^\d{8,15}$/.test(target) ? target : '';
 }
 function promoterWhatsAppUrl(item) {
+  if (!isPromotedProduct(item)) return '';
   const target = promoterWhatsAppTarget(item?.promoterPhone);
   return target ? 'https://wa.me/' + encodeURIComponent(target) : '';
 }

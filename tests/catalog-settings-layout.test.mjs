@@ -19,16 +19,17 @@ test('store operations and unrelated website feature toggles have separate setti
   const operations = section('store-operation-settings');
   const features = section('website-feature-settings');
 
-  assert.deepEqual(quickToggleIds(operations), ['quick-open', 'quick-maintenance', 'quick-store-closed-notice']);
+  assert.deepEqual(quickToggleIds(operations), ['quick-open', 'quick-maintenance', 'quick-store-closed-notice', 'quick-status-mode']);
   assert.deepEqual(quickToggleIds(features), [
     'quick-review-maintenance',
     'quick-review-closed-notice',
     'quick-reviews-area',
     'quick-banner',
-    'quick-spotlight'
+    'quick-spotlight',
+    'quick-hide-review-times'
   ]);
   assert.match(operations, /Status &amp; penutupan kedai/);
-  assert.match(operations, /Waktu operasi, hari tutup, tajuk serta mesej penutupan/);
+  assert.match(operations, /Waktu operasi dan mesej boleh diurus dalam tetapan lanjutan/);
   assert.match(features, /Paparan ciri lain/);
 });
 
@@ -41,7 +42,7 @@ test('full legacy configuration remains available in a separate advanced section
 });
 
 test('existing quick toggles retain their configuration keys and event wiring', () => {
-  assert.match(app, /'quick-open','quick-maintenance','quick-store-closed-notice','quick-review-maintenance','quick-review-closed-notice','quick-reviews-area','quick-banner','quick-spotlight'/);
+  assert.match(app, /'quick-open','quick-maintenance','quick-store-closed-notice','quick-status-mode','quick-review-maintenance','quick-review-closed-notice','quick-reviews-area','quick-banner','quick-spotlight'/);
   assert.match(app, /current\.bukakedai = byId\('quick-open'\)\.checked/);
   assert.match(app, /current\.maintenance = byId\('quick-maintenance'\)\.checked/);
   assert.match(app, /current\.store_closed_notice_visible = byId\('quick-store-closed-notice'\)\.checked/);
