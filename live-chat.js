@@ -1081,6 +1081,12 @@
             if (user && user.uid) {
               finish(user.uid);
             } else {
+              let hadCustomerSession = false;
+              try { hadCustomerSession = localStorage.getItem('h4sx_customer_logged_in') === '1'; } catch {}
+              if (hadCustomerSession) {
+                finish('');
+                return;
+              }
               auth.signInAnonymously()
                 .then(cred => finish((cred && cred.user && cred.user.uid) || ''))
                 .catch(() => { authPromise = null; finish(''); });

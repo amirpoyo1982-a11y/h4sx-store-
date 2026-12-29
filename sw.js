@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h4sx-pwa-20261229-v167-persist-fix-v2';
+const CACHE_NAME = 'h4sx-pwa-20261229-v168-admin-guard-v1';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-on-20261021',
@@ -13,9 +13,9 @@ const APP_SHELL = [
   './assets/chibi-rating/chibi-rating-5.webp',
   './theme-pro.css?v=20261229-account-tab-v1',
   './live-chat.css?v=20261226-faq-stay-v1',
-  './app.js?v=20261229-persist-fix-v1',
+  './app.js?v=20261229-admin-guard-v1',
   './customer-auth.js?v=20261229-persist-fix-v2',
-  './live-chat.js?v=20261229-persist-fix-v1',
+  './live-chat.js?v=20261229-admin-guard-v1',
   './changelog-loader.js?v=changelog-v72-20261223',
   './h4sx-intro.html?v=hs-intro-v13-smooth-20261223',
   './review-media.js?v=20261224-image-only-v1',

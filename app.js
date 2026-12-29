@@ -4478,7 +4478,7 @@ function setCustomVoteAdminStatus(text, type = '') {
 }
 
 function syncCustomVoteAdmin(config = customVoteConfig) {
-  const isAdmin = !!orderAuth?.currentUser;
+  const isAdmin = isH4sxAdminUser(orderAuth?.currentUser);
   const active = document.getElementById('vote-admin-active');
   const title = document.getElementById('vote-admin-title-input');
   const description = document.getElementById('vote-admin-description');
@@ -4504,7 +4504,7 @@ function customVoteDirectLink(config = customVoteConfig) {
 }
 
 async function copyCustomVoteLink() {
-  if (!orderAuth?.currentUser) return toast('Sila log masuk sebagai admin dahulu.', true);
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return toast('Sila log masuk sebagai admin dahulu.', true);
   if (!customVoteConfig?.active) return toast('Hidupkan dan simpan vote dahulu sebelum copy link.', true);
   const link = customVoteDirectLink();
   try {
@@ -4619,7 +4619,7 @@ function loadCustomVote() {
       console.warn('Custom vote config tidak dapat dimuatkan.', error);
       customVoteConfig = null;
       document.getElementById('custom-vote-section')?.classList.add('is-hidden');
-      if (orderAuth?.currentUser) setCustomVoteAdminStatus('Tak dapat baca vote. Semak Firestore Rules.', 'error');
+      if (isH4sxAdminUser(orderAuth?.currentUser)) setCustomVoteAdminStatus('Tak dapat baca vote. Semak Firestore Rules.', 'error');
     });
 }
 
@@ -4651,7 +4651,7 @@ async function submitCustomVote(optionIndex) {
 
 async function saveCustomVote(event, startNew = false) {
   if (event) event.preventDefault();
-  if (!db || !orderAuth?.currentUser) return toast('Sila log masuk sebagai admin dahulu.', true);
+  if (!db || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Sila log masuk sebagai admin dahulu.', true);
   const active = !!document.getElementById('vote-admin-active')?.checked;
   const title = String(document.getElementById('vote-admin-title-input')?.value || '').trim();
   const description = String(document.getElementById('vote-admin-description')?.value || '').trim();
@@ -4685,7 +4685,7 @@ async function saveCustomVote(event, startNew = false) {
 }
 
 function startNewCustomVote() {
-  if (!orderAuth?.currentUser) return toast('Sila log masuk sebagai admin dahulu.', true);
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return toast('Sila log masuk sebagai admin dahulu.', true);
   if (!confirm('Mula pusingan vote baru? Undi lama akan kekal dalam rekod tetapi tidak dikira lagi.')) return;
   saveCustomVote(null, true);
 }
@@ -4716,7 +4716,7 @@ function syncReviewShowcaseAdmin() {
   if (active) active.checked = reviewShowcaseConfig.active;
   if (interval) interval.value = String(reviewShowcaseConfig.intervalSeconds);
   if (position) position.value = reviewShowcaseConfig.position;
-  if (!orderAuth?.currentUser) setReviewShowcaseAdminStatus('Log masuk sebagai admin untuk urus paparan ulasan.');
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) setReviewShowcaseAdminStatus('Log masuk sebagai admin untuk urus paparan ulasan.');
   else setReviewShowcaseAdminStatus(
     reviewShowcaseConfig.active
       ? `Paparan aktif dan bertukar setiap ${reviewShowcaseConfig.intervalSeconds} saat.`
@@ -4727,13 +4727,13 @@ function syncReviewShowcaseAdmin() {
 }
 
 function syncReviewNavVisibility() {
-  const hidden = reviewShowcaseConfig.active === false && !orderAuth?.currentUser;
+  const hidden = reviewShowcaseConfig.active === false && !isH4sxAdminUser(orderAuth?.currentUser);
   ['nav-reviews-link', 'tab-reviews-btn', 'menu-reviews-link'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.hidden = hidden;
   });
   const bar = document.getElementById('rv-admin-bar');
-  if (bar) bar.hidden = !orderAuth?.currentUser;
+  if (bar) bar.hidden = !isH4sxAdminUser(orderAuth?.currentUser);
   const barBtn = document.getElementById('rv-admin-bar-btn');
   if (barBtn) {
     const visibleNow = reviewShowcaseConfig.active !== false;
@@ -4756,7 +4756,7 @@ function syncAdminReviewShowcaseToggle() {
 }
 
 async function setReviewsVisibility(nextActive, button) {
-  if (!db || !orderAuth?.currentUser) return toast('Sila log masuk sebagai admin dahulu.', true);
+  if (!db || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Sila log masuk sebagai admin dahulu.', true);
   const active = nextActive === true;
   if (button) button.disabled = true;
   try {
@@ -4785,7 +4785,7 @@ function toggleReviewsVisibilityFromTab(button) {
 window.toggleReviewsVisibilityFromTab = toggleReviewsVisibilityFromTab;
 
 async function toggleReviewShowcaseFromProfile(button) {
-  if (!db || !orderAuth?.currentUser) return toast('Sila log masuk sebagai admin dahulu.', true);
+  if (!db || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Sila log masuk sebagai admin dahulu.', true);
   return setReviewsVisibility(!reviewShowcaseConfig.active, button);
 }
 
@@ -4813,7 +4813,7 @@ function loadReviewShowcaseConfig(force = false) {
 
 async function saveReviewShowcaseSettings(event) {
   event?.preventDefault();
-  if (!db || !orderAuth?.currentUser) return toast('Sila log masuk sebagai admin dahulu.', true);
+  if (!db || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Sila log masuk sebagai admin dahulu.', true);
   const active = document.getElementById('review-showcase-admin-active')?.checked === true;
   const intervalSeconds = Math.min(30, Math.max(3, Number.parseInt(document.getElementById('review-showcase-admin-interval')?.value, 10) || 6));
   const positionInput = document.getElementById('review-showcase-admin-position')?.value || 'top-left';
@@ -4877,7 +4877,7 @@ function purchasePopupCatalogOptions() {
 
 function fillPurchasePopupProducts() {
   const datalist = document.getElementById('purchase-popup-products');
-  if (!datalist || !orderAuth?.currentUser) return;
+  if (!datalist || !isH4sxAdminUser(orderAuth?.currentUser)) return;
   datalist.innerHTML = purchasePopupCatalogOptions().map(item => '<option value="' + escapeHtml(item.name) + '" label="' + escapeHtml(item.game || 'Katalog H4SX') + '"></option>').join('');
 }
 
@@ -5193,7 +5193,7 @@ function clearPurchasePopupImage() {
 }
 
 function openPurchasePopupAdmin() {
-  if (!orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   fillPurchasePopupProducts();
   syncPurchasePopupAdmin();
   setPurchasePopupImageDraft('');
@@ -5222,7 +5222,7 @@ function purchasePopupSettingsPayload() {
 }
 
 async function setPurchasePopupActive(nextActive, input) {
-  if (!realtimeDb || !orderAuth?.currentUser) {
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser)) {
     if (input) input.checked = purchasePopupState.active;
     return toast('Log masuk sebagai admin dahulu.', true);
   }
@@ -5264,7 +5264,7 @@ async function setPurchasePopupActive(nextActive, input) {
 }
 
 async function savePurchasePopupSettings() {
-  if (!realtimeDb || !orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   try {
     await realtimeDb.ref(PURCHASE_POPUP_PATH).update(purchasePopupSettingsPayload());
     toast('Tetapan popup berjaya disimpan.');
@@ -5276,7 +5276,7 @@ async function savePurchasePopupSettings() {
 
 async function savePurchasePopup(event) {
   event?.preventDefault();
-  if (!realtimeDb || !orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   const customerName = String(document.getElementById('purchase-popup-customer')?.value || '').trim();
   const productName = String(document.getElementById('purchase-popup-product')?.value || '').trim();
   const boughtAtValue = String(document.getElementById('purchase-popup-bought-at')?.value || '').trim();
@@ -5317,7 +5317,7 @@ async function savePurchasePopup(event) {
 }
 
 async function deletePurchasePopupEntry(id) {
-  if (!realtimeDb || !orderAuth?.currentUser || !id) return;
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser) || !id) return;
   try {
     if (id === 'legacy') {
       await realtimeDb.ref(PURCHASE_POPUP_PATH).update({ customerName:null, productName:null, productId:null, productImage:null, updatedAt:firebase.database.ServerValue.TIMESTAMP });
@@ -5653,7 +5653,7 @@ function updateFlashDropOriginalPrice() {
 window.updateFlashDropProductSelection = updateFlashDropProductSelection;
 window.updateFlashDropOriginalPrice = updateFlashDropOriginalPrice;
 function openFlashDropAdmin() {
-  if (!orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   populateFlashDropProducts();
   const active = document.getElementById('flash-drop-active');
   const product = document.getElementById('flash-drop-product');
@@ -5676,7 +5676,7 @@ function closeFlashDropAdmin() { document.getElementById('flash-drop-admin-modal
 
 async function saveFlashDrop(event) {
   event.preventDefault();
-  if (!realtimeDb || !orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   const productValue = document.getElementById('flash-drop-product')?.value.trim() || '';
   const item = inventory.find(entry => String(entry.id) === productValue) || inventory.find(entry => String(entry.name || '').trim().toLowerCase() === productValue.toLowerCase());
   if (!item) return toast('Pilih produk yang wujud dalam katalog.', true);
@@ -5718,7 +5718,7 @@ async function saveFlashDrop(event) {
 }
 
 async function disableFlashDrop() {
-  if (!realtimeDb || !orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   try {
     await realtimeDb.ref(FLASH_DROP_CONFIG_PATH).update({ active:false, updatedAt:firebase.database.ServerValue.TIMESTAMP, updatedBy:orderAuth.currentUser.email || 'admin' });
     const active = document.getElementById('flash-drop-active');
@@ -5850,7 +5850,7 @@ function startWebsiteIntroConfigSync() {
 }
 
 async function toggleWebsiteIntroFromProfile(button) {
-  if (!realtimeDb || !orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   const nextEnabled = !websiteIntroEnabled;
   if (button) button.disabled = true;
   try {
@@ -5906,7 +5906,7 @@ function startCustomerHubConfigSync() {
 }
 
 async function toggleCustomerHubFromProfile(button) {
-  if (!realtimeDb || !orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!realtimeDb || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   const nextEnabled = !customerHubEnabled;
   if (button) button.disabled = true;
   try {
@@ -5942,22 +5942,22 @@ async function adminProfileLogin(event) {
   finally { button.disabled = false; button.innerHTML = original; }
 }
 function openAdminHistoryFromProfile() {
-  if (!orderAuth?.currentUser) return syncAdminProfileUI();
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return syncAdminProfileUI();
   closeAdminProfile();
   openOrderAdmin(true);
 }
 function openAdminReviewFromProfile() {
-  if (!orderAuth?.currentUser) return syncAdminProfileUI();
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return syncAdminProfileUI();
   closeAdminProfile();
   openCatalogControl('orders');
 }
 function openAdminCatalogFromProfile() {
-  if (!orderAuth?.currentUser) return syncAdminProfileUI();
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return syncAdminProfileUI();
   closeAdminProfile();
   openCatalogControl('settings');
 }
 function openAdminLeaderboardFromProfile() {
-  if (!orderAuth?.currentUser) return syncAdminProfileUI();
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) return syncAdminProfileUI();
   closeAdminProfile();
   openCatalogControl('leaderboard');
 }
@@ -6097,7 +6097,7 @@ function resetManualOrderForm() {
 }
 async function saveManualOrder(event) {
   event.preventDefault();
-  if (!db || !orderAuth?.currentUser) return toast('Sila log masuk sebagai admin dahulu.', true);
+  if (!db || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Sila log masuk sebagai admin dahulu.', true);
   const code = editingOrderCode || normaliseOrderCode(document.getElementById('manual-order-code').value);
   if (!/^H4SX-[A-Z0-9]{4,}$/.test(code)) return toast('Gunakan format nombor transaksi: H4SX-AB12CD', true);
   let identity;
@@ -6131,7 +6131,7 @@ async function saveManualOrder(event) {
 }
 async function loadAdminOrders() {
   const box = document.getElementById('order-admin-list');
-  if (!box || !db || !orderAuth?.currentUser) return;
+  if (!box || !db || !isH4sxAdminUser(orderAuth?.currentUser)) return;
   box.textContent = 'Loading transaksi...';
   try {
     const snap = await db.collection('orders').orderBy('updatedAt', 'desc').limit(30).get();
@@ -6198,7 +6198,7 @@ async function recordStoreVisit(online = true) {
 }
 async function loadVisitorDashboard() {
   const history = document.getElementById('visitor-history');
-  if (!history || !db || !orderAuth?.currentUser) return;
+  if (!history || !db || !isH4sxAdminUser(orderAuth?.currentUser)) return;
   history.textContent = 'Loading sejarah pelawat...';
   try {
     const snap = await db.collection('store_visits').orderBy('lastSeen', 'desc').get();
@@ -7319,7 +7319,7 @@ function renderReviewsView(reset = false, keep = 0) {
 
   if (!isReviewAreaVisible() || reviewShowcaseConfig.active === false) {
     reviewsViewShown = 0;
-    const reshowBtn = orderAuth?.currentUser
+    const reshowBtn = isH4sxAdminUser(orderAuth?.currentUser)
       ? '<button type="button" class="rv-more" onclick="toggleReviewsVisibilityFromTab(this)"><i class="fa-solid fa-eye" aria-hidden="true"></i> Tunjuk semula ulasan</button>'
       : '';
     list.innerHTML = reviewShowcaseConfig.active === false
@@ -7545,7 +7545,7 @@ function syncCoachAdmin() {
   if (frequency) frequency.value = coachConfig ? coachConfig.frequency : 'once';
   const status = document.getElementById('coach-admin-status');
   if (!status) return;
-  if (!orderAuth?.currentUser) {
+  if (!isH4sxAdminUser(orderAuth?.currentUser)) {
     status.textContent = 'Log masuk sebagai admin untuk urus notis.';
     status.className = 'vote-admin-status';
     return;
@@ -7586,7 +7586,7 @@ function loadCoachConfig(force = false) {
 
 async function saveCoachConfig(event) {
   event?.preventDefault();
-  if (!db || !orderAuth?.currentUser) return toast('Log masuk sebagai admin dahulu.', true);
+  if (!db || !isH4sxAdminUser(orderAuth?.currentUser)) return toast('Log masuk sebagai admin dahulu.', true);
   const active = document.getElementById('coach-admin-active')?.checked === true;
   const title = String(document.getElementById('coach-admin-title')?.value || '').trim().slice(0, 60);
   const message = String(document.getElementById('coach-admin-message')?.value || '').trim().slice(0, 160);
@@ -10367,7 +10367,7 @@ async function toggleImageSliderFromProfile() {
   try { localStorage.setItem(H4SX_IMAGE_SLIDER_KEY, next ? '1' : '0'); } catch (e) {}
   if (typeof currentStoreConfig === 'object' && currentStoreConfig) currentStoreConfig.imageSliderEnabled = next;
   syncImageSliderAdminUI();
-  if (realtimeDb && orderAuth?.currentUser) {
+  if (realtimeDb && isH4sxAdminUser(orderAuth?.currentUser)) {
     try { await realtimeDb.ref(REALTIME_STORE_ROOT + '/config/imageSliderEnabled').set(next); } catch (e) {}
   }
   toast(next ? 'Image Slider diaktifkan (ON).' : 'Image Slider dinyahaktifkan (OFF).');
@@ -11568,7 +11568,7 @@ window.H4SXNotifications = (function () {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
     try {
       const user = (typeof orderAuth !== 'undefined' && orderAuth?.currentUser) ? orderAuth.currentUser : null;
-      if (!user || typeof user.getIdToken !== 'function') return false;
+      if (!user || !isH4sxAdminUser(user) || typeof user.getIdToken !== 'function') return false;
       const reg = await navigator.serviceWorker.ready;
       if (!reg?.pushManager) return false;
       let sub = await reg.pushManager.getSubscription();
