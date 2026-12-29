@@ -26,7 +26,8 @@ test('store operations and unrelated website feature toggles have separate setti
     'quick-reviews-area',
     'quick-banner',
     'quick-spotlight',
-    'quick-hide-review-times'
+    'quick-hide-review-times',
+    'quick-animated-brand'
   ]);
   assert.match(operations, /Status &amp; penutupan kedai/);
   assert.match(operations, /Waktu operasi dan mesej boleh diurus dalam tetapan lanjutan/);

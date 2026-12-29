@@ -682,6 +682,11 @@ function applyWebsiteTheme(config = storeConfig) {
     if (logo.src !== nextUrl) logo.src = nextUrl;
     document.getElementById('market-favicon')?.setAttribute('href', nextUrl === DEFAULT_MARKET_LOGO_DISPLAY ? DEFAULT_MARKET_FAVICON : nextUrl);
   }
+  const animatedBrandRaw = config?.animated_brand_enabled ?? config?.animatedBrandEnabled;
+  const animatedBrandOn = animatedBrandRaw === undefined
+    ? true
+    : (animatedBrandRaw !== false && String(animatedBrandRaw).toLowerCase() !== 'false' && animatedBrandRaw !== 0 && String(animatedBrandRaw) !== '0');
+  document.documentElement.classList.toggle('h4sx-animated-brand-on', animatedBrandOn);
 }
 
 function normalizeWhatsAppTarget(value, fallback = DEFAULT_WA_NUMBER) {
