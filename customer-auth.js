@@ -226,6 +226,7 @@
     try {
       stopCustomerListeners();
       await auth.signOut();
+      try { localStorage.removeItem('h4sx_customer_logged_in'); } catch {}
       currentCustomer = null;
       cachedOrders = [];
       cachedProfile = { fullName: '', phone: '', username: '' };
@@ -748,12 +749,13 @@
       }).catch(() => {});
     }
     auth.onAuthStateChanged(user => {
+      console.info('[H4SX Auth]', user ? { uid: user.uid, anon: user.isAnonymous, email: user.email } : null);
       currentCustomer = isCustomerUser(user) ? user : null;
       if (currentCustomer) {
         try { localStorage.setItem('h4sx_customer_logged_in', '1'); } catch {}
         startCustomerListeners(currentCustomer);
       } else {
-        if (!user || isAdminUser(user)) {
+        if (isAdminUser(user)) {
           try { localStorage.removeItem('h4sx_customer_logged_in'); } catch {}
         }
         stopCustomerListeners();
