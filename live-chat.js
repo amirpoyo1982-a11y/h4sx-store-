@@ -7,7 +7,11 @@
   const SID_KEY = 'h4sx_live_chat_sid';
   const NAME_KEY = 'h4sx_live_chat_name';
   const MAX_LEN = 300;
-  const MIN_INTERVAL_MS = 1400;
+  const MIN_INTERVAL_MS = 2200;
+  const GUEST_QUOTA_KEY = 'h4sx_lc_guest_quota_v1';
+  const GUEST_MSG_LIMIT = 12;
+  const GUEST_RESET_MS = 5 * 60 * 60 * 1000;
+  let guestQuotaTimer = 0;
 
   let isOpen = false;
   let lastSentAt = 0;
@@ -952,11 +956,74 @@
     host.scrollTop = host.scrollHeight;
   }
 
+  function isSignedInUser() {
+    try {
+      if (window.H4SXCustomerAuth && typeof window.H4SXCustomerAuth.isCustomer === 'function' && window.H4SXCustomerAuth.isCustomer()) {
+        return true;
+      }
+      if (typeof firebase !== 'undefined' && firebase.auth) {
+        const u = firebase.auth().currentUser;
+        if (u && !u.isAnonymous) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function readGuestQuota(now = Date.now()) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(GUEST_QUOTA_KEY) || 'null');
+      if (raw && typeof raw === 'object' && Number.isFinite(Number(raw.resetAt)) && now < Number(raw.resetAt)) {
+        return { count: Math.max(0, Math.floor(Number(raw.count) || 0)), resetAt: Number(raw.resetAt) };
+      }
+    } catch {}
+    return { count: 0, resetAt: now + GUEST_RESET_MS };
+  }
+
+  function writeGuestQuota(state) {
+    try { localStorage.setItem(GUEST_QUOTA_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function incrementGuestQuota(now = Date.now()) {
+    if (isSignedInUser()) return;
+    const state = readGuestQuota(now);
+    const next = { count: state.count + 1, resetAt: state.count === 0 ? now + GUEST_RESET_MS : state.resetAt };
+    writeGuestQuota(next);
+    updateLockUI();
+  }
+
+  function isGuestQuotaReached(now = Date.now()) {
+    if (isSignedInUser()) return false;
+    return readGuestQuota(now).count >= GUEST_MSG_LIMIT;
+  }
+
+  function formatRemainingMs(ms) {
+    const totalMin = Math.max(1, Math.ceil(ms / 60000));
+    const hrs = Math.floor(totalMin / 60);
+    const mins = totalMin % 60;
+    if (hrs > 0 && mins > 0) return `${hrs}j ${mins}m`;
+    if (hrs > 0) return `${hrs}j`;
+    return `${mins}m`;
+  }
+
+  function startGuestQuotaWatcher() {
+    if (guestQuotaTimer) return;
+    guestQuotaTimer = setInterval(() => {
+      if (!isGuestQuotaReached()) {
+        clearInterval(guestQuotaTimer);
+        guestQuotaTimer = 0;
+      }
+      updateLockUI();
+    }, 30000);
+  }
+
+  window.addEventListener('h4sx:customer-auth-changed', () => updateLockUI());
+
   function updateLockUI() {
     const blocked = Boolean(ipBanned || (sessionMeta && sessionMeta.blocked === true));
     const closed = Boolean(!blocked && sessionMeta && sessionMeta.status === 'closed');
     const cooling = !blocked && Date.now() < cooldownUntil;
     const waitingAccept = !blocked && !cooling && isWaitingAdminAccept();
+    const guestLimited = !blocked && !cooling && !waitingAccept && isGuestQuotaReached();
     const note = document.getElementById('h4lc-blocked-note');
     const input = document.getElementById('h4lc-input');
     const send = document.getElementById('h4lc-send');
@@ -964,7 +1031,7 @@
     const chips = document.querySelectorAll('#h4lc-chips .h4lc-chip');
 
     if (note) {
-      note.classList.toggle('is-cooldown', cooling || waitingAccept);
+      note.classList.toggle('is-cooldown', cooling || waitingAccept || guestLimited);
       if (blocked) {
         note.hidden = false;
         note.innerHTML = `<span>${ipBanned ? 'Akses Live Chat telah disekat untuk rangkaian ini. Untuk urusan lanjut, sila terus ke WhatsApp.' : 'Akses Live Chat telah disekat oleh admin. Sila terus ke WhatsApp.'}</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Terus ke WhatsApp</a>`;
@@ -975,6 +1042,12 @@
       } else if (waitingAccept) {
         note.hidden = false;
         note.innerHTML = `<span>Had 3 mesej semasa kedai tutup / balasan ikut giliran telah dicapai. Sila tunggu admin terima (accept) atau balas dahulu untuk sambung chat.</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`;
+      } else if (guestLimited) {
+        const q = readGuestQuota();
+        const remain = formatRemainingMs(Math.max(0, q.resetAt - Date.now()));
+        startGuestQuotaWatcher();
+        note.hidden = false;
+        note.innerHTML = `<span>Had chat guest (` + GUEST_MSG_LIMIT + ` mesej / 5 jam) dah habis. Reset dalam <strong>` + remain + `</strong>, atau log masuk Google untuk teruskan chat.</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><button type="button" class="h4lc-wa-direct" style="border:0;cursor:pointer;background:#0284c7;color:#fff;" onclick="try{window.H4SXLiveChat?.close?.();}catch{}window.H4SXCustomerAuth?.openAccountTab?.();"><i class="fa-brands fa-google"></i> Log masuk Google</button><a class="h4lc-wa-direct" href="` + escapeText(buildWhatsAppUrl()) + `" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a></div>`;
       } else if (closed) {
         note.hidden = false;
         note.innerHTML = `<span>Sesi chat ini telah ditutup. Anda masih boleh terus ke WhatsApp jika perlu.</span><a class="h4lc-wa-direct" href="${escapeText(buildWhatsAppUrl())}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Terus ke WhatsApp</a>`;
@@ -983,7 +1056,7 @@
         note.innerHTML = '';
       }
     }
-    const lockInput = blocked || cooling || waitingAccept;
+    const lockInput = blocked || cooling || waitingAccept || guestLimited;
     const atImageQuota = Math.max(0, Number(sessionMeta?.buyerImageCount) || 0) >= getImageQuota();
     if (input) input.disabled = lockInput;
     if (send) send.disabled = lockInput || isSending;
@@ -1236,6 +1309,10 @@
       updateImageQuotaUI();
       return false;
     }
+    if (isGuestQuotaReached()) {
+      updateLockUI();
+      return false;
+    }
     const now = Date.now();
     if (now < cooldownUntil) {
       updateLockUI();
@@ -1334,6 +1411,7 @@
         ...(replyTo ? { replyTo } : {}),
         createdAt: now
       });
+      incrementGuestQuota(now);
       localPendingMsgs = localPendingMsgs.filter(m => m.id !== tempId);
       clearReplyTarget();
       renderMessages(lastMsgList);
