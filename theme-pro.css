@@ -3942,3 +3942,268 @@ body.ca-page-open { overflow: hidden; }
 #customer-order-modal .co-voucher-feedback.is-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
 #customer-order-modal .co-summary-discount-row { color: #047857; }
 #customer-order-modal .co-summary-discount-row strong { color: #047857 !important; }
+
+/* Kad Order & Proses 4-Langkah dalam Akaun Saya */
+:is(#order-history-modal, #ca-account-page) .ca-morder-card {
+  background: #ffffff;
+  border: 1px solid #d5e6f4;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(2, 132, 199, 0.05);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 10px 26px rgba(2, 132, 199, 0.09);
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-card.is-expanded {
+  border-color: #0284c7;
+  box-shadow: 0 12px 28px rgba(2, 132, 199, 0.12);
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-trigger {
+  padding: 15px 16px;
+  display: grid;
+  gap: 9px;
+  cursor: pointer;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-id {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #0a2239;
+  letter-spacing: 0.25px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-date {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: -4px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-thumb {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 11px;
+  object-fit: cover;
+  border: 1px solid #d4e6f5;
+  background: #f0f9ff;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-thumb.is-fallback {
+  display: inline-grid;
+  place-items: center;
+  color: #0284c7;
+  font-size: 16px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-item-info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-item-info strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f2942;
+  line-height: 1.3;
+  word-break: break-word;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-voucher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-tracker {
+  padding: 13px 14px 11px;
+  border-radius: 14px;
+  border: 1px solid #e2eef8;
+  background: #f8fbff;
+  display: grid;
+  gap: 10px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-tracker.is-cancel {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 4px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-track-bg {
+  position: absolute;
+  top: 17px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 3px;
+  border-radius: 999px;
+  background: #dce7f2;
+  z-index: 0;
+  overflow: hidden;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-track-bg span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 55%, #14b8a6 100%);
+  transition: width .3s ease;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-step {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  text-align: center;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-node {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #e9f1f8;
+  border: 2px solid #d5e3f0;
+  color: #94a3b8;
+  font-size: 13px;
+  transition: all .2s ease;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-step small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-step.is-done .ca-morder-node {
+  background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
+  border-color: #0284c7;
+  color: #ffffff;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-step.is-done small {
+  color: #0f4c75;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-step.is-active:not(.is-done) .ca-morder-node {
+  background: #ffffff;
+  border-color: #0284c7;
+  color: #0284c7;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.14);
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-step.is-active small {
+  color: #0284c7;
+  font-weight: 800;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-caption {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  line-height: 1.35;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-tracker.is-cancel .ca-morder-caption {
+  color: #b91c1c;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-total-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f2942;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-total-val {
+  font-size: 14px;
+  font-weight: 900;
+  color: #0a2239;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-orig {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  display: grid;
+  gap: 6px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-note-head small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0369a1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-note p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #0f2942;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 11px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0a2239;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+:is(#order-history-modal, #ca-account-page) .ca-morder-act.is-primary {
+  border-color: #0284c7;
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  color: #ffffff;
+}
+@media (max-width: 480px) {
+  :is(#order-history-modal, #ca-account-page) .ca-morder-trigger { padding: 13px; }
+  :is(#order-history-modal, #ca-account-page) .ca-morder-node { width: 30px; height: 30px; font-size: 12px; }
+  :is(#order-history-modal, #ca-account-page) .ca-morder-track-bg { top: 15px; }
+  :is(#order-history-modal, #ca-account-page) .ca-morder-step small { font-size: 9.5px; }
+}

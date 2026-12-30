@@ -783,7 +783,7 @@
     });
   }
 
-  let expandedManualOrderId = '';
+  let expandedOrderId = '';
   let activeOrderFilter = 'all';
 
   function setOrderFilter(filterKey) {
@@ -791,16 +791,11 @@
     renderAccountPanel();
   }
 
-  function openOrder(orderId) {
+  function openExternalOrder(orderId) {
     const id = String(orderId || '').trim().toUpperCase();
     if (!id) return;
     const allOrders = getCombinedOrders();
     const saved = allOrders.find(o => o.id === id);
-    if (saved && saved.source === 'manual') {
-      expandedManualOrderId = expandedManualOrderId === id ? '' : id;
-      renderAccountPanel();
-      return;
-    }
     if (saved && saved.deliveryToken) {
       try {
         if (!localStorage.getItem(ACCESS_PREFIX + id)) {
@@ -814,6 +809,13 @@
       const inp = document.getElementById('order-search-code');
       if (inp) { inp.value = id; setModalTab('track'); inp.form?.requestSubmit?.(); }
     }
+  }
+
+  function openOrder(orderId) {
+    const id = String(orderId || '').trim().toUpperCase();
+    if (!id) return;
+    expandedOrderId = expandedOrderId === id ? '' : id;
+    renderAccountPanel();
   }
 
   function openAccountPage() {
@@ -851,18 +853,21 @@
   }
 
   function statusMeta(rawStatus) {
-    const s = String(rawStatus || 'Menunggu Bayaran').trim();
+    const s = String(rawStatus || 'Menunggu Pembayaran').trim();
     const low = s.toLowerCase();
     if (/siap|selesai|complete|done|deliver|berjaya/.test(low)) {
-      return { label: s, cls: 'is-done', step: 3, icon: 'fa-circle-check' };
+      return { label: s, cls: 'is-done', step: 3, stage: 4, fillPct: 100, icon: 'fa-circle-check', caption: 'Pesanan selesai · terima kasih membeli di H4SX!' };
     }
     if (/batal|cancel|reject|gagal|refund/.test(low)) {
-      return { label: s, cls: 'is-cancel', step: 0, icon: 'fa-circle-xmark' };
+      return { label: s, cls: 'is-cancel', step: 0, stage: 0, fillPct: 0, icon: 'fa-circle-xmark', caption: 'Pesanan dibatalkan · hubungi admin jika ada soalan.' };
     }
-    if (/proses|process|sah|verify|paid|bayar/.test(low) && !/menunggu bayaran|awaiting|pending/.test(low)) {
-      return { label: s, cls: 'is-process', step: 2, icon: 'fa-arrows-rotate' };
+    if (/sedang diproses|processing|dalam proses|sudah dibayar|paid/.test(low)) {
+      return { label: s, cls: 'is-process', step: 2, stage: 3, fillPct: 67, icon: 'fa-gear', caption: 'Pesanan sedang diproses oleh admin · sila tunggu sebentar.' };
     }
-    return { label: s, cls: 'is-wait', step: 1, icon: 'fa-clock' };
+    if (/pengesahan|disahkan|verify|semak|diterima|received/.test(low)) {
+      return { label: s, cls: 'is-process', step: 2, stage: 2, fillPct: 34, icon: 'fa-receipt', caption: 'Bukti diterima · admin sedang mengesahkan pembayaran anda.' };
+    }
+    return { label: s, cls: 'is-wait', step: 1, stage: 1, fillPct: 12, icon: 'fa-clock', caption: 'Menunggu bayaran · tekan untuk lihat langkah & sambung bayar.' };
   }
 
   function formatShortDate(ts) {
@@ -1103,57 +1108,109 @@
           const id = esc(o.id);
           const title = esc(live ? extractItemName(live) : (o.itemName || 'Pesanan H4SX'));
           const totalNum = Number((live && live.total != null ? live.total : o.total) || 0);
-          const totalTxt = totalNum > 0 ? `RM${totalNum.toFixed(2)}` : '';
+          const totalTxt = totalNum > 0 ? `RM${totalNum.toFixed(2)}` : '—';
+          const origNum = Number((live && live.originalTotal != null ? live.originalTotal : o.originalTotal) || 0);
+          const voucherCode = String((live && live.voucherCode) || o.voucherCode || '').trim().toUpperCase();
+          const voucherDisc = Number((live && live.voucherDiscount != null ? live.voucherDiscount : o.voucherDiscount) || 0);
           const dateTxt = formatShortDate((live && live.createdAt) || o.createdAt);
           const meta = statusMeta((live && live.status) || o.status);
-          const progressBar = meta.step > 0
-            ? `<span class="ca-order-steps" aria-hidden="true">
-                <i class="${meta.step >= 1 ? 'on' : ''}"></i>
-                <i class="${meta.step >= 2 ? 'on' : ''}"></i>
-                <i class="${meta.step >= 3 ? 'on' : ''}"></i>
-              </span>`
-            : '';
           const isManual = o.source === 'manual';
-          const isExpanded = isManual && expandedManualOrderId === o.id;
+          const isExpanded = expandedOrderId === o.id;
           const dateTimeTxt = (() => {
             const ts = (live && live.createdAt) || o.createdAt;
-            if (!ts) return '—';
-            try { return new Date(ts).toLocaleString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+            if (!ts) return dateTxt || '—';
+            try { return new Date(ts).toLocaleString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
             catch { return dateTxt || '—'; }
           })();
-          const phoneTxt = esc(o.phone || cachedProfile.phone || '—');
+          const phoneTxt = esc((live && live.phoneMasked) || o.phone || cachedProfile.phone || '—');
+          const imgUrl = String(o.image || (live && (live.image || live.items?.[0]?.image || live.items?.[0]?.img)) || '').trim();
+          const thumbHtml = /^https?:\/\//i.test(imgUrl)
+            ? `<img class="ca-morder-thumb" src="${esc(imgUrl)}" alt="" loading="lazy">`
+            : `<span class="ca-morder-thumb is-fallback"><i class="fa-solid fa-box" aria-hidden="true"></i></span>`;
+          const voucherBadge = voucherCode
+            ? `<span class="ca-morder-voucher"><i class="fa-solid fa-tags" aria-hidden="true"></i> ${esc(voucherCode)}${voucherDisc > 0 ? ` (−RM${voucherDisc.toFixed(2)})` : ''}</span>`
+            : '';
+          const stepDefs = [
+            { idx: 1, label: 'Bayar', icon: 'fa-credit-card' },
+            { idx: 2, label: 'Diterima', icon: 'fa-receipt' },
+            { idx: 3, label: 'Diproses', icon: 'fa-gear' },
+            { idx: 4, label: 'Selesai', icon: 'fa-check' }
+          ];
+          const trackerHtml = meta.cls === 'is-cancel'
+            ? `<div class="ca-morder-tracker is-cancel"><div class="ca-morder-caption"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> ${esc(meta.caption)}</div></div>`
+            : `<div class="ca-morder-tracker">
+                <div class="ca-morder-steps" aria-label="Proses pesanan">
+                  <div class="ca-morder-track-bg"><span style="width:${meta.fillPct}%"></span></div>
+                  ${stepDefs.map(s => {
+                    const cls = meta.stage > s.idx ? 'is-done' : (meta.stage === s.idx ? (meta.stage === 4 ? 'is-done is-active' : 'is-active') : '');
+                    return `<div class="ca-morder-step ${cls}">
+                      <span class="ca-morder-node"><i class="fa-solid ${s.icon}" aria-hidden="true"></i></span>
+                      <small>${s.label}</small>
+                    </div>`;
+                  }).join('')}
+                </div>
+                <div class="ca-morder-caption">${esc(meta.caption)}</div>
+              </div>`;
+          const adminNote = String((live && live.adminNote) || '').trim();
+          const adminNoteHtml = adminNote
+            ? `<div class="ca-morder-note">
+                <div class="ca-morder-note-head">
+                  <small><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Nota daripada Admin</small>
+                  <button type="button" class="ca-oid-copy" onclick="event.stopPropagation();navigator.clipboard?.writeText(${JSON.stringify(adminNote).replace(/"/g, '&quot;')});this.innerHTML='<i class=\\'fa-solid fa-check\\'></i> Disalin'"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy</button>
+                </div>
+                <p>${esc(adminNote)}</p>
+              </div>`
+            : '';
+          const liveActions = !isManual ? (() => {
+            const btns = [];
+            if (meta.cls === 'is-wait') {
+              btns.push(`<button type="button" class="ca-morder-act is-primary" onclick="event.stopPropagation();window.H4SXCustomerAuth?.openExternalOrder('${id}')"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Sambung Bayar / Hantar Resit</button>`);
+            } else if (meta.cls === 'is-done') {
+              btns.push(`<button type="button" class="ca-morder-act is-primary" onclick="event.stopPropagation();window.H4SXCustomerAuth?.openExternalOrder('${id}')"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Buka Resit / Serahan</button>`);
+            }
+            return btns.length ? `<div class="ca-morder-actions">${btns.join('')}</div>` : '';
+          })() : '';
           const detailHtml = isExpanded
             ? `<div class="ca-order-inline-detail">
                 <div class="ca-oid-row">
                   <span class="ca-oid-pill"><i class="fa-solid fa-hashtag" aria-hidden="true"></i> ${id}</span>
                   <button type="button" class="ca-oid-copy" onclick="event.stopPropagation();navigator.clipboard?.writeText('${id}');this.innerHTML='<i class=\\'fa-solid fa-check\\'></i> Disalin'">
-                    <i class="fa-regular fa-copy" aria-hidden="true"></i> Copy
+                    <i class="fa-regular fa-copy" aria-hidden="true"></i> Copy ID
                   </button>
                 </div>
+                ${adminNoteHtml}
                 <div class="ca-detail-grid">
                   <div class="ca-detail-box"><small><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</small><strong>${phoneTxt}</strong></div>
                   <div class="ca-detail-box"><small><i class="fa-regular fa-calendar" aria-hidden="true"></i> Tarikh &amp; Masa</small><strong>${esc(dateTimeTxt)}</strong></div>
-                  <div class="ca-detail-box is-total"><small><i class="fa-solid fa-wallet" aria-hidden="true"></i> Jumlah</small><strong>${totalTxt || '—'}</strong></div>
+                  <div class="ca-detail-box is-total"><small><i class="fa-solid fa-wallet" aria-hidden="true"></i> ${voucherCode ? 'Jumlah Akhir' : 'Jumlah'}</small><strong>${totalTxt}${voucherCode && origNum > totalNum ? ` <span class="ca-morder-orig">RM${origNum.toFixed(2)}</span>` : ''}</strong></div>
                 </div>
+                ${liveActions}
               </div>`
             : '';
-          const imgUrl = String(o.image || (live && (live.image || live.items?.[0]?.image || live.items?.[0]?.img)) || '').trim();
-          const thumbHtml = /^https?:\/\//i.test(imgUrl)
-            ? `<img src="${esc(imgUrl)}" alt="" loading="lazy" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex:0 0 44px;border:1px solid #d4e6f5;background:#f8fbff;">`
-            : '';
-          return `<div class="ca-order-wrap${isExpanded ? ' is-expanded' : ''}">
-            <button type="button" class="ca-order-chip" onclick="window.H4SXCustomerAuth?.openOrder('${id}')">
-              ${thumbHtml}
-              <span class="ca-order-chip-main">
-                <strong>${title}</strong>
-                <small>${id}${dateTxt ? ' • ' + esc(dateTxt) : ''}${totalTxt ? ' • ' + esc(totalTxt) : ''}</small>
-                ${progressBar}
-              </span>
-              <span class="ca-order-chip-right">
+          return `<div class="ca-morder-card${isExpanded ? ' is-expanded' : ''}">
+            <div role="button" tabindex="0" class="ca-morder-trigger" onclick="window.H4SXCustomerAuth?.openOrder('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.H4SXCustomerAuth?.openOrder('${id}')}">
+              <div class="ca-morder-head">
+                <strong class="ca-morder-id">#${id}</strong>
                 <span class="ca-order-chip-status ${meta.cls}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i>${esc(meta.label)}</span>
-                <span class="ca-order-chip-cta">${isManual ? (isExpanded ? 'Tutup detail' : 'Lihat detail') : 'Lihat proses'} <i class="fa-solid ${isManual ? (isExpanded ? 'fa-chevron-up' : 'fa-chevron-down') : 'fa-arrow-right'}" aria-hidden="true"></i></span>
-              </span>
-            </button>
+              </div>
+              <div class="ca-morder-date">${esc(dateTimeTxt)}</div>
+              <div class="ca-morder-item">
+                ${thumbHtml}
+                <div class="ca-morder-item-info">
+                  <strong>${title}</strong>
+                  ${voucherBadge}
+                </div>
+              </div>
+              ${trackerHtml}
+              <div class="ca-morder-foot">
+                <span class="ca-morder-total-label">${voucherCode ? 'Jumlah Akhir' : 'Jumlah'}</span>
+                <div class="ca-morder-foot-right">
+                  ${voucherCode && origNum > totalNum ? `<span class="ca-morder-orig">RM${origNum.toFixed(2)}</span>` : ''}
+                  <strong class="ca-morder-total-val">${totalTxt}</strong>
+                  <span class="ca-order-chip-cta">${isExpanded ? 'Tutup' : 'Lihat proses'} <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i></span>
+                </div>
+              </div>
+            </div>
             ${detailHtml}
           </div>`;
         }).join('')
@@ -1419,6 +1476,7 @@
     applyProfileToOrderForm,
     recordOrder,
     openOrder,
+    openExternalOrder,
     setOrderFilter,
     copyVoucherCode,
     getMyVouchers,
