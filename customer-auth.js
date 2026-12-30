@@ -911,7 +911,16 @@
       allOrders.forEach(o => { counts[categorize(o)] += 1; });
       const filteredOrders = activeOrderFilter === 'all'
         ? allOrders
-        : allOrders.filter(o => categorize(o) === activeOrderFilter);
+        : activeOrderFilter === 'history'
+          ? allOrders.filter(o => {
+              const cat = categorize(o);
+              return cat === 'history' || cat === 'done';
+            })
+          : allOrders.filter(o => categorize(o) === activeOrderFilter);
+      counts.history = allOrders.filter(o => {
+        const cat = categorize(o);
+        return cat === 'history' || cat === 'done';
+      }).length;
 
       const filterDefs = [
         { key: 'all', label: 'Semua' },
