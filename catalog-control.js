@@ -2928,8 +2928,15 @@ document.querySelector('[data-panel="security"]')?.addEventListener('click', asy
     } else if (act === 'manual-unban') {
       const reason = prompt('Sebab buka ban manual (pilihan):', 'Dibuka manual oleh admin.');
       if (reason === null) return;
-      await antiAbuseApi({ action: 'admin-unban', customerId: id, reason });
-      notify('Sekatan berjaya dibuka.');
+      if (id && !/^CUST-/i.test(String(id))) {
+        const rtdb = (window.firebase && firebase.apps && firebase.apps.length) ? firebase.database() : null;
+        if (!rtdb) throw new Error('Firebase Realtime Database belum sedia.');
+        await rtdb.ref(`store/customer_moderation/${id}`).remove();
+        notify('Sekatan akaun Google berjaya dibuka.');
+      } else {
+        await antiAbuseApi({ action: 'admin-unban', customerId: id, reason });
+        notify('Sekatan berjaya dibuka.');
+      }
     } else if (act === 'approve-appeal') {
       const reason = prompt('Nota kelulusan (pilihan):', 'Rayuan diluluskan.');
       if (reason === null) return;
