@@ -3381,3 +3381,44 @@ body.market-layout-v2 #shop-section .platform-open-info span {
     animation: none !important;
   }
 }
+
+/* Desktop full-width layout: stretch status bar, header, tabs & content across desktop viewport */
+@media (min-width: 1024px) {
+  .wrap,
+  .market-layout-v2 .wrap {
+    width: 100% !important;
+    max-width: none !important;
+    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+    box-sizing: border-box !important;
+  }
+  .business-hours-bar {
+    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+  }
+  .business-hours-bar .bh-inner {
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+  }
+  .nav-inner {
+    width: 100% !important;
+    max-width: none !important;
+    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+    box-sizing: border-box !important;
+  }
+  #main-nav .nav-store-search {
+    max-width: 680px !important;
+  }
+  .storefront-tabs {
+    width: 100% !important;
+    max-width: none !important;
+    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+    box-sizing: border-box !important;
+  }
+  .market-layout-v2 .promo-hero {
+    width: 100% !important;
+    max-width: none !important;
+  }
+  #home-view .hero-desc {
+    max-width: 720px !important;
+  }
+}
