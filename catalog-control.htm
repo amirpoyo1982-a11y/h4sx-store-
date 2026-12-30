@@ -118,7 +118,7 @@
       </section>
 
       <section class="panel" data-panel="security">
-        <div class="panel-head"><div><h2>Keselamatan, Anti-Abuse &amp; Ban</h2><p>Pantau resit berganda (SHA-256), beri amaran, kenakan sekatan sementara / kekal dan urus rayuan pelanggan.</p></div><button class="ghost" id="security-refresh"><i class="fa-solid fa-rotate"></i> Muat Semula</button></div>
+        <div class="panel-head"><div><h2>Keselamatan, Anti-Abuse, Mute &amp; Ban</h2><p>Pantau resit berganda (SHA-256), beri amaran jelas, mute akaun, kenakan sekatan sementara / kekal dan urus rayuan pelanggan.</p></div><button class="ghost" id="security-refresh"><i class="fa-solid fa-rotate"></i> Muat Semula</button></div>
         <div class="security-stats">
           <article><div><strong id="sec-stat-flags">0</strong><span>Flag Terbuka</span></div></article>
           <article><div><strong id="sec-stat-bans">0</strong><span>Ban Aktif</span></div></article>
@@ -129,7 +129,7 @@
           <h3>Tindakan Pantas (Amaran / Ban)</h3>
           <div class="security-form-grid">
             <label>Customer ID atau No. WhatsApp<input id="sec-target-input" placeholder="Contoh: CUST-XXXXXXXXXXXX atau 0123456789"></label>
-            <label>Jenis Tindakan<select id="sec-action-type"><option value="warning">Warning (Amaran)</option><option value="temp_ban">Temporary Ban</option><option value="perm_ban">Permanent Ban (Pengesahan)</option></select></label>
+            <label>Jenis Tindakan<select id="sec-action-type"><option value="warning">Warning (Amaran)</option><option value="mute">Mute (Sekat Chat / Ulasan)</option><option value="temp_ban">Temporary Ban</option><option value="perm_ban">Permanent Ban (Pengesahan)</option></select></label>
             <label id="sec-duration-wrap" hidden>Tempoh Sekatan<select id="sec-ban-duration"><option value="15">15 minit</option><option value="30">30 minit</option><option value="60" selected>1 jam</option><option value="1440">24 jam</option><option value="custom">Custom (minit)</option></select></label>
             <label id="sec-custom-wrap" hidden>Custom Minit<input id="sec-custom-minutes" type="number" min="1" max="525600" placeholder="Contoh: 120"></label>
             <label class="wide">Sebab Tindakan<input id="sec-reason-input" maxlength="300" placeholder="Contoh: Resit palsu / fake order berulang"></label>
