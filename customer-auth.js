@@ -1197,6 +1197,12 @@
     if (!isBuy) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    document.querySelectorAll('#product-modal, #checkout-modal, #order-history-modal, .modal.show').forEach(el => {
+      el.classList.remove('show', 'open', 'active');
+      if (el.id === 'product-modal' || el.id === 'checkout-modal') el.style.display = 'none';
+    });
+    if (typeof closeProductModal === 'function') { try { closeProductModal(); } catch {} }
+    if (typeof closeCheckout === 'function') { try { closeCheckout(); } catch {} }
     openAccountPage();
   }, true);
 
