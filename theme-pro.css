@@ -3912,3 +3912,33 @@ body.ca-page-open { overflow: hidden; }
 :is(#order-history-modal, #ca-account-page) .ca-voucher-note { font-size: 11px; color: #526f88; }
 :is(#order-history-modal, #ca-account-page) .ca-voucher-copy { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 10px; border: 0; background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%); color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer; }
 :is(#order-history-modal, #ca-account-page) .ca-voucher-empty { font-size: 12px; color: #64748b; padding: 6px 2px; }
+
+/* Pilih Voucher dalam modal Buy Now */
+#customer-order-modal .co-voucher-box { display: grid; gap: 10px; }
+#customer-order-modal .co-voucher-box[hidden] { display: none !important; }
+#customer-order-modal .co-voucher-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: auto; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 900; }
+#customer-order-modal .co-voucher-chips { display: grid; gap: 8px; }
+#customer-order-modal .co-voucher-chip { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 13px; border: 1.5px dashed #7dd3fc; background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%); color: #0a2239; text-align: left; cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease, transform .14s ease; }
+#customer-order-modal .co-voucher-chip:hover { border-color: #0284c7; transform: translateY(-1px); }
+#customer-order-modal .co-voucher-chip.is-personal { border-color: #38bdf8; background: linear-gradient(135deg, #e0f2fe 0%, #f8fcff 100%); }
+#customer-order-modal .co-voucher-chip.is-selected { border-style: solid; border-color: #0284c7; background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%); color: #ffffff; box-shadow: 0 8px 20px rgba(2, 132, 199, 0.24); }
+#customer-order-modal .co-voucher-chip-main { display: grid; gap: 2px; min-width: 0; }
+#customer-order-modal .co-voucher-chip-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#customer-order-modal .co-voucher-chip-top strong { font-size: 13px; font-weight: 900; letter-spacing: 0.35px; }
+#customer-order-modal .co-voucher-chip-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 800; background: #e2e8f0; color: #334155; }
+#customer-order-modal .co-voucher-chip.is-personal .co-voucher-chip-badge { background: #0284c7; color: #ffffff; }
+#customer-order-modal .co-voucher-chip.is-selected .co-voucher-chip-badge { background: rgba(255,255,255,0.22); color: #ffffff; }
+#customer-order-modal .co-voucher-chip-meta { font-size: 11.5px; font-weight: 600; color: #475569; }
+#customer-order-modal .co-voucher-chip.is-selected .co-voucher-chip-meta { color: rgba(255,255,255,0.92); }
+#customer-order-modal .co-voucher-chip-save { flex: 0 0 auto; font-size: 12px; font-weight: 900; color: #0284c7; background: #e0f2fe; padding: 4px 8px; border-radius: 999px; }
+#customer-order-modal .co-voucher-chip.is-selected .co-voucher-chip-save { color: #0369a1; background: #ffffff; }
+#customer-order-modal .co-voucher-manual { display: flex; gap: 8px; align-items: stretch; }
+#customer-order-modal .co-voucher-manual input { flex: 1 1 auto; min-width: 0; margin: 0; padding: 9px 11px; border-radius: 11px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0a2239; font-size: 12.5px; font-weight: 700; text-transform: uppercase; }
+#customer-order-modal .co-voucher-manual input:focus { outline: none; border-color: #0284c7; background: #ffffff; }
+#customer-order-modal .co-voucher-manual button { flex: 0 0 auto; padding: 0 14px; border: 0; border-radius: 11px; background: #0a2239; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; }
+#customer-order-modal .co-voucher-manual button:hover { background: #0284c7; }
+#customer-order-modal .co-voucher-feedback { font-size: 11.5px; font-weight: 700; line-height: 1.4; padding: 7px 10px; border-radius: 10px; background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+#customer-order-modal .co-voucher-feedback.is-error { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+#customer-order-modal .co-voucher-feedback.is-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+#customer-order-modal .co-summary-discount-row { color: #047857; }
+#customer-order-modal .co-summary-discount-row strong { color: #047857 !important; }

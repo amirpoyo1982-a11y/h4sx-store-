@@ -2657,7 +2657,7 @@ function renderCustomerOrders() {
       : '';
     return '<article class="customer-order-row status-' + escapeHtml(status.toLowerCase().replace(/\s+/g, '-')) + (isCompact ? ' is-compact-completed' : '') + '">' +
       '<div class="customer-order-row-head"><div><span>' + (isCompleted ? '✅ ' : '') + escapeHtml(status) + '</span><strong>' + escapeHtml(order.id) + (isCompact ? ' <em>• ' + escapeHtml(privateData.customerName || '-') + '</em>' : '') + '</strong><small>' + formatAdminOrderDate(order.createdAt) + '</small></div><div class="order-head-right"><b>RM' + Number(order.total || 0).toFixed(2) + '</b>' + compactToggle + '</div></div>' +
-      '<div class="customer-order-row-info"><div><small>PELANGGAN</small><strong>' + escapeHtml(privateData.customerName || 'Data private belum dimuat') + '</strong><span>' + escapeHtml(privateData.phone || order.phoneMasked || '-') + '</span>' + (order.customerId ? '<span class="order-cust-id">ID: ' + escapeHtml(order.customerId) + '</span>' : '') + '</div><div><small>ITEM</small><strong>' + escapeHtml(items.map(item => item.name + ' ×' + Number(item.qty || 1)).join(', ') || '-') + '</strong><span>' + escapeHtml(privateData.username ? 'Username: ' + privateData.username : '') + '</span></div></div>' +
+      '<div class="customer-order-row-info"><div><small>PELANGGAN</small><strong>' + escapeHtml(privateData.customerName || 'Data private belum dimuat') + '</strong><span>' + escapeHtml(privateData.phone || order.phoneMasked || '-') + '</span>' + (order.customerId ? '<span class="order-cust-id">ID: ' + escapeHtml(order.customerId) + '</span>' : '') + '</div><div><small>ITEM</small><strong>' + escapeHtml(items.map(item => item.name + ' ×' + Number(item.qty || 1)).join(', ') || '-') + '</strong><span>' + escapeHtml(privateData.username ? 'Username: ' + privateData.username : '') + '</span>' + (order.voucherCode ? '<span class="order-voucher-pill" style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:800;"><i class="fa-solid fa-tags"></i> ' + escapeHtml(order.voucherCode) + ' (−RM' + Number(order.voucherDiscount || 0).toFixed(2) + (Number(order.originalTotal || 0) > 0 ? ' dari RM' + Number(order.originalTotal).toFixed(2) : '') + ')' + (order.voucherQuotaDeducted ? ' • Kuota ditolak' : '') + '</span>' : '') + '</div></div>' +
       (privateData.note ? '<div class="customer-order-note"><i class="fa-regular fa-note-sticky"></i><span><b>Nota pelanggan</b>' + escapeHtml(privateData.note) + '</span></div>' : '') +
       '<div class="customer-order-proof' + (claim.hasProof ? '' : ' is-missing') + '">' + (claim.hasProof
         ? '<button type="button" class="customer-order-proof-thumb" data-action="view-payment-proof" data-id="' + escapeHtml(order.id) + '" title="Lihat bukti pembayaran"><span style="display:grid;place-items:center;width:100%;height:100%;background:#10233b;color:var(--cyan);font-size:28px"><i class="fa-solid fa-receipt"></i></span></button><div class="customer-order-proof-copy"><small>BUKTI PEMBAYARAN</small><strong>Pelanggan telah hantar resit</strong><span>Dihantar: ' + formatAdminOrderDate(claim.claimedAt) + '</span></div><button class="ghost" data-action="view-payment-proof" data-id="' + escapeHtml(order.id) + '"><i class="fa-solid fa-eye"></i> Lihat Bukti</button>'
@@ -2716,7 +2716,20 @@ async function updateCustomerOrderStatus(orderId, status, button) {
     if (!['Menunggu Pengesahan','Pesanan anda sedang disahkan'].includes(status)) updates[ROOT + '/customer_payment_claims/' + orderId] = null;
     if (status === 'Menunggu Pembayaran') updates[ROOT + '/customer_payment_proofs/' + orderId] = null;
     if (status === 'Menunggu Pembayaran') delete customerPaymentProofCache[orderId];
+    const shouldDeductVoucher = ['Sudah Dibayar', 'Sedang Diproses', 'Completed'].includes(status) && order.voucherCode && !order.voucherQuotaDeducted;
+    let nextVouchersForQuota = null;
+    if (shouldDeductVoucher) {
+      const vCode = String(order.voucherCode).trim().toUpperCase();
+      const idx = vouchers.findIndex(v => String(v?.code || '').trim().toUpperCase() === vCode);
+      if (idx >= 0) {
+        nextVouchersForQuota = vouchers.map((v, i) => i === idx ? { ...v, usedCount: Math.max(0, Math.floor(Number(v?.usedCount || 0))) + 1, updatedAt: Date.now() } : v);
+        updates[ROOT + '/customer_orders/' + orderId + '/voucherQuotaDeducted'] = true;
+      }
+    }
     await withTimeout(database.ref().update(updates), 'Kemaskini status order');
+    if (nextVouchersForQuota) {
+      try { await saveVouchers(nextVouchersForQuota, 'Kuota voucher ' + String(order.voucherCode).trim().toUpperCase() + ' dikemas kini (+1 guna).'); } catch (e) {}
+    }
     if (['Sudah Dibayar', 'Sedang Diproses', 'Completed'].includes(status)) {
       try {
         const idToken = await firebase.auth().currentUser?.getIdToken();

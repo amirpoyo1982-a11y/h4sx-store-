@@ -77,7 +77,7 @@
   <link rel="stylesheet" href="/review/chibi-rating.css?v=20261224-chibi-v1">
   <link rel="stylesheet" href="admin-sessions.css?v=20261010-2">
   <link rel="stylesheet" href="/review-edit.css?v=center-dialogs-20261015">
-  <link rel="stylesheet" href="theme-pro.css?v=20261230-voucher-account-v12">
+  <link rel="stylesheet" href="theme-pro.css?v=20261230-buynow-voucher-v1">
   <link rel="stylesheet" href="live-chat.css?v=20261226-faq-stay-v1">
   <script src="/review/chibi-rating.js?v=20261224-chibi-v1" defer></script>
 </head>
@@ -1203,6 +1203,15 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
             <label id="customer-order-username-wrap">Username / ID game <small>(jika berkaitan)</small><input id="customer-order-username" maxlength="80" placeholder="Contoh: username / ID game"></label>
             <label>Nota tambahan <small>(pilihan)</small><textarea id="customer-order-note" rows="2" maxlength="300" placeholder="Contoh: server, level atau maklumat penting"></textarea></label>
           </div>
+          <div class="co-card-box co-voucher-box" id="co-voucher-box" hidden>
+            <div class="co-card-title"><i class="fa-solid fa-tags"></i> Pilih Voucher <span class="co-voucher-count" id="co-voucher-count" hidden>0</span></div>
+            <div id="co-voucher-chips" class="co-voucher-chips"></div>
+            <div class="co-voucher-manual">
+              <input id="co-voucher-manual-input" type="text" maxlength="40" placeholder="Masukkan kod manual" autocomplete="off" spellcheck="false">
+              <button type="button" id="co-voucher-manual-btn" onclick="applyManualCustomerOrderVoucher()">Guna</button>
+            </div>
+            <div id="co-voucher-feedback" class="co-voucher-feedback" hidden></div>
+          </div>
         </div>
         <aside class="co-col-summary">
           <div class="co-summary-card" id="co-summary-card">
@@ -1217,8 +1226,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
             <div class="co-summary-lines">
               <div><span>Harga seunit</span><strong id="co-summary-unit">RM0.00</strong></div>
               <div><span>Kuantiti</span><strong id="co-summary-qty">1x</strong></div>
+              <div id="co-summary-subtotal-row" hidden><span>Harga asal</span><strong id="co-summary-subtotal">RM0.00</strong></div>
+              <div id="co-summary-discount-row" class="co-summary-discount-row" hidden><span id="co-summary-discount-label">Diskaun voucher</span><strong id="co-summary-discount">-RM0.00</strong></div>
             </div>
-            <div class="customer-order-total co-summary-total"><span>Jumlah pesanan</span><strong id="co-summary-total-mirror" hidden>RM0.00</strong><strong id="customer-order-total">RM0.00</strong></div>
+            <div class="customer-order-total co-summary-total"><span>Jumlah akhir</span><strong id="co-summary-total-mirror" hidden>RM0.00</strong><strong id="customer-order-total">RM0.00</strong></div>
             <div class="co-summary-trust"><i class="fa-solid fa-shield-halved"></i> Disahkan manual oleh admin sebelum diproses.</div>
             <button type="submit" class="customer-order-primary co-submit-btn" id="customer-order-submit"><i class="fa-solid fa-arrow-right"></i> Jana Order ID &amp; Teruskan</button>
           </div>
@@ -1525,8 +1536,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeNavMore
 <script defer src="/preview-bypass.js?v=default-on-20261021"></script>
 <script defer src="/closure-message.js?v=safe-links-20261022"></script>
 <script src="review/review-presentation.js?v=20261224-kawaii-sky-v2"></script>
-<script defer src="app.js?v=20261229-review-fix-v1"></script>
-<script defer src="customer-auth.js?v=20261230-login-history-v21"></script>
+<script defer src="app.js?v=20261230-buynow-voucher-v1"></script>
+<script defer src="customer-auth.js?v=20261230-buynow-voucher-v1"></script>
 <script defer src="live-chat.js?v=20261229-guest-limit-v1"></script>
 
 

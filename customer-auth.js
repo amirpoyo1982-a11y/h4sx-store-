@@ -516,6 +516,11 @@
       total: Number(publicOrder.total || 0),
       status: String(publicOrder.status || 'Menunggu Bayaran').slice(0, 60),
       customerEmail: String(user.email || '').trim().toLowerCase().slice(0, 120),
+      ...(publicOrder.voucherCode ? {
+        voucherCode: String(publicOrder.voucherCode).trim().toUpperCase().slice(0, 40),
+        voucherDiscount: Number(publicOrder.voucherDiscount || 0),
+        originalTotal: Number(publicOrder.originalTotal ?? publicOrder.total ?? 0)
+      } : {}),
       createdAt: Number(publicOrder.createdAt || Date.now()),
       updatedAt: Date.now(),
       deliveryToken: deliveryToken ? String(deliveryToken).slice(0, 128) : ''
@@ -612,6 +617,21 @@
       const hasTarget = Boolean(String(v.targetEmail || '').trim() || String(v.targetName || '').trim() || String(v.targetPhone || '').trim());
       return { ...v, isPersonal: hasTarget };
     });
+  }
+
+  function getUsedVoucherCodes() {
+    const used = new Set();
+    const list = [];
+    if (Array.isArray(cachedOrders)) list.push(...cachedOrders);
+    Object.values(liveOrderMap || {}).forEach(o => { if (o) list.push(o); });
+    list.forEach(o => {
+      if (!o || !o.voucherCode) return;
+      const st = String(o.status || '').trim().toLowerCase();
+      if (st === 'dibatalkan' || st === 'cancelled' || st === 'canceled') return;
+      const code = String(o.voucherCode).trim().toUpperCase();
+      if (code) used.add(code);
+    });
+    return Array.from(used);
   }
 
   function renderVouchersCard() {
@@ -1402,6 +1422,7 @@
     setOrderFilter,
     copyVoucherCode,
     getMyVouchers,
+    getUsedVoucherCodes,
     isBanned: isAccountBanned,
     setTab: setModalTab,
     openAccountTab,

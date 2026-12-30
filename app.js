@@ -977,6 +977,215 @@ function stepCustomerOrderQty(delta) {
 }
 window.stepCustomerOrderQty = stepCustomerOrderQty;
 
+let storeVouchers = [];
+let activeCustomerOrderVoucherCode = '';
+let customerOrderVoucherFeedback = { text: '', kind: '' };
+
+function normalizeVoucherPhone(val) {
+  let digits = String(val || '').replace(/\D+/g, '');
+  if (digits.startsWith('60') && digits.length >= 10) digits = '0' + digits.slice(2);
+  return digits;
+}
+
+function getCurrentBuyerVoucherIdentity() {
+  const ca = window.H4SXCustomerAuth;
+  const user = ca?.getUser?.() || null;
+  const profile = ca?.getProfile?.() || {};
+  const inputName = String(document.getElementById('customer-order-name')?.value || '').trim().toLowerCase();
+  const inputPhone = normalizeVoucherPhone(document.getElementById('customer-order-phone')?.value || '');
+  return {
+    isLoggedIn: Boolean(user),
+    email: String(user?.email || '').trim().toLowerCase(),
+    name: String(profile?.fullName || user?.displayName || '').trim().toLowerCase(),
+    displayName: String(user?.displayName || '').trim().toLowerCase(),
+    inputName,
+    phone: normalizeVoucherPhone(profile?.phone || '') || inputPhone
+  };
+}
+
+function getUsedVoucherCodesForCurrentBuyer() {
+  const used = new Set();
+  try {
+    const list = window.H4SXCustomerAuth?.getUsedVoucherCodes?.() || [];
+    list.forEach(c => { if (c) used.add(String(c).trim().toUpperCase()); });
+  } catch (_) {}
+  return used;
+}
+
+function isVoucherMatchingBuyer(voucher, buyer) {
+  const tEmail = String(voucher?.targetEmail || '').trim().toLowerCase();
+  const tName = String(voucher?.targetName || '').trim().toLowerCase();
+  const tPhone = normalizeVoucherPhone(voucher?.targetPhone || '');
+  const hasTarget = Boolean(tEmail || tName || tPhone);
+  if (!hasTarget) return { ok: true, isPersonal: false };
+  if (!buyer.isLoggedIn) return { ok: false, isPersonal: true, reason: 'Log masuk akaun dahulu untuk guna voucher khas ini.' };
+  const matchEmail = Boolean(tEmail && buyer.email && tEmail === buyer.email);
+  const matchPhone = Boolean(tPhone && buyer.phone && (tPhone === buyer.phone || (tPhone.length >= 8 && buyer.phone.length >= 8 && buyer.phone.endsWith(tPhone.slice(-8)))));
+  const matchName = Boolean(tName && ((buyer.name && tName === buyer.name) || (buyer.displayName && tName === buyer.displayName)));
+  if (matchEmail || matchPhone || matchName) return { ok: true, isPersonal: true };
+  return { ok: false, isPersonal: true, reason: 'Voucher ini khas untuk akaun lain.' };
+}
+
+function checkVoucherEligibility(voucher, subtotal = 0, usedCodes = null) {
+  if (!voucher || !voucher.code) return { eligible: false, reason: 'Kod voucher tidak sah.' };
+  const code = String(voucher.code).trim().toUpperCase();
+  const active = !(voucher.active === false || String(voucher.active).toLowerCase() === 'false');
+  if (!active) return { eligible: false, reason: 'Voucher ini tidak aktif.' };
+  const now = Date.now();
+  const startsTs = Date.parse(String(voucher.startsAt || ''));
+  if (Number.isFinite(startsTs) && now < startsTs) return { eligible: false, reason: 'Voucher ini belum bermula.' };
+  const expiresTs = Date.parse(String(voucher.expiresAt || ''));
+  if (Number.isFinite(expiresTs) && now >= expiresTs) return { eligible: false, reason: 'Voucher ini telah tamat tempoh.' };
+  const limit = Math.max(0, Math.floor(Number(voucher.usageLimit || 0)));
+  const used = Math.max(0, Math.floor(Number(voucher.usedCount || 0)));
+  const remaining = limit > 0 ? Math.max(0, limit - used) : null;
+  if (limit > 0 && remaining <= 0) return { eligible: false, reason: 'Kuota voucher ini telah habis.' };
+  const buyer = getCurrentBuyerVoucherIdentity();
+  const targetCheck = isVoucherMatchingBuyer(voucher, buyer);
+  if (!targetCheck.ok) return { eligible: false, isPersonal: targetCheck.isPersonal, reason: targetCheck.reason };
+  const usedSet = usedCodes || getUsedVoucherCodesForCurrentBuyer();
+  if (usedSet.has(code)) return { eligible: false, isPersonal: targetCheck.isPersonal, reason: 'Anda sudah guna voucher ini (had 1× setiap akaun).' };
+  const minSpend = Math.max(0, Number(voucher.minSpend || 0));
+  if (subtotal < minSpend) return { eligible: false, isPersonal: targetCheck.isPersonal, reason: 'Minima belanja RM' + minSpend.toFixed(2) + ' diperlukan.' };
+  return { eligible: true, isPersonal: targetCheck.isPersonal, remaining, minSpend, code };
+}
+
+function getEligibleVouchers(subtotal = 0) {
+  if (!Array.isArray(storeVouchers) || !storeVouchers.length) return [];
+  const usedSet = getUsedVoucherCodesForCurrentBuyer();
+  return storeVouchers.reduce((acc, v) => {
+    const check = checkVoucherEligibility(v, subtotal, usedSet);
+    if (!check.eligible) return acc;
+    acc.push({ ...v, code: check.code, isPersonal: check.isPersonal, remaining: check.remaining, minSpend: check.minSpend });
+    return acc;
+  }, []);
+}
+
+function calculateVoucherDiscount(voucher, subtotal) {
+  const base = Math.max(0, Number(subtotal || 0));
+  if (!voucher || base <= 0) return { discount: 0, final: base, label: '' };
+  const type = String(voucher.type || 'percent').toLowerCase() === 'fixed' ? 'fixed' : 'percent';
+  const value = Math.max(0, Number(voucher.discount || 0));
+  const rawDisc = type === 'fixed' ? value : (base * Math.min(100, value) / 100);
+  const discount = Number(Math.min(base, Math.max(0, rawDisc)).toFixed(2));
+  const final = Number(Math.max(0, base - discount).toFixed(2));
+  const label = type === 'fixed' ? ('−RM' + discount.toFixed(2)) : ('−' + value + '%');
+  return { discount, final, label };
+}
+
+function setCustomerOrderVoucherFeedback(text = '', kind = '') {
+  customerOrderVoucherFeedback = { text: String(text || ''), kind: String(kind || '') };
+  const el = document.getElementById('co-voucher-feedback');
+  if (!el) return;
+  if (!customerOrderVoucherFeedback.text) {
+    el.hidden = true;
+    el.textContent = '';
+    el.className = 'co-voucher-feedback';
+    return;
+  }
+  el.hidden = false;
+  el.textContent = customerOrderVoucherFeedback.text;
+  el.className = 'co-voucher-feedback' + (kind === 'error' ? ' is-error' : (kind === 'ok' ? ' is-ok' : ''));
+}
+
+function selectCustomerOrderVoucher(code = '') {
+  const clean = String(code || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!clean || clean === activeCustomerOrderVoucherCode) {
+    activeCustomerOrderVoucherCode = '';
+    setCustomerOrderVoucherFeedback('', '');
+  } else {
+    const subtotal = currentCustomerOrderSubtotal();
+    const voucher = storeVouchers.find(v => String(v?.code || '').trim().toUpperCase() === clean);
+    const check = checkVoucherEligibility(voucher, subtotal);
+    if (!check.eligible) {
+      setCustomerOrderVoucherFeedback(check.reason || 'Voucher tidak layak digunakan.', 'error');
+      return;
+    }
+    activeCustomerOrderVoucherCode = clean;
+    const calc = calculateVoucherDiscount(voucher, subtotal);
+    setCustomerOrderVoucherFeedback('Voucher ' + clean + ' digunakan (' + calc.label + ').', 'ok');
+  }
+  syncCustomerOrderTotal();
+}
+window.selectCustomerOrderVoucher = selectCustomerOrderVoucher;
+
+function applyManualCustomerOrderVoucher() {
+  const input = document.getElementById('co-voucher-manual-input');
+  const clean = String(input?.value || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!clean) {
+    activeCustomerOrderVoucherCode = '';
+    setCustomerOrderVoucherFeedback('Masukkan kod voucher terlebih dahulu.', 'error');
+    syncCustomerOrderTotal();
+    return;
+  }
+  const subtotal = currentCustomerOrderSubtotal();
+  const voucher = storeVouchers.find(v => String(v?.code || '').trim().toUpperCase() === clean);
+  if (!voucher) {
+    activeCustomerOrderVoucherCode = '';
+    setCustomerOrderVoucherFeedback('Kod voucher "' + clean + '" tidak dijumpai.', 'error');
+    syncCustomerOrderTotal();
+    return;
+  }
+  const check = checkVoucherEligibility(voucher, subtotal);
+  if (!check.eligible) {
+    activeCustomerOrderVoucherCode = '';
+    setCustomerOrderVoucherFeedback(check.reason || 'Voucher tidak layak digunakan.', 'error');
+    syncCustomerOrderTotal();
+    return;
+  }
+  activeCustomerOrderVoucherCode = clean;
+  if (input) input.value = clean;
+  const calc = calculateVoucherDiscount(voucher, subtotal);
+  setCustomerOrderVoucherFeedback('Voucher ' + clean + ' berjaya digunakan (' + calc.label + ').', 'ok');
+  syncCustomerOrderTotal();
+}
+window.applyManualCustomerOrderVoucher = applyManualCustomerOrderVoucher;
+
+function currentCustomerOrderSubtotal() {
+  const isRequest = isCustomRequestSelected();
+  const item = selectedCustomerOrderItem();
+  const quantity = Math.max(1, Math.min(20, Number(document.getElementById('customer-order-qty')?.value || 1)));
+  const unitPrice = item
+    ? (isRequest ? Math.max(0, Number(item.price) || 0) : productPromoResult(item, savedProductPromoCode(item)).final)
+    : 0;
+  return Number((unitPrice * quantity).toFixed(2));
+}
+
+function renderCustomerOrderVoucherUI(eligible, subtotal) {
+  const box = document.getElementById('co-voucher-box');
+  const chips = document.getElementById('co-voucher-chips');
+  const count = document.getElementById('co-voucher-count');
+  if (!box || !chips) return;
+  const hasEligible = eligible.length > 0;
+  box.hidden = !hasEligible && !activeCustomerOrderVoucherCode;
+  if (count) {
+    count.textContent = String(eligible.length);
+    count.hidden = !hasEligible;
+  }
+  if (!hasEligible) {
+    chips.innerHTML = '';
+    return;
+  }
+  chips.innerHTML = eligible.map(v => {
+    const isSelected = v.code === activeCustomerOrderVoucherCode;
+    const calc = calculateVoucherDiscount(v, subtotal);
+    const badge = v.isPersonal ? 'Khusus' : 'Umum';
+    const quotaTxt = v.remaining != null ? (' • Baki ' + v.remaining) : '';
+    const minTxt = v.minSpend > 0 ? (' • Min RM' + v.minSpend.toFixed(2)) : '';
+    return '<button type="button" class="co-voucher-chip' + (v.isPersonal ? ' is-personal' : '') + (isSelected ? ' is-selected' : '') + '" onclick="selectCustomerOrderVoucher(\'' + escapeHtml(v.code) + '\')">' +
+      '<span class="co-voucher-chip-main">' +
+      '<span class="co-voucher-chip-top"><strong>' + escapeHtml(v.code) + '</strong><span class="co-voucher-chip-badge">' + badge + '</span></span>' +
+      '<span class="co-voucher-chip-meta">' + escapeHtml((v.note || ('Diskaun ' + calc.label)) + minTxt + quotaTxt) + '</span>' +
+      '</span>' +
+      '<span class="co-voucher-chip-save">' + escapeHtml(isSelected ? 'Dipilih ✓' : calc.label) + '</span>' +
+      '</button>';
+  }).join('');
+}
+
+window.syncCustomerOrderVouchers = function() {
+  if (document.getElementById('customer-order-modal')?.classList.contains('show')) syncCustomerOrderTotal();
+};
+
 function syncCustomerOrderTotal() {
   const isRequest = isCustomRequestSelected();
   const product = selectedCustomerOrderProduct();
@@ -985,9 +1194,34 @@ function syncCustomerOrderTotal() {
   const unitPrice = item
     ? (isRequest ? Math.max(0, Number(item.price) || 0) : productPromoResult(item, savedProductPromoCode(item)).final)
     : 0;
-  const total = unitPrice * quantity;
+  const subtotal = Number((unitPrice * quantity).toFixed(2));
+  const eligible = getEligibleVouchers(subtotal);
+  let appliedVoucher = null;
+  if (activeCustomerOrderVoucherCode) {
+    const found = storeVouchers.find(v => String(v?.code || '').trim().toUpperCase() === activeCustomerOrderVoucherCode);
+    const check = checkVoucherEligibility(found, subtotal);
+    if (check.eligible) {
+      appliedVoucher = found;
+    } else {
+      activeCustomerOrderVoucherCode = '';
+      setCustomerOrderVoucherFeedback(check.reason || 'Voucher dinyahpilih kerana syarat tidak lagi mencukupi.', 'error');
+    }
+  }
+  renderCustomerOrderVoucherUI(eligible, subtotal);
+  const calc = appliedVoucher ? calculateVoucherDiscount(appliedVoucher, subtotal) : { discount: 0, final: subtotal, label: '' };
+  const total = calc.final;
   const target = document.getElementById('customer-order-total');
   if (target) target.textContent = formatCustomerOrderMoney(total);
+  const subtotalRow = document.getElementById('co-summary-subtotal-row');
+  const subtotalEl = document.getElementById('co-summary-subtotal');
+  const discountRow = document.getElementById('co-summary-discount-row');
+  const discountLabelEl = document.getElementById('co-summary-discount-label');
+  const discountEl = document.getElementById('co-summary-discount');
+  if (subtotalRow) subtotalRow.hidden = !(appliedVoucher && calc.discount > 0);
+  if (subtotalEl) subtotalEl.textContent = formatCustomerOrderMoney(subtotal);
+  if (discountRow) discountRow.hidden = !(appliedVoucher && calc.discount > 0);
+  if (discountLabelEl) discountLabelEl.textContent = appliedVoucher ? ('Diskaun (' + String(appliedVoucher.code).toUpperCase() + ')') : 'Diskaun voucher';
+  if (discountEl) discountEl.textContent = '−' + formatCustomerOrderMoney(calc.discount);
   const nameEl = document.getElementById('co-summary-name');
   const varEl = document.getElementById('co-summary-variant');
   const unitEl = document.getElementById('co-summary-unit');
@@ -1032,6 +1266,10 @@ function openCustomerOrder(productId = '', variantId = '') {
   if (!modal) return;
   bindCustomerOrderProfileAutoSave();
   restoreCustomerOrderProfile();
+  activeCustomerOrderVoucherCode = '';
+  setCustomerOrderVoucherFeedback('', '');
+  const manualVoucherEl = document.getElementById('co-voucher-manual-input');
+  if (manualVoucherEl) manualVoucherEl.value = '';
   customerOrderProductOptions(productId, variantId);
   setCustomerOrderView('form');
   modal.classList.add('show');
@@ -1120,6 +1358,10 @@ function startNewCustomerOrder() {
   document.getElementById('customer-order-form')?.reset();
   bindCustomerOrderProfileAutoSave();
   restoreCustomerOrderProfile();
+  activeCustomerOrderVoucherCode = '';
+  setCustomerOrderVoucherFeedback('', '');
+  const manualVoucherEl = document.getElementById('co-voucher-manual-input');
+  if (manualVoucherEl) manualVoucherEl.value = '';
   const qty = document.getElementById('customer-order-qty');
   if (qty) qty.value = '1';
   customerOrderProductOptions();
@@ -1188,6 +1430,11 @@ async function submitCustomerOrder(event) {
         note,
         clientHint,
         liveChatSid,
+        ...(activeCustomerOrderVoucherCode ? {
+          voucherCode: activeCustomerOrderVoucherCode,
+          buyerEmail: getCurrentBuyerVoucherIdentity().email,
+          buyerName: getCurrentBuyerVoucherIdentity().name
+        } : {}),
         item: {
           productId: String(item.id),
           variantId: String(item.variantId || ''),
@@ -1731,7 +1978,12 @@ function renderCustomerOrderStatus() {
   const timeline = document.getElementById('customer-order-timeline');
   if (timeline) timeline.innerHTML = labels.map((label, index) => '<div class="' + (cancelled ? '' : (index < statusIndex ? 'done' : index === statusIndex ? 'active' : '')) + '"><span><i class="fa-solid ' + (index < statusIndex || status === 'Completed' ? 'fa-check' : 'fa-circle') + '"></i></span><div><strong>' + label + '</strong><small>' + (index === 0 ? 'Order ID telah dijana' : index === 1 ? 'Pelanggan telah menghantar bayaran untuk semakan' : index === 2 ? 'Admin sedang mengesahkan pesanan' : index === 3 ? 'Pembayaran sah' : index === 4 ? 'Admin sedang menyediakan item' : 'Resit digital tersedia') + '</small></div></div>').join('');
   const summary = document.getElementById('customer-order-summary');
-  if (summary) summary.innerHTML = '<div><span>Item</span><strong>' + escapeHtml((activeCustomerOrder.items || []).map(item => item.name + ' ×' + item.qty).join(', ')) + '</strong></div><div><span>Jumlah</span><strong>' + formatCustomerOrderMoney(activeCustomerOrder.total) + '</strong></div><div><span>WhatsApp</span><strong>' + escapeHtml(activeCustomerOrder.phoneMasked || '-') + '</strong></div>';
+  if (summary) {
+    const voucherLines = activeCustomerOrder.voucherCode
+      ? '<div><span>Harga asal</span><strong>' + formatCustomerOrderMoney(activeCustomerOrder.originalTotal ?? activeCustomerOrder.total) + '</strong></div><div><span>Diskaun (' + escapeHtml(String(activeCustomerOrder.voucherCode).toUpperCase()) + ')</span><strong style="color:#047857;">−' + formatCustomerOrderMoney(activeCustomerOrder.voucherDiscount || 0) + '</strong></div>'
+      : '';
+    summary.innerHTML = '<div><span>Item</span><strong>' + escapeHtml((activeCustomerOrder.items || []).map(item => item.name + ' ×' + item.qty).join(', ')) + '</strong></div>' + voucherLines + '<div><span>Jumlah' + (activeCustomerOrder.voucherCode ? ' akhir' : '') + '</span><strong>' + formatCustomerOrderMoney(activeCustomerOrder.total) + '</strong></div><div><span>WhatsApp</span><strong>' + escapeHtml(activeCustomerOrder.phoneMasked || '-') + '</strong></div>';
+  }
   const receipt = document.getElementById('customer-order-receipt');
   if (receipt) receipt.hidden = status !== 'Completed';
   const rateBtn = document.getElementById('customer-order-rate-btn');
@@ -7865,8 +8117,12 @@ function startRealtimeConfigSync() {
   realtimeConfigListening = true;
   realtimeDb.ref(REALTIME_STORE_ROOT + '/config').on('value', snapshot => {
     if (!snapshot.exists()) { checkStore(null); return; }
-    applyWebsiteTheme(snapshot.val());
-    checkStore(snapshot.val()).then(() => {
+    const cfg = snapshot.val();
+    const rawV = cfg?.vouchers;
+    storeVouchers = Array.isArray(rawV) ? rawV.filter(Boolean) : (rawV && typeof rawV === 'object' ? Object.values(rawV).filter(Boolean) : []);
+    if (document.getElementById('customer-order-modal')?.classList.contains('show')) syncCustomerOrderTotal();
+    applyWebsiteTheme(cfg);
+    checkStore(cfg).then(() => {
       // Ulasan dimuatkan hanya apabila tab Ulasan dibuka (jimat data & CPU).
       if (isReviewsViewOpen() && isReviewAreaVisible() && db && !unsubscribeReviews) loadReviews();
     }).catch(error => console.warn('Realtime store config refresh failed:', error));
