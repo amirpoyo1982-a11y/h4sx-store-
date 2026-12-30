@@ -552,6 +552,18 @@
     statusListeners[orderId] = ref;
     ref.on('value', snap => {
       const val = snap.val();
+      if (val === null) {
+        delete liveOrderMap[orderId];
+        cachedOrders = cachedOrders.filter(o => o && o.id !== orderId);
+        if (currentCustomer?.uid) {
+          writeLocalOrders(currentCustomer.uid, cachedOrders);
+          rtdb.ref(`store/customers/${currentCustomer.uid}/orders/${orderId}`).remove().catch(() => {});
+        }
+        renderNavButton();
+        renderModalTabs();
+        renderAccountPanel();
+        return;
+      }
       if (!val || typeof val !== 'object') return;
       liveOrderMap[orderId] = val;
       renderAccountPanel();
