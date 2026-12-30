@@ -455,6 +455,7 @@
     const entry = {
       id,
       itemName: extractItemName(publicOrder).slice(0, 120),
+      image: String(publicOrder.image || publicOrder.items?.[0]?.image || publicOrder.items?.[0]?.img || '').trim().slice(0, 500),
       total: Number(publicOrder.total || 0),
       status: String(publicOrder.status || 'Menunggu Bayaran').slice(0, 60),
       customerEmail: String(user.email || '').trim().toLowerCase().slice(0, 120),
@@ -973,8 +974,13 @@
                 </div>
               </div>`
             : '';
+          const imgUrl = String(o.image || (live && (live.image || live.items?.[0]?.image || live.items?.[0]?.img)) || '').trim();
+          const thumbHtml = /^https?:\/\//i.test(imgUrl)
+            ? `<img src="${esc(imgUrl)}" alt="" loading="lazy" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex:0 0 44px;border:1px solid #d4e6f5;background:#f8fbff;">`
+            : '';
           return `<div class="ca-order-wrap${isExpanded ? ' is-expanded' : ''}">
             <button type="button" class="ca-order-chip" onclick="window.H4SXCustomerAuth?.openOrder('${id}')">
+              ${thumbHtml}
               <span class="ca-order-chip-main">
                 <strong>${title}</strong>
                 <small>${id}${dateTxt ? ' • ' + esc(dateTxt) : ''}${totalTxt ? ' • ' + esc(totalTxt) : ''}</small>
