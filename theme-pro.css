@@ -3186,6 +3186,47 @@ body.market-layout-v2 #shop-section .platform-open-info span {
 }
 
 /* Borang Profil Auto-Isi Checkout */
+#order-history-modal .ca-account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#order-history-modal .ca-stat-box {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #d4e6f5;
+  background: #f8fbff;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+#order-history-modal .ca-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #5a758c;
+  white-space: nowrap;
+}
+#order-history-modal .ca-stat-label i {
+  color: #0284c7;
+  font-size: 10px;
+}
+#order-history-modal .ca-stat-val {
+  font-size: 14px;
+  font-weight: 900;
+  color: #0a2239;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#order-history-modal .ca-stat-val.is-money {
+  color: #0284c7;
+}
+#order-history-modal .ca-stat-val.is-date {
+  font-size: 12.5px;
+}
 #order-history-modal .ca-profile-card {
   padding: 15px;
   border-radius: 18px;

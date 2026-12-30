@@ -10,7 +10,7 @@
   let currentCustomer = null;
   let boundAuth = false;
   let cachedOrders = [];
-  let cachedProfile = { fullName: '', phone: '', username: '' };
+  let cachedProfile = { fullName: '', phone: '', username: '', birthday: '' };
   let liveOrderMap = {};
   let customerOrdersRef = null;
   let customerProfileRef = null;
@@ -89,7 +89,7 @@
   }
 
   function readLocalProfile(uid) {
-    if (!uid) return { fullName: '', phone: '', username: '' };
+    if (!uid) return { fullName: '', phone: '', username: '', birthday: '' };
     try {
       const raw = JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY) || '{}');
       const p = raw?.[uid];
@@ -97,11 +97,12 @@
         return {
           fullName: String(p.fullName || '').trim(),
           phone: String(p.phone || '').trim(),
-          username: String(p.username || '').trim()
+          username: String(p.username || '').trim(),
+          birthday: String(p.birthday || '').trim()
         };
       }
     } catch {}
-    return { fullName: '', phone: '', username: '' };
+    return { fullName: '', phone: '', username: '', birthday: '' };
   }
 
   function writeLocalProfile(uid, profile) {
@@ -112,7 +113,8 @@
       safe[uid] = {
         fullName: String(profile.fullName || '').trim().slice(0, 80),
         phone: String(profile.phone || '').trim().slice(0, 20),
-        username: String(profile.username || '').trim().slice(0, 60)
+        username: String(profile.username || '').trim().slice(0, 60),
+        birthday: String(profile.birthday || '').trim().slice(0, 20)
       };
       localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(safe));
       // Mirror into Buy Now checkout storage so forms pre-fill instantly
@@ -134,6 +136,7 @@
       fullName: cachedProfile.fullName || currentCustomer.displayName || '',
       phone: cachedProfile.phone || '',
       username: cachedProfile.username || '',
+      birthday: cachedProfile.birthday || '',
       email: currentCustomer.email || '',
       photoURL: currentCustomer.photoURL || ''
     };
@@ -229,7 +232,7 @@
       try { localStorage.removeItem('h4sx_customer_logged_in'); } catch {}
       currentCustomer = null;
       cachedOrders = [];
-      cachedProfile = { fullName: '', phone: '', username: '' };
+      cachedProfile = { fullName: '', phone: '', username: '', birthday: '' };
       liveOrderMap = {};
       activeModalTab = 'track';
       renderUI();
@@ -257,19 +260,21 @@
     const nameEl = document.getElementById('ca-profile-name');
     const phoneEl = document.getElementById('ca-profile-phone');
     const userEl = document.getElementById('ca-profile-username');
+    const bdayEl = document.getElementById('ca-profile-birthday');
     const saveBtn = document.getElementById('ca-profile-save');
 
     const fullName = String(nameEl?.value || '').trim().slice(0, 80);
     const phoneRaw = String(phoneEl?.value || '').trim();
     const phone = normalizePhone(phoneRaw);
     const username = String(userEl?.value || '').trim().slice(0, 60);
+    const birthday = String(bdayEl?.value || '').trim().slice(0, 20);
 
     if (phoneRaw && (phone.length < 9 || phone.length > 15)) {
       notify('Nombor WhatsApp tidak sah. Contoh: 01112345678', true);
       return;
     }
 
-    cachedProfile = { fullName, phone, username };
+    cachedProfile = { fullName, phone, username, birthday };
     writeLocalProfile(currentCustomer.uid, cachedProfile);
     if (phoneEl && phone) phoneEl.value = phone;
 
@@ -287,6 +292,7 @@
           fullName,
           phone,
           username,
+          birthday,
           name: String(currentCustomer.displayName || '').slice(0, 80),
           email: String(currentCustomer.email || '').slice(0, 120),
           photoURL: String(currentCustomer.photoURL || '').slice(0, 400),
@@ -392,16 +398,19 @@
         cachedProfile = {
           fullName: String(p.fullName || cachedProfile.fullName || '').trim(),
           phone: String(p.phone || cachedProfile.phone || '').trim(),
-          username: String(p.username || cachedProfile.username || '').trim()
+          username: String(p.username || cachedProfile.username || '').trim(),
+          birthday: String(p.birthday || cachedProfile.birthday || '').trim()
         };
         writeLocalProfile(user.uid, cachedProfile);
         // Only update inputs if user isn't actively typing in them
         const nameEl = document.getElementById('ca-profile-name');
         const phoneEl = document.getElementById('ca-profile-phone');
         const userEl = document.getElementById('ca-profile-username');
+        const bdayEl = document.getElementById('ca-profile-birthday');
         if (nameEl && document.activeElement !== nameEl) nameEl.value = cachedProfile.fullName || user.displayName || '';
         if (phoneEl && document.activeElement !== phoneEl) phoneEl.value = cachedProfile.phone || '';
         if (userEl && document.activeElement !== userEl) userEl.value = cachedProfile.username || '';
+        if (bdayEl && document.activeElement !== bdayEl) bdayEl.value = cachedProfile.birthday || '';
       }
     }, () => {});
 
@@ -480,6 +489,14 @@
     if (!n) return '';
     try { return new Date(n).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' }); }
     catch { return ''; }
+  }
+
+  function formatFullDate(tsOrStr) {
+    if (!tsOrStr) return '—';
+    const d = typeof tsOrStr === 'number' ? new Date(tsOrStr) : new Date(tsOrStr);
+    if (Number.isNaN(d.getTime())) return '—';
+    try { return d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    catch { return '—'; }
   }
 
   function ensureModalTabsAndPanel() {
@@ -580,6 +597,20 @@
     const prefName = esc(cachedProfile.fullName || currentCustomer.displayName || '');
     const prefPhone = esc(cachedProfile.phone || '');
     const prefUsername = esc(cachedProfile.username || '');
+    const prefBirthday = esc(cachedProfile.birthday || '');
+
+    // Compute total spend (excluding cancelled/refunded orders)
+    const totalSpend = cachedOrders.reduce((sum, o) => {
+      const live = liveOrderMap[o.id];
+      const meta = statusMeta((live && live.status) || o.status);
+      if (meta.cls === 'is-cancel') return sum;
+      const amt = Number((live && live.total != null ? live.total : o.total) || 0);
+      return sum + (Number.isFinite(amt) && amt > 0 ? amt : 0);
+    }, 0);
+    const totalSpendTxt = `RM${totalSpend.toFixed(2)}`;
+    const joinRaw = currentCustomer.metadata?.creationTime
+      || (cachedOrders.length ? cachedOrders[cachedOrders.length - 1]?.createdAt : 0);
+    const joinDateTxt = esc(formatFullDate(joinRaw));
 
     let ordersHtml = '';
     if (cachedOrders.length) {
@@ -622,10 +653,11 @@
 
     // Preserve active input focus/values if user is typing when live update arrives
     const activeId = document.activeElement?.id;
-    const isEditingProfile = activeId && ['ca-profile-name', 'ca-profile-phone', 'ca-profile-username'].includes(activeId);
+    const isEditingProfile = activeId && ['ca-profile-name', 'ca-profile-phone', 'ca-profile-username', 'ca-profile-birthday'].includes(activeId);
     const keepName = isEditingProfile ? document.getElementById('ca-profile-name')?.value : null;
     const keepPhone = isEditingProfile ? document.getElementById('ca-profile-phone')?.value : null;
     const keepUser = isEditingProfile ? document.getElementById('ca-profile-username')?.value : null;
+    const keepBday = isEditingProfile ? document.getElementById('ca-profile-birthday')?.value : null;
 
     panel.innerHTML = `
       <div class="ca-oh-card is-signed-in">
@@ -638,6 +670,21 @@
           <button type="button" class="ca-oh-logout" onclick="window.H4SXCustomerAuth?.signOut()">
             <i class="fa-solid fa-right-from-bracket"></i> Log keluar
           </button>
+        </div>
+      </div>
+
+      <div class="ca-account-stats" aria-label="Ringkasan akaun">
+        <div class="ca-stat-box">
+          <span class="ca-stat-label"><i class="fa-solid fa-wallet" aria-hidden="true"></i> Jumlah Spend</span>
+          <strong class="ca-stat-val is-money">${totalSpendTxt}</strong>
+        </div>
+        <div class="ca-stat-box">
+          <span class="ca-stat-label"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Jumlah Order</span>
+          <strong class="ca-stat-val">${cachedOrders.length}</strong>
+        </div>
+        <div class="ca-stat-box">
+          <span class="ca-stat-label"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Ahli Sejak</span>
+          <strong class="ca-stat-val is-date">${joinDateTxt}</strong>
         </div>
       </div>
 
@@ -658,9 +705,13 @@
             <span>No. WhatsApp</span>
             <input id="ca-profile-phone" type="tel" maxlength="20" value="${prefPhone}" placeholder="Contoh: 01112345678">
           </label>
-          <label class="is-full">
+          <label>
             <span>Username Game <small>(pilihan)</small></span>
             <input id="ca-profile-username" type="text" maxlength="60" value="${prefUsername}" placeholder="Contoh: username Roblox">
+          </label>
+          <label>
+            <span>Tarikh Lahir <small>(pilihan)</small></span>
+            <input id="ca-profile-birthday" type="date" value="${prefBirthday}">
           </label>
         </div>
         <button id="ca-profile-save" type="submit" class="ca-profile-save-btn">
@@ -677,6 +728,7 @@
       if (keepName != null) document.getElementById('ca-profile-name').value = keepName;
       if (keepPhone != null) document.getElementById('ca-profile-phone').value = keepPhone;
       if (keepUser != null) document.getElementById('ca-profile-username').value = keepUser;
+      if (keepBday != null) document.getElementById('ca-profile-birthday').value = keepBday;
       document.getElementById(activeId)?.focus();
     }
   }
@@ -760,7 +812,7 @@
         }
         stopCustomerListeners();
         cachedOrders = [];
-        cachedProfile = { fullName: '', phone: '', username: '' };
+        cachedProfile = { fullName: '', phone: '', username: '', birthday: '' };
         liveOrderMap = {};
       }
       renderUI();
