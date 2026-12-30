@@ -3402,6 +3402,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   .nav-inner {
     width: 100% !important;
     max-width: none !important;
+    gap: 24px !important;
     padding-inline: clamp(18px, 2.2vw, 32px) !important;
     box-sizing: border-box !important;
   }
@@ -3440,17 +3441,27 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   #home-view .hero-stats {
     margin-bottom: 16px !important;
   }
+  #home-view .hero-cta-row {
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  #home-view .hero-cta-row .btn-primary,
+  #home-view .hero-cta-row .btn-ghost {
+    padding-inline: 14px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+  }
 }
 
-/* Full-bleed edge-to-edge footer on PC and mobile */
+/* Full-bleed edge-to-edge footer on PC and mobile (exact padding offset, no 100vw scrollbar gap) */
 .wrap:has(footer.h4ft) {
   padding-bottom: 0 !important;
 }
 footer.h4ft {
-  width: 100vw !important;
+  width: auto !important;
   max-width: none !important;
-  margin-left: calc(50% - 50vw) !important;
-  margin-right: calc(50% - 50vw) !important;
+  margin-left: calc(-1 * var(--container-padding, 16px)) !important;
+  margin-right: calc(-1 * var(--container-padding, 16px)) !important;
   margin-bottom: 0 !important;
   border-radius: 0 !important;
   border-left: 0 !important;
@@ -3461,6 +3472,13 @@ footer.h4ft {
   padding-left: clamp(18px, 2.4vw, 40px) !important;
   padding-right: clamp(18px, 2.4vw, 40px) !important;
   padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+}
+@media (min-width: 1024px) {
+  footer.h4ft {
+    margin-left: calc(-1 * clamp(18px, 2.2vw, 32px)) !important;
+    margin-right: calc(-1 * clamp(18px, 2.2vw, 32px)) !important;
+    padding-bottom: 84px !important;
+  }
 }
 @media (max-width: 640px) {
   footer.h4ft {
