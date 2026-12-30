@@ -491,10 +491,21 @@
     return String(email || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 120);
   }
 
-  function renderModerationBanner() {
+  function getActiveModeration() {
     const m = cachedModeration;
-    if (!m || !m.status) return '';
-    if (m.expiresAt && Number(m.expiresAt) > 0 && Date.now() > Number(m.expiresAt)) return '';
+    if (!m || !m.status) return null;
+    if (m.expiresAt && Number(m.expiresAt) > 0 && Date.now() > Number(m.expiresAt)) return null;
+    return m;
+  }
+
+  function isAccountBanned() {
+    const m = getActiveModeration();
+    return Boolean(m && (m.status === 'temp_ban' || m.status === 'perm_ban'));
+  }
+
+  function renderModerationBanner() {
+    const m = getActiveModeration();
+    if (!m) return '';
     const map = {
       warning: { title: 'Amaran Akaun', icon: 'fa-triangle-exclamation', cls: 'is-warn', bg: '#fffbeb', border: '#fcd34d', color: '#92400e' },
       mute: { title: 'Akaun Di-Mute', icon: 'fa-volume-xmark', cls: 'is-mute', bg: '#fff7ed', border: '#fdba74', color: '#9a3412' },
@@ -1176,6 +1187,23 @@
     });
   }
 
+  document.addEventListener('click', (e) => {
+    if (!isAccountBanned()) return;
+    const btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+    if (!btn) return;
+    if (btn.closest('#ca-account-page') || btn.id === 'customer-auth-nav-btn') return;
+    const oc = String(btn.getAttribute('onclick') || '');
+    const cls = String(btn.className || '');
+    const txt = String(btn.textContent || '').toLowerCase();
+    const isBuy = /buyNow|openCheckout|startCheckout|submitOrder|confirmOrder|placeOrder/i.test(oc)
+      || /\b(buy-btn|checkout-btn|order-submit|btn-buy)\b/i.test(cls)
+      || /buy\s*now|beli\s*sekarang|teruskan\s*bayar|hantar\s*pesanan/i.test(txt);
+    if (!isBuy) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openAccountPage();
+  }, true);
+
   window.H4SXCustomerAuth = {
     signIn,
     signOut,
@@ -1185,6 +1213,7 @@
     recordOrder,
     openOrder,
     setOrderFilter,
+    isBanned: isAccountBanned,
     setTab: setModalTab,
     openAccountTab,
     getUser: () => currentCustomer,
