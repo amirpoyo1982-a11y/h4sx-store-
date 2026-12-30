@@ -697,10 +697,58 @@
     return ensureAccountPage();
   }
 
+  function renderSemakAutoHistory() {
+    const resEl = document.getElementById('order-search-result');
+    if (!resEl || !resEl.parentNode) return;
+    let box = document.getElementById('ca-oh-auto-history');
+    const allOrders = currentCustomer ? getCombinedOrders() : [];
+    const searchVal = String(document.getElementById('order-search-code')?.value || '').trim();
+    if (!currentCustomer || !allOrders.length || searchVal) {
+      if (box) box.hidden = true;
+      const emptyEl = resEl.querySelector('.oh-empty');
+      if (emptyEl) emptyEl.hidden = false;
+      return;
+    }
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ca-oh-auto-history';
+      box.className = 'ca-oh-auto-history';
+      resEl.parentNode.insertBefore(box, resEl.nextSibling);
+    }
+    const emptyEl = resEl.querySelector('.oh-empty');
+    if (emptyEl) emptyEl.hidden = true;
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="ca-orders-title" style="margin-bottom:8px;"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> History Akaun Anda (${allOrders.length})</div>
+      <div class="ca-orders-list">
+        ${allOrders.slice(0, 24).map(o => {
+          const live = liveOrderMap[o.id];
+          const id = esc(o.id);
+          const title = esc(live ? extractItemName(live) : (o.itemName || 'Pesanan H4SX'));
+          const totalNum = Number((live && live.total != null ? live.total : o.total) || 0);
+          const totalTxt = totalNum > 0 ? `RM${totalNum.toFixed(2)}` : '';
+          const dateTxt = formatShortDate((live && live.createdAt) || o.createdAt);
+          const meta = statusMeta((live && live.status) || o.status);
+          return `<button type="button" class="ca-order-chip" onclick="const inp=document.getElementById('order-search-code');if(inp){inp.value='${id}';inp.form?.requestSubmit?.();}">
+            <span class="ca-order-chip-main">
+              <strong>${title}</strong>
+              <small>${id}${dateTxt ? ' • ' + esc(dateTxt) : ''}${totalTxt ? ' • ' + esc(totalTxt) : ''}</small>
+            </span>
+            <span class="ca-order-chip-right">
+              <span class="ca-order-chip-status ${meta.cls}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i>${esc(meta.label)}</span>
+              <span class="ca-order-chip-cta">Semak <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </span>
+          </button>`;
+        }).join('')}
+      </div>
+    `;
+  }
+
   function renderModalTabs() {
     const modal = document.getElementById('order-history-modal');
     document.getElementById('ca-modal-tabs')?.remove();
     if (modal) modal.dataset.ohTab = 'track';
+    renderSemakAutoHistory();
   }
 
   function renderAccountPanel() {
