@@ -2,153 +2,258 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<title>H4SX STORE</title>
+<title>H4SX STORE – Intro Partikel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f0f8ff">
+<meta name="theme-color" content="#0a4fae">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{
-    height:100%;overflow:hidden;
-    font-family:Sora,system-ui,-apple-system,sans-serif;
-    background:#f4f9ff;
-    -webkit-tap-highlight-color:transparent;
-  }
-  #intro{
-    position:fixed;inset:0;
-    display:grid;place-items:center;
-    padding:24px;
-    cursor:pointer;
-    background:
-      radial-gradient(circle at 50% 25%, rgba(14,165,233,0.14), transparent 55%),
-      linear-gradient(180deg, #ffffff 0%, #f0f7ff 55%, #e6f2ff 100%);
-    transition:opacity .48s ease, transform .48s ease, visibility 0s .48s;
-  }
-  #intro.out{
-    opacity:0;
-    transform:scale(1.015);
-    visibility:hidden;
-    pointer-events:none;
-  }
-  .card{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    text-align:center;
-    gap:14px;
-    animation:enter .55s cubic-bezier(.22,.8,.24,1) both;
-  }
-  @keyframes enter{
-    from{opacity:0;transform:translateY(10px)}
-    to{opacity:1;transform:translateY(0)}
-  }
-  .mark{
-    width:58px;height:58px;
-    border-radius:18px;
-    display:grid;place-items:center;
-    background:linear-gradient(135deg,#06213c 0%,#0284c7 62%,#38bdf8 100%);
-    color:#fff;
-    font-size:22px;font-weight:800;letter-spacing:-0.03em;
-    box-shadow:0 16px 34px rgba(2,132,199,0.22);
-  }
-  .brand{
-    display:flex;flex-direction:column;gap:4px;
-  }
-  .brand strong{
-    font-size:clamp(30px, 7vw, 44px);
-    font-weight:800;
-    letter-spacing:-0.04em;
-    line-height:1;
-    color:#0a2239;
-  }
-  .brand span{
-    font-size:12px;
-    font-weight:700;
-    letter-spacing:.26em;
-    text-transform:uppercase;
-    color:#0284c7;
-  }
-  .tagline{
-    font-size:12.5px;
-    font-weight:600;
-    color:#5a758c;
-  }
-  .bar{
-    margin-top:6px;
-    width:180px;height:4px;
-    border-radius:999px;
-    background:rgba(2,132,199,0.14);
-    overflow:hidden;
-  }
-  .bar i{
-    display:block;
-    height:100%;
-    width:0;
-    border-radius:999px;
-    background:linear-gradient(90deg,#0284c7,#38bdf8);
-    animation:load 1.85s ease forwards;
-  }
-  @keyframes load{
-    to{width:100%}
-  }
-  .skip-btn{
-    position:fixed;
-    right:calc(20px + env(safe-area-inset-right,0px));
-    bottom:calc(20px + env(safe-area-inset-bottom,0px));
-    border:1px solid #cce3f5;
-    background:rgba(255,255,255,0.88);
-    color:#0a2239;
-    font:700 12px Sora,system-ui,sans-serif;
-    padding:8px 15px;
-    border-radius:999px;
-    cursor:pointer;
-    box-shadow:0 6px 18px rgba(10,34,57,0.08);
-    transition:background .18s ease, transform .18s ease;
-  }
-  .skip-btn:hover{background:#fff;transform:translateY(-1px)}
-  .skip-btn:active{transform:scale(.97)}
-  @media (prefers-reduced-motion: reduce){
-    .card,.bar i{animation:none}
-    .bar i{width:100%}
-  }
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0a4fae;font-family:Sora,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#intro{position:fixed;inset:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,#0a4fae 0%,#2b9cf0 60%,#8fd3ff 100%);will-change:opacity,transform}
+#intro.out{opacity:0;transform:scale(1.03);visibility:hidden;pointer-events:none;transition:opacity .65s ease,transform .65s ease,visibility 0s .65s}
+#fx{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform}
+.skip-btn{
+  position:fixed;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));
+  z-index:5;border:1px solid rgba(255,255,255,.42);background:rgba(10,42,94,.52);color:#fff;
+  font:700 12.5px Sora,system-ui,sans-serif;letter-spacing:.04em;padding:9px 18px;border-radius:999px;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  box-shadow:0 8px 22px rgba(5,32,78,.28);transition:background .2s ease,transform .2s ease,opacity .35s ease;
+}
+.skip-btn:hover{background:rgba(255,255,255,.26);transform:translateY(-1px)}
+.skip-btn:active{transform:scale(.96)}
+.skip-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#intro.out .skip-btn{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="intro" role="dialog" aria-label="H4SX STORE">
-  <div class="card">
-    <div class="mark" aria-hidden="true">H4</div>
-    <div class="brand">
-      <strong>h4sx</strong>
-      <span>Store</span>
-    </div>
-    <div class="tagline">Pantas &bull; Selamat &bull; Dipercayai</div>
-    <div class="bar" aria-hidden="true"><i></i></div>
-  </div>
-  <button id="skip-btn" class="skip-btn" type="button" aria-label="Skip intro">Masuk →</button>
+<div id="intro" role="dialog" aria-label="Intro H4SX STORE">
+  <canvas id="fx"></canvas>
+  <button id="skip-btn" class="skip-btn" type="button" aria-label="Skip intro">Skip →</button>
 </div>
 <script>
 (function(){
   const intro = document.getElementById('intro');
-  const skipBtn = document.getElementById('skip-btn');
-  let done = false;
+  const cv = document.getElementById('fx');
+  const ctx = cv.getContext('2d', { alpha: true });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a = 0, b = 1) => v < a ? a : (v > b ? b : v);
+  const DUR = 5000;
+  const COLS = ['#ffffff', '#d6f1ff', '#9fdcff', '#5cc6ff'];
+  const STORE_CHARS = ['S', 'T', 'O', 'R', 'E'];
+  let W = 0, H = 0, DPR = 1, fs = 120, raf = 0, T0 = 0, done = false;
+  let buckets = [[], [], [], []];
+  let storeFont = '', storeWidths = [], storeBaseW = 0, glowCanvas = null, glowSize = 0;
+
+  function size(){
+    W = innerWidth;
+    H = innerHeight;
+    // Cap DPR so phones render crisp without 4x-9x pixel overhead
+    DPR = W < 700 ? 1 : Math.min(1.5, devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fs = Math.min(W * 0.26, H * 0.32);
+
+    // Pre-measure STORE label once per resize
+    storeFont = `700 ${fs * 0.15}px Sora, system-ui, sans-serif`;
+    ctx.font = storeFont;
+    storeBaseW = 0;
+    storeWidths = STORE_CHARS.map(c => {
+      const w = ctx.measureText(c).width;
+      storeBaseW += w;
+      return w;
+    });
+
+    // Pre-render soft radial glow sprite once per resize
+    glowSize = Math.ceil(fs * 4.4);
+    glowCanvas = document.createElement('canvas');
+    glowCanvas.width = glowSize;
+    glowCanvas.height = glowSize;
+    const gc = glowCanvas.getContext('2d');
+    const half = glowSize / 2;
+    const gr = gc.createRadialGradient(half, half, 0, half, half, half);
+    gr.addColorStop(0, 'rgba(205,240,255,0.52)');
+    gr.addColorStop(0.5, 'rgba(175,228,255,0.18)');
+    gr.addColorStop(1, 'rgba(175,228,255,0)');
+    gc.fillStyle = gr;
+    gc.fillRect(0, 0, glowSize, glowSize);
+  }
+
+  function buildParticles(){
+    const oc = document.createElement('canvas');
+    oc.width = W;
+    oc.height = H;
+    const o = oc.getContext('2d');
+    o.fillStyle = '#fff';
+    o.font = `800 ${fs}px Sora, system-ui, sans-serif`;
+    o.textAlign = 'center';
+    o.textBaseline = 'middle';
+    o.fillText('h4sx', W / 2, H * 0.46);
+    const d = o.getImageData(0, 0, W, H).data;
+    const st = W < 700 ? 7 : 6;
+    const cx = W / 2, cy = H * 0.46, R = Math.max(W, H);
+    buckets = [[], [], [], []];
+    for (let y = 0; y < H; y += st){
+      for (let x = 0; x < W; x += st){
+        if (d[(y * W + x) * 4 + 3] > 128){
+          const a = rnd(0, 6.28318), r = R * rnd(0.58, 1.05);
+          const sx = cx + Math.cos(a) * r;
+          const sy = cy + Math.sin(a) * r;
+          const tx = x, ty = y;
+          const dx = tx - cx, dy = ty - cy;
+          const ang = Math.atan2(dy, dx);
+          const ci = Math.floor(Math.random() * 4);
+          buckets[ci].push({
+            tx, ty,
+            ox: sx - tx, oy: sy - ty,
+            dd: Math.hypot(dx, dy),
+            ca: Math.cos(ang), sa: Math.sin(ang),
+            d: rnd(0, 920),
+            dir: Math.random() < 0.5 ? -1 : 1,
+            ph: rnd(0, 6.28318),
+            z: W < 700 ? rnd(3.2, 5.2) : rnd(2.8, 4.6),
+            sp: rnd(220, 760)
+          });
+        }
+      }
+    }
+  }
+
   function notifyEnter(){
     try { window.parent.postMessage({ type: 'h4sx-intro-enter' }, '*'); } catch (e) {}
   }
+
   function finish(){
     if (done) return;
     done = true;
     intro.classList.add('out');
     notifyEnter();
+    setTimeout(() => cancelAnimationFrame(raf), 700);
   }
-  const timer = setTimeout(finish, 2000);
-  if (skipBtn) skipBtn.addEventListener('click', e => { e.stopPropagation(); clearTimeout(timer); finish(); });
-  intro.addEventListener('click', () => { clearTimeout(timer); finish(); });
-  document.addEventListener('keydown', e => {
+
+  function frame(t){
+    const cx = W / 2, cy = H * 0.46;
+    const maxR = Math.max(W, H);
+
+    // Pre-rendered glow sprite (super cheap drawImage)
+    const gl = clamp((t - 1400) / 1400) * (t > 4050 ? clamp(1 - (t - 4050) / 600) : 1);
+    if (gl > 0.01 && glowCanvas){
+      ctx.globalAlpha = gl;
+      ctx.drawImage(glowCanvas, cx - glowSize / 2, cy - glowSize / 2);
+      ctx.globalAlpha = 1;
+    }
+
+    const wr = t > 2550 ? (t - 2550) * 1.55 : -1;
+    const isExplode = t > 4050;
+    const tt = isExplode ? (t - 4050) / 1000 : 0;
+    const fadeOut = isExplode ? clamp(1 - tt / 0.85) : 1;
+
+    // Group by color bucket: only 4 fillStyle changes per frame
+    for (let c = 0; c < 4; c++){
+      const list = buckets[c];
+      if (!list.length) continue;
+      ctx.fillStyle = COLS[c];
+      for (let i = 0; i < list.length; i++){
+        const p = list[i];
+        const u = clamp((t - p.d) / 1550);
+        const inv = 1 - u;
+        const k = inv * inv * inv; // eOut cubic inline
+        let x = p.tx, y = p.ty;
+        if (k > 0.0005){
+          const a = k * 2.5 * p.dir;
+          const cosA = Math.cos(a), sinA = Math.sin(a);
+          x += (p.ox * cosA - p.oy * sinA) * k;
+          y += (p.ox * sinA + p.oy * cosA) * k;
+        } else {
+          x += Math.sin(t * 0.003 + p.ph) * 1.05;
+          y += Math.cos(t * 0.0026 + p.ph) * 1.05;
+        }
+        if (wr > 0){
+          const df = Math.abs(p.dd - wr);
+          if (df < 70){
+            const f = (1 - df / 70) * 15;
+            x += p.ca * f;
+            y += p.sa * f;
+          }
+        }
+        if (isExplode){
+          const mult = p.sp * tt * (1 + tt);
+          x += p.ca * mult;
+          y += p.sa * mult - 55 * tt;
+        }
+        const al = (u < 0.34 ? u * 2.94 : 1) * fadeOut;
+        if (al <= 0.02) continue;
+        ctx.globalAlpha = al;
+        ctx.fillRect(x, y, p.z, p.z);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    if (wr > 0 && wr < maxR){
+      ctx.strokeStyle = `rgba(255,255,255,${0.48 * (1 - wr / maxR)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, wr, 0, 6.28318);
+      ctx.stroke();
+    }
+
+    const sa = clamp((t - 2700) / 750) * (isExplode ? clamp(1 - tt / 0.5) : 1);
+    if (sa > 0.01){
+      const sp = fs * 0.12 + (1 - sa) * fs * 0.28;
+      ctx.globalAlpha = sa;
+      ctx.fillStyle = '#fff';
+      ctx.font = storeFont;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      let sx = cx - (storeBaseW + sp * (STORE_CHARS.length - 1)) / 2;
+      const sy = cy + fs * 0.62;
+      for (let i = 0; i < STORE_CHARS.length; i++){
+        ctx.fillText(STORE_CHARS[i], sx, sy);
+        sx += storeWidths[i] + sp;
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function loop(now){
+    if (done) return;
+    const t = now - T0;
+    ctx.clearRect(0, 0, W, H);
+    frame(t);
+    if (t >= DUR){ finish(); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  let resizeTimer = 0;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { size(); buildParticles(); }, 120);
+  });
+
+  const skipBtn = document.getElementById('skip-btn');
+  if (skipBtn) skipBtn.addEventListener('click', e => { e.stopPropagation(); finish(); });
+  intro.addEventListener('click', finish);
+  intro.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape'){
-      e.preventDefault(); clearTimeout(timer); finish();
+      e.preventDefault();
+      finish();
     }
   });
+
+  if (reduce){
+    finish();
+    return;
+  }
+
+  const start = () => {
+    size();
+    buildParticles();
+    T0 = performance.now();
+    raf = requestAnimationFrame(loop);
+  };
+  (document.fonts && document.fonts.load ? document.fonts.load('800 120px Sora').catch(() => {}) : Promise.resolve()).then(start);
 })();
 </script>
 </body>
