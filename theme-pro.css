@@ -3382,74 +3382,292 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   }
 }
 
-/* Desktop full-width layout: stretch status bar, header, tabs & content across desktop viewport */
+/* Desktop clean & calm layout: centered container, quieter chrome & generous breathing room */
 @media (min-width: 1024px) {
+  /* Calm background without busy dot grid */
+  html,
+  body {
+    background-color: #f4f7fb !important;
+    background-image:
+      radial-gradient(900px 360px at 14% -4%, rgba(56, 189, 248, 0.10), transparent 60%),
+      radial-gradient(800px 320px at 88% 6%, rgba(20, 184, 166, 0.06), transparent 58%) !important;
+    background-size: auto, auto !important;
+  }
+
+  /* Centered reading container instead of edge-to-edge stretch */
   .wrap,
   .market-layout-v2 .wrap {
     width: 100% !important;
-    max-width: none !important;
-    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+    max-width: 1240px !important;
+    margin-inline: auto !important;
+    padding-inline: 24px !important;
     box-sizing: border-box !important;
   }
+
+  /* Slim single-row Status Kedai bar (no giant pulsing halo) */
   .business-hours-bar {
-    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+    padding: 8px 24px 4px !important;
+    background: transparent !important;
   }
   .business-hours-bar .bh-inner {
     width: 100% !important;
-    max-width: none !important;
-    margin-inline: 0 !important;
+    max-width: 1192px !important;
+    min-height: 44px !important;
+    margin-inline: auto !important;
+    padding: 6px 12px !important;
+    gap: 10px !important;
+    border-radius: 12px !important;
+    border: 1px solid #dde8f2 !important;
+    background: rgba(255, 255, 255, 0.88) !important;
+    box-shadow: 0 2px 10px rgba(6, 24, 44, 0.03) !important;
+  }
+  .business-hours-bar .bh-icon {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    padding: 3px !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    background: #f0f9ff !important;
+  }
+  .business-hours-bar .bh-icon::before,
+  .business-hours-bar .bh-icon::after {
+    display: none !important;
+  }
+  .business-hours-bar .bh-icon img.bh-emoji-anim {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+  }
+  .business-hours-bar .bh-text {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+  }
+  .business-hours-bar .bh-eyebrow {
+    display: none !important;
+  }
+  .business-hours-bar .bh-title-row {
+    margin-top: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .business-hours-bar .bh-title {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+  }
+  .business-hours-bar .bh-live-time {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+  .business-hours-bar .bh-desc {
+    margin-top: 0 !important;
+    font-size: 11.5px !important;
+    color: #5b7288 !important;
+  }
+  .business-hours-bar .bh-status {
+    padding: 4px 10px !important;
+    font-size: 10.5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Clean, aligned navbar */
+  .site-header-nav-wrap {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border-bottom: 1px solid #e2ecf5 !important;
+    box-shadow: 0 4px 16px rgba(6, 24, 44, 0.03) !important;
   }
   .nav-inner {
     width: 100% !important;
-    max-width: none !important;
-    gap: 24px !important;
-    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+    max-width: 1240px !important;
+    margin-inline: auto !important;
+    gap: 18px !important;
+    padding-inline: 24px !important;
     box-sizing: border-box !important;
   }
   #main-nav .nav-store-search {
-    max-width: 680px !important;
+    max-width: 480px !important;
+    background: #f5f9fd !important;
+    border-color: #d8e5f1 !important;
+    box-shadow: none !important;
   }
+
+  /* Flat, quiet tab bar (removes 9 heavy bordered pill boxes & shadows) */
   .storefront-tabs {
     width: 100% !important;
-    max-width: none !important;
-    padding-inline: clamp(18px, 2.2vw, 32px) !important;
+    max-width: 1240px !important;
+    margin-inline: auto !important;
+    gap: 4px !important;
+    padding: 6px 24px 8px !important;
+    min-height: 0 !important;
+    justify-content: flex-start !important;
     box-sizing: border-box !important;
   }
+  .storefront-tabs button {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 10px !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: #3a546d !important;
+  }
+  .storefront-tabs button:hover {
+    transform: none !important;
+    background: #eef6fc !important;
+    color: #0284c7 !important;
+  }
+  .storefront-tabs button .tab-emoji img,
+  .storefront-tabs button .tab-emoji picture {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  /* Clean promo hero */
   .market-layout-v2 .promo-hero {
     width: 100% !important;
     max-width: none !important;
   }
-  #home-view .hero-desc {
-    max-width: 720px !important;
-    margin-bottom: 14px !important;
+
+  /* Calmer, balanced Hero */
+  #home-view {
+    padding-top: 22px !important;
   }
   #home-view .hero {
-    padding: 22px 30px !important;
-    gap: 26px !important;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr) !important;
+    padding: 36px 40px !important;
+    gap: 36px !important;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr) !important;
+    border-radius: 24px !important;
+    border: 1px solid #d4e8f7 !important;
+    box-shadow: 0 12px 32px rgba(14, 165, 233, 0.08) !important;
+  }
+  #home-view .hero-eyebrow {
+    margin-bottom: 12px !important;
+    padding: 5px 11px !important;
+    box-shadow: none !important;
+  }
+  #home-view .hero-h1 {
+    font-size: clamp(2rem, 2.7vw, 2.65rem) !important;
+    line-height: 1.08 !important;
+    margin-bottom: 12px !important;
+  }
+  #home-view .hero-desc {
+    max-width: 520px !important;
+    font-size: 14.5px !important;
+    margin-bottom: 20px !important;
+  }
+  /* Inline clean stats separated by subtle dividers instead of heavy boxes */
+  #home-view .hero-stats {
+    gap: 0 !important;
+    margin-bottom: 22px !important;
+    align-items: center !important;
+  }
+  #home-view .hero-stats .hstat {
+    min-width: 0 !important;
+    padding: 2px 20px 2px 0 !important;
+    margin-right: 20px !important;
+    border: 0 !important;
+    border-right: 1px solid #cbe2f2 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #home-view .hero-stats .hstat:last-child {
+    border-right: 0 !important;
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
+  #home-view .hero-stats .hstat-n {
+    font-size: 20px !important;
+  }
+  #home-view .hero-stats .hstat-l {
+    font-size: 11px !important;
+  }
+  #home-view .hero-cta-row {
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+  }
+  #home-view .hero-cta-row .btn-primary,
+  #home-view .hero-cta-row .btn-ghost {
+    padding: 11px 18px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+  }
+  #home-view .hero-cta-row .btn-primary {
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.22) !important;
+  }
+  /* Hide duplicate clock pill on desktop (live time already in Status Kedai bar) */
+  #home-view div:has(> #datetime-display) {
+    display: none !important;
   }
   #home-view .hero-vid,
   #hero-vid-box {
     aspect-ratio: auto !important;
-    height: 320px !important;
-    max-height: 320px !important;
+    height: 300px !important;
+    max-height: 300px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 14px 32px rgba(14, 165, 233, 0.14) !important;
   }
-  #home-view .hero-h1 {
-    font-size: clamp(1.9rem, 2.8vw, 2.55rem) !important;
-    margin-bottom: 10px !important;
+  /* Quiet highlight strip under hero video */
+  #home-view .hero-highlights {
+    gap: 14px !important;
+    margin-top: 12px !important;
   }
-  #home-view .hero-stats {
-    margin-bottom: 16px !important;
+  #home-view .hero-highlight {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 4px 2px !important;
+    font-size: 12px !important;
+    color: #4a657f !important;
   }
-  #home-view .hero-cta-row {
-    gap: 8px !important;
-    flex-wrap: nowrap !important;
+  #home-view .hero-highlight i {
+    width: 24px !important;
+    height: 24px !important;
+    flex-basis: 24px !important;
+    font-size: 11px !important;
   }
-  #home-view .hero-cta-row .btn-primary,
-  #home-view .hero-cta-row .btn-ghost {
-    padding-inline: 14px !important;
-    font-size: 13px !important;
-    white-space: nowrap !important;
+
+  /* Open vertical rhythm instead of harsh horizontal lines between boxed cards */
+  #home-view > .div {
+    height: 0 !important;
+    background: transparent !important;
+    margin: 28px 0 !important;
+  }
+
+  /* Softer, calmer section containers */
+  #shop-section,
+  #guide,
+  #why-h4sx,
+  #home-top-reviews,
+  #faq {
+    padding: 28px 32px !important;
+    border-radius: 22px !important;
+    border: 1px solid #dfeaf4 !important;
+    box-shadow: 0 4px 20px rgba(6, 24, 44, 0.03) !important;
+    margin-bottom: 0 !important;
+  }
+  #guide {
+    margin-bottom: 28px !important;
+  }
+  /* Flatten nested cards inside Guide & Why H4SX to reduce visual clutter */
+  #guide .step,
+  #why-h4sx .trust-card-v2 {
+    background: #f8fbff !important;
+    border: 1px solid #e4eef7 !important;
+    box-shadow: none !important;
+    border-radius: 16px !important;
+  }
+  #guide .step-bg-num {
+    display: none !important;
+  }
+  #home-cta-band.home-cta-band {
+    margin-top: 28px !important;
+    border-radius: 22px !important;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.09) !important;
   }
 }
 
@@ -3475,9 +3693,16 @@ footer.h4ft {
 }
 @media (min-width: 1024px) {
   footer.h4ft {
-    margin-left: calc(-1 * clamp(18px, 2.2vw, 32px)) !important;
-    margin-right: calc(-1 * clamp(18px, 2.2vw, 32px)) !important;
-    padding-bottom: 84px !important;
+    width: 100% !important;
+    margin-top: 32px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border-radius: 22px 22px 0 0 !important;
+    border: 1px solid #dfeaf4 !important;
+    border-bottom: 0 !important;
+    padding-left: 36px !important;
+    padding-right: 36px !important;
+    padding-bottom: 72px !important;
   }
 }
 @media (max-width: 640px) {
