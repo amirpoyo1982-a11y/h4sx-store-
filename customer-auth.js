@@ -10,6 +10,8 @@
   let currentCustomer = null;
   let boundAuth = false;
   let cachedOrders = [];
+  let matchedHistoryOrders = [];
+  let matchedHistorySeq = 0;
   let cachedProfile = { fullName: '', phone: '', username: '', birthday: '' };
   let liveOrderMap = {};
   let customerOrdersRef = null;
@@ -76,6 +78,115 @@
       const raw = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
       return Array.isArray(raw?.[uid]) ? raw[uid] : [];
     } catch { return []; }
+  }
+
+  function getCombinedOrders() {
+    const map = {};
+    matchedHistoryOrders.forEach(o => { if (o && o.id) map[o.id] = o; });
+    cachedOrders.forEach(o => { if (o && o.id) map[o.id] = { ...(map[o.id] || {}), ...o }; });
+    return Object.values(map).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  }
+
+  function parseHistoryAmount(val) {
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    const cleaned = String(val || '').replace(/[^\d.,]/g, '').replace(/,/g, '');
+    const n = parseFloat(cleaned);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function parseHistoryTimestamp(val) {
+    if (!val) return 0;
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (typeof val.toDate === 'function') {
+      const d = val.toDate();
+      return d && !Number.isNaN(d.getTime()) ? d.getTime() : 0;
+    }
+    const d = new Date(val);
+    return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+
+  async function syncMatchedHistory() {
+    const user = currentCustomer;
+    if (!user || typeof db === 'undefined' || !db) return;
+    if (typeof phoneLookupId !== 'function' && typeof usernameLookupId !== 'function') return;
+
+    const seq = ++matchedHistorySeq;
+    const phone = cachedProfile.phone || '';
+    const nameCandidates = Array.from(new Set([
+      cachedProfile.username || '',
+      cachedProfile.fullName || '',
+      user.displayName || ''
+    ].map(s => String(s || '').trim()).filter(Boolean)));
+
+    try {
+      const lookupIds = new Set();
+      if (phone && typeof phoneLookupId === 'function') {
+        const pid = await phoneLookupId(phone);
+        if (pid) lookupIds.add(pid);
+      }
+      if (typeof usernameLookupId === 'function') {
+        for (const cand of nameCandidates) {
+          const uid = await usernameLookupId(cand);
+          if (uid) lookupIds.add(uid);
+        }
+      }
+      if (!lookupIds.size || seq !== matchedHistorySeq) {
+        if (seq === matchedHistorySeq) {
+          matchedHistoryOrders = [];
+          renderModalTabs();
+          renderAccountPanel();
+        }
+        return;
+      }
+
+      const codeSet = new Set();
+      const lookupSnaps = await Promise.all(
+        [...lookupIds].map(id => db.collection('order_lookups').doc(id).get().catch(() => null))
+      );
+      lookupSnaps.forEach(snap => {
+        if (snap && snap.exists && Array.isArray(snap.data()?.orderCodes)) {
+          snap.data().orderCodes.forEach(c => {
+            const code = String(c || '').trim().toUpperCase();
+            if (code) codeSet.add(code);
+          });
+        }
+      });
+
+      if (!codeSet.size || seq !== matchedHistorySeq) {
+        if (seq === matchedHistorySeq) {
+          matchedHistoryOrders = [];
+          renderModalTabs();
+          renderAccountPanel();
+        }
+        return;
+      }
+
+      const orderSnaps = await Promise.all(
+        [...codeSet].slice(0, 30).map(code => db.collection('orders').doc(code).get().catch(() => null))
+      );
+      if (seq !== matchedHistorySeq) return;
+
+      matchedHistoryOrders = orderSnaps
+        .filter(snap => snap && snap.exists)
+        .map(snap => {
+          const d = snap.data() || {};
+          return {
+            id: String(snap.id || d.code || '').trim().toUpperCase(),
+            itemName: String(d.item || d.product || d.title || 'Pesanan H4SX').slice(0, 120),
+            total: parseHistoryAmount(d.total ?? d.price ?? d.amount ?? 0),
+            status: String(d.status || 'Dalam proses').slice(0, 60),
+            createdAt: parseHistoryTimestamp(d.purchasedAt || d.createdAt || d.updatedAt),
+            source: 'manual'
+          };
+        })
+        .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+      renderNavButton();
+      renderModalTabs();
+      renderAccountPanel();
+    } catch {
+      // Ignore silent lookup errors
+    }
   }
 
   function writeLocalOrders(uid, list) {
@@ -232,6 +343,7 @@
       try { localStorage.removeItem('h4sx_customer_logged_in'); } catch {}
       currentCustomer = null;
       cachedOrders = [];
+      matchedHistoryOrders = [];
       cachedProfile = { fullName: '', phone: '', username: '', birthday: '' };
       liveOrderMap = {};
       activeModalTab = 'track';
@@ -280,6 +392,7 @@
 
     // Immediately sync into open Buy Now form if present
     applyProfileToOrderForm();
+    syncMatchedHistory();
 
     if (saveBtn) {
       saveBtn.disabled = true;
@@ -412,6 +525,7 @@
         if (userEl && document.activeElement !== userEl) userEl.value = cachedProfile.username || '';
         if (bdayEl && document.activeElement !== bdayEl) bdayEl.value = cachedProfile.birthday || '';
       }
+      syncMatchedHistory();
     }, () => {});
 
     customerOrdersRef = rtdb.ref(`store/customers/${user.uid}/orders`);
@@ -439,7 +553,13 @@
   function openOrder(orderId) {
     const id = String(orderId || '').trim().toUpperCase();
     if (!id) return;
-    const saved = cachedOrders.find(o => o.id === id);
+    const allOrders = getCombinedOrders();
+    const saved = allOrders.find(o => o.id === id);
+    if (saved && saved.source === 'manual') {
+      const inp = document.getElementById('order-search-code');
+      if (inp) { inp.value = id; setModalTab('track'); inp.form?.requestSubmit?.(); }
+      return;
+    }
     if (saved && saved.deliveryToken) {
       try {
         if (!localStorage.getItem(ACCESS_PREFIX + id)) {
@@ -543,8 +663,9 @@
     }
     tabs.hidden = false;
     modal.dataset.ohTab = activeModalTab;
-    const countBadge = currentCustomer && cachedOrders.length
-      ? `<span class="ca-tab-count">${cachedOrders.length}</span>`
+    const combinedOrders = getCombinedOrders();
+    const countBadge = currentCustomer && combinedOrders.length
+      ? `<span class="ca-tab-count">${combinedOrders.length}</span>`
       : '';
     const dot = currentCustomer ? `<span class="ca-tab-dot" aria-hidden="true"></span>` : '';
     const accountLabel = currentCustomer ? 'Akaun Saya' : 'Log Masuk';
@@ -599,8 +720,10 @@
     const prefUsername = esc(cachedProfile.username || '');
     const prefBirthday = esc(cachedProfile.birthday || '');
 
+    const allOrders = getCombinedOrders();
+
     // Compute total spend (excluding cancelled/refunded orders)
-    const totalSpend = cachedOrders.reduce((sum, o) => {
+    const totalSpend = allOrders.reduce((sum, o) => {
       const live = liveOrderMap[o.id];
       const meta = statusMeta((live && live.status) || o.status);
       if (meta.cls === 'is-cancel') return sum;
@@ -609,14 +732,14 @@
     }, 0);
     const totalSpendTxt = `RM${totalSpend.toFixed(2)}`;
     const joinRaw = currentCustomer.metadata?.creationTime
-      || (cachedOrders.length ? cachedOrders[cachedOrders.length - 1]?.createdAt : 0);
+      || (allOrders.length ? allOrders[allOrders.length - 1]?.createdAt : 0);
     const joinDateTxt = esc(formatFullDate(joinRaw));
 
     let ordersHtml = '';
-    if (cachedOrders.length) {
+    if (allOrders.length) {
       ordersHtml = `<div class="ca-orders-list">
-        <div class="ca-orders-title"><i class="fa-solid fa-box-archive"></i> Order &amp; Proses Saya (${cachedOrders.length})</div>
-        ${cachedOrders.slice(0, 12).map(o => {
+        <div class="ca-orders-title"><i class="fa-solid fa-box-archive"></i> Order &amp; Proses Saya (${allOrders.length})</div>
+        ${allOrders.slice(0, 12).map(o => {
           const live = liveOrderMap[o.id];
           const id = esc(o.id);
           const title = esc(live ? extractItemName(live) : (o.itemName || 'Pesanan H4SX'));
@@ -680,7 +803,7 @@
         </div>
         <div class="ca-stat-box">
           <span class="ca-stat-label"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Jumlah Order</span>
-          <strong class="ca-stat-val">${cachedOrders.length}</strong>
+          <strong class="ca-stat-val">${allOrders.length}</strong>
         </div>
         <div class="ca-stat-box">
           <span class="ca-stat-label"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Ahli Sejak</span>
@@ -754,7 +877,8 @@
     btn.hidden = false;
     if (currentCustomer) {
       const name = esc(cachedProfile.fullName || currentCustomer.displayName || 'Pelanggan');
-      const sub = cachedOrders.length > 0 ? `${cachedOrders.length} order • Profil & proses` : 'Urus profil & order saya';
+      const totalCount = getCombinedOrders().length;
+      const sub = totalCount > 0 ? `${totalCount} order • Profil & proses` : 'Urus profil & order saya';
       const ava = currentCustomer.photoURL
         ? `<img src="${esc(currentCustomer.photoURL)}" alt="" class="ca-nav-ava" referrerpolicy="no-referrer">`
         : `<i class="fa-solid fa-circle-user"></i>`;
@@ -812,6 +936,7 @@
         }
         stopCustomerListeners();
         cachedOrders = [];
+        matchedHistoryOrders = [];
         cachedProfile = { fullName: '', phone: '', username: '', birthday: '' };
         liveOrderMap = {};
       }
