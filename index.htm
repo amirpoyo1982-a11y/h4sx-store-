@@ -229,7 +229,7 @@
 <!-- NAV -->
 <nav id="main-nav">
   <div class="nav-inner">
-    <button class="nav-brand" onclick="showHome()">
+    <button class="nav-brand" onclick="if(window.location.search||window.location.hash)history.replaceState(null,'',window.location.pathname||'/');showHome()">
       <div class="nav-logo"><img id="market-logo" src="https://res.cloudinary.com/grla0hla/image/upload/v1797855782/image-removebg_r14zsp.png" alt="H4SX" decoding="async" fetchpriority="high"></div>
       <span class="nav-wordmark">H4SX STORE</span>
     </button>
