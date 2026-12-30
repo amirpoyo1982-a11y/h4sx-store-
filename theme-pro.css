@@ -3420,5 +3420,52 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   }
   #home-view .hero-desc {
     max-width: 720px !important;
+    margin-bottom: 14px !important;
+  }
+  #home-view .hero {
+    padding: 22px 30px !important;
+    gap: 26px !important;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr) !important;
+  }
+  #home-view .hero-vid,
+  #hero-vid-box {
+    aspect-ratio: auto !important;
+    height: 320px !important;
+    max-height: 320px !important;
+  }
+  #home-view .hero-h1 {
+    font-size: clamp(1.9rem, 2.8vw, 2.55rem) !important;
+    margin-bottom: 10px !important;
+  }
+  #home-view .hero-stats {
+    margin-bottom: 16px !important;
+  }
+}
+
+/* Full-bleed edge-to-edge footer on PC and mobile */
+.wrap:has(footer.h4ft) {
+  padding-bottom: 0 !important;
+}
+footer.h4ft {
+  width: 100vw !important;
+  max-width: none !important;
+  margin-left: calc(50% - 50vw) !important;
+  margin-right: calc(50% - 50vw) !important;
+  margin-bottom: 0 !important;
+  border-radius: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  padding-left: clamp(18px, 2.4vw, 40px) !important;
+  padding-right: clamp(18px, 2.4vw, 40px) !important;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+}
+@media (max-width: 640px) {
+  footer.h4ft {
+    border-radius: 0 !important;
+    padding-top: 28px !important;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
   }
 }
