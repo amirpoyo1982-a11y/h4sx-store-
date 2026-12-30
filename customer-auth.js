@@ -556,8 +556,11 @@
     const allOrders = getCombinedOrders();
     const saved = allOrders.find(o => o.id === id);
     if (saved && saved.source === 'manual') {
+      closeAccountPage();
       const inp = document.getElementById('order-search-code');
-      if (inp) { inp.value = id; setModalTab('track'); inp.form?.requestSubmit?.(); }
+      if (typeof openOrderHistory === 'function') openOrderHistory();
+      else document.getElementById('order-history-modal')?.classList.add('show');
+      if (inp) { inp.value = id; inp.form?.requestSubmit?.(); }
       return;
     }
     if (saved && saved.deliveryToken) {
@@ -575,18 +578,37 @@
     }
   }
 
+  function openAccountPage() {
+    const els = ensureAccountPage();
+    if (!els) return;
+    document.getElementById('order-history-modal')?.classList.remove('show');
+    renderAccountPanel();
+    els.page.classList.add('is-open');
+    els.page.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('ca-page-open');
+  }
+
+  function closeAccountPage() {
+    const page = document.getElementById('ca-account-page');
+    if (!page) return;
+    page.classList.remove('is-open');
+    page.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('ca-page-open');
+  }
+
   function setModalTab(tab) {
-    activeModalTab = tab === 'account' ? 'account' : 'track';
+    if (tab === 'account') {
+      openAccountPage();
+      return;
+    }
+    closeAccountPage();
+    activeModalTab = 'track';
     const modal = document.getElementById('order-history-modal');
-    if (modal) modal.dataset.ohTab = activeModalTab;
-    renderModalTabs();
-    if (activeModalTab === 'account') renderAccountPanel();
+    if (modal) modal.dataset.ohTab = 'track';
   }
 
   function openAccountTab() {
-    if (typeof openOrderHistory === 'function') openOrderHistory();
-    else document.getElementById('order-history-modal')?.classList.add('show');
-    setModalTab('account');
+    openAccountPage();
   }
 
   function statusMeta(rawStatus) {
@@ -619,64 +641,59 @@
     catch { return '—'; }
   }
 
-  function ensureModalTabsAndPanel() {
-    const modal = document.getElementById('order-history-modal');
-    const card = modal?.querySelector('.oh-modal-card');
-    const body = modal?.querySelector('.oh-body');
-    if (!modal || !card || !body) return null;
-
-    if (!modal.dataset.ohTab) modal.dataset.ohTab = activeModalTab;
-
-    let tabs = document.getElementById('ca-modal-tabs');
-    if (!tabs) {
-      tabs = document.createElement('div');
-      tabs.id = 'ca-modal-tabs';
-      tabs.className = 'ca-modal-tabs';
-      tabs.setAttribute('role', 'tablist');
-      card.insertBefore(tabs, body);
+  function ensureAccountPage() {
+    let page = document.getElementById('ca-account-page');
+    if (!page) {
+      page = document.createElement('div');
+      page.id = 'ca-account-page';
+      page.className = 'ca-account-page';
+      page.setAttribute('aria-hidden', 'true');
+      page.innerHTML = `
+        <div class="ca-page-topbar">
+          <div class="ca-page-topbar-inner">
+            <button type="button" class="ca-page-back" id="ca-page-close-btn" aria-label="Tutup Akaun Saya">
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Kembali</span>
+            </button>
+            <strong class="ca-page-title"><i class="fa-solid fa-circle-user" aria-hidden="true"></i> Akaun Saya</strong>
+            <button type="button" class="ca-page-track" id="ca-page-track-btn">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Semak Order</span>
+            </button>
+          </div>
+        </div>
+        <div class="ca-page-scroll">
+          <div class="ca-page-container">
+            <div id="ca-account-panel" class="ca-tab-panel"></div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(page);
+      page.querySelector('#ca-page-close-btn')?.addEventListener('click', closeAccountPage);
+      page.querySelector('#ca-page-track-btn')?.addEventListener('click', () => {
+        closeAccountPage();
+        if (typeof openOrderHistory === 'function') openOrderHistory();
+        else document.getElementById('order-history-modal')?.classList.add('show');
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && page.classList.contains('is-open')) closeAccountPage();
+      });
     }
-
-    let panel = document.getElementById('ca-account-panel');
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.id = 'ca-account-panel';
-      panel.className = 'ca-tab-panel';
-      panel.setAttribute('role', 'tabpanel');
-      body.insertBefore(panel, body.firstChild);
-    }
-
-    // Remove legacy stacked card if present
+    const panel = page.querySelector('#ca-account-panel');
+    // Remove legacy merged tab bar / card inside #order-history-modal
+    document.getElementById('ca-modal-tabs')?.remove();
     document.getElementById('customer-auth-oh-card')?.remove();
+    const modal = document.getElementById('order-history-modal');
+    if (modal) modal.dataset.ohTab = 'track';
+    return { page, panel };
+  }
 
-    return { modal, tabs, panel };
+  function ensureModalTabsAndPanel() {
+    return ensureAccountPage();
   }
 
   function renderModalTabs() {
-    const els = ensureModalTabsAndPanel();
-    if (!els) return;
-    const { modal, tabs } = els;
-    const auth = getAuth();
-    if (isAdminUser(auth?.currentUser)) {
-      tabs.hidden = true;
-      modal.dataset.ohTab = 'track';
-      return;
-    }
-    tabs.hidden = false;
-    modal.dataset.ohTab = activeModalTab;
-    const combinedOrders = getCombinedOrders();
-    const countBadge = currentCustomer && combinedOrders.length
-      ? `<span class="ca-tab-count">${combinedOrders.length}</span>`
-      : '';
-    const dot = currentCustomer ? `<span class="ca-tab-dot" aria-hidden="true"></span>` : '';
-    const accountLabel = currentCustomer ? 'Akaun Saya' : 'Log Masuk';
-    tabs.innerHTML = `
-      <button type="button" role="tab" aria-selected="${activeModalTab === 'track'}" class="ca-tab-btn${activeModalTab === 'track' ? ' is-active' : ''}" onclick="window.H4SXCustomerAuth?.setTab('track')">
-        <i class="fa-solid fa-magnifying-glass"></i><span>Semak Order</span>
-      </button>
-      <button type="button" role="tab" aria-selected="${activeModalTab === 'account'}" class="ca-tab-btn${activeModalTab === 'account' ? ' is-active' : ''}" onclick="window.H4SXCustomerAuth?.setTab('account')">
-        ${currentCustomer ? '<i class="fa-solid fa-circle-user"></i>' : '<i class="fa-brands fa-google"></i>'}<span>${accountLabel}</span>${dot}${countBadge}
-      </button>
-    `;
+    const modal = document.getElementById('order-history-modal');
+    document.getElementById('ca-modal-tabs')?.remove();
+    if (modal) modal.dataset.ohTab = 'track';
   }
 
   function renderAccountPanel() {

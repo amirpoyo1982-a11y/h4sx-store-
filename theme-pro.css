@@ -2776,7 +2776,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
 .ca-google-icon {
   color: #0284c7;
 }
-#order-history-modal .ca-oh-card {
+:is(#order-history-modal, #ca-account-page) .ca-oh-card {
   padding: 12px 14px;
   border-radius: 17px;
   border: 1px solid #cce3f6;
@@ -2785,18 +2785,18 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   display: grid;
   gap: 10px;
 }
-#order-history-modal .ca-oh-card.is-signed-in {
+:is(#order-history-modal, #ca-account-page) .ca-oh-card.is-signed-in {
   border-color: #bbf7d0;
   background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
 }
-#order-history-modal .ca-oh-row {
+:is(#order-history-modal, #ca-account-page) .ca-oh-row {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 11px;
   align-items: center;
 }
-#order-history-modal .ca-oh-badge,
-#order-history-modal .ca-oh-ava {
+:is(#order-history-modal, #ca-account-page) .ca-oh-badge,
+:is(#order-history-modal, #ca-account-page) .ca-oh-ava {
   width: 40px;
   height: 40px;
   border-radius: 12px;
@@ -2808,24 +2808,24 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   font-size: 17px;
   border: 1px solid #bae6fd;
 }
-#order-history-modal .ca-oh-ava {
+:is(#order-history-modal, #ca-account-page) .ca-oh-ava {
   border-radius: 50%;
   border-color: #86efac;
   background: #dcfce7;
   color: #15803d;
 }
-#order-history-modal .ca-oh-ava img {
+:is(#order-history-modal, #ca-account-page) .ca-oh-ava img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
-#order-history-modal .ca-oh-info {
+:is(#order-history-modal, #ca-account-page) .ca-oh-info {
   min-width: 0;
   display: grid;
   gap: 2px;
 }
-#order-history-modal .ca-oh-info strong {
+:is(#order-history-modal, #ca-account-page) .ca-oh-info strong {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2835,7 +2835,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   color: #0a2239;
   line-height: 1.25;
 }
-#order-history-modal .ca-opt-pill {
+:is(#order-history-modal, #ca-account-page) .ca-opt-pill {
   padding: 2px 7px;
   border-radius: 999px;
   font-size: 9.5px;
@@ -2844,14 +2844,14 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   color: #0369a1;
   border: 1px solid #bae6fd;
 }
-#order-history-modal .ca-oh-info small {
+:is(#order-history-modal, #ca-account-page) .ca-oh-info small {
   font-size: 11px;
   line-height: 1.38;
   color: #546f86;
   overflow-wrap: anywhere;
 }
-#order-history-modal .ca-oh-login,
-#order-history-modal .ca-oh-logout {
+:is(#order-history-modal, #ca-account-page) .ca-oh-login,
+:is(#order-history-modal, #ca-account-page) .ca-oh-logout {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2863,31 +2863,31 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   white-space: nowrap;
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
-#order-history-modal .ca-oh-login {
+:is(#order-history-modal, #ca-account-page) .ca-oh-login {
   border: 0;
   color: #ffffff;
   background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
   box-shadow: 0 8px 18px rgba(2, 132, 199, 0.22);
 }
-#order-history-modal .ca-oh-login:hover {
+:is(#order-history-modal, #ca-account-page) .ca-oh-login:hover {
   transform: translateY(-1px);
   box-shadow: 0 12px 22px rgba(2, 132, 199, 0.28);
 }
-#order-history-modal .ca-oh-logout {
+:is(#order-history-modal, #ca-account-page) .ca-oh-logout {
   border: 1px solid #fecaca;
   color: #b91c1c;
   background: #ffffff;
 }
-#order-history-modal .ca-oh-logout:hover {
+:is(#order-history-modal, #ca-account-page) .ca-oh-logout:hover {
   background: #fef2f2;
 }
-#order-history-modal .ca-orders-list {
+:is(#order-history-modal, #ca-account-page) .ca-orders-list {
   display: grid;
   gap: 6px;
   padding-top: 9px;
   border-top: 1px dashed #bbf7d0;
 }
-#order-history-modal .ca-orders-title {
+:is(#order-history-modal, #ca-account-page) .ca-orders-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2895,7 +2895,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   font-weight: 850;
   color: #166534;
 }
-#order-history-modal .ca-order-chip {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip {
   width: 100%;
   display: flex;
   align-items: center;
@@ -2909,16 +2909,16 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   cursor: pointer;
   transition: border-color 0.15s ease, transform 0.15s ease;
 }
-#order-history-modal .ca-order-chip:hover {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip:hover {
   border-color: #34d399;
   transform: translateY(-1px);
 }
-#order-history-modal .ca-order-chip-main {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-main {
   min-width: 0;
   display: grid;
   gap: 1px;
 }
-#order-history-modal .ca-order-chip-main strong {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-main strong {
   font-size: 12px;
   font-weight: 850;
   color: #0a2239;
@@ -2926,18 +2926,18 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#order-history-modal .ca-order-chip-main small {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-main small {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10.5px;
   color: #64748b;
 }
-#order-history-modal .ca-order-chip-right {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-right {
   flex: 0 0 auto;
   display: grid;
   justify-items: end;
   gap: 4px;
 }
-#order-history-modal .ca-order-chip-status {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-status {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2950,27 +2950,27 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   border: 1px solid #bae6fd;
   white-space: nowrap;
 }
-#order-history-modal .ca-order-chip-status.is-done {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-status.is-done {
   background: #dcfce7;
   color: #15803d;
   border-color: #bbf7d0;
 }
-#order-history-modal .ca-order-chip-status.is-process {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-status.is-process {
   background: #e0f2fe;
   color: #0369a1;
   border-color: #7dd3fc;
 }
-#order-history-modal .ca-order-chip-status.is-wait {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-status.is-wait {
   background: #fef3c7;
   color: #b45309;
   border-color: #fde68a;
 }
-#order-history-modal .ca-order-chip-status.is-cancel {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-status.is-cancel {
   background: #fee2e2;
   color: #b91c1c;
   border-color: #fecaca;
 }
-#order-history-modal .ca-order-chip-cta {
+:is(#order-history-modal, #ca-account-page) .ca-order-chip-cta {
   font-size: 10px;
   font-weight: 800;
   color: #0284c7;
@@ -2978,22 +2978,22 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   align-items: center;
   gap: 4px;
 }
-#order-history-modal .ca-order-steps {
+:is(#order-history-modal, #ca-account-page) .ca-order-steps {
   display: inline-grid;
   grid-template-columns: repeat(3, 22px);
   gap: 4px;
   margin-top: 5px;
 }
-#order-history-modal .ca-order-steps i {
+:is(#order-history-modal, #ca-account-page) .ca-order-steps i {
   display: block;
   height: 4px;
   border-radius: 999px;
   background: #dbeafe;
 }
-#order-history-modal .ca-order-steps i.on {
+:is(#order-history-modal, #ca-account-page) .ca-order-steps i.on {
   background: linear-gradient(90deg, #0284c7 0%, #14b8a6 100%);
 }
-#order-history-modal .ca-orders-empty {
+:is(#order-history-modal, #ca-account-page) .ca-orders-empty {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -3005,25 +3005,25 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   line-height: 1.42;
   color: #4d6a5c;
 }
-#order-history-modal .ca-orders-empty i {
+:is(#order-history-modal, #ca-account-page) .ca-orders-empty i {
   font-size: 15px;
   color: #16a34a;
   flex: 0 0 auto;
 }
 @media (max-width: 480px) {
-  #order-history-modal .ca-oh-row {
+  :is(#order-history-modal, #ca-account-page) .ca-oh-row {
     grid-template-columns: 36px minmax(0, 1fr);
   }
-  #order-history-modal .ca-oh-login,
-  #order-history-modal .ca-oh-logout {
+  :is(#order-history-modal, #ca-account-page) .ca-oh-login,
+  :is(#order-history-modal, #ca-account-page) .ca-oh-logout {
     grid-column: 1 / -1;
     justify-content: center;
   }
-  #order-history-modal .ca-order-chip {
+  :is(#order-history-modal, #ca-account-page) .ca-order-chip {
     flex-direction: column;
     align-items: stretch;
   }
-  #order-history-modal .ca-order-chip-right {
+  :is(#order-history-modal, #ca-account-page) .ca-order-chip-right {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -3031,15 +3031,15 @@ body.market-layout-v2 #shop-section .platform-open-info span {
 }
 
 /* 19. Tab Khas Akaun Saya & Profil Auto-Isi Checkout */
-#order-history-modal .ca-modal-tabs {
+:is(#order-history-modal, #ca-account-page) .ca-modal-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 12px 22px 0;
   background: #f4f9fe;
 }
-#order-history-modal .ca-modal-tabs[hidden] { display: none; }
-#order-history-modal .ca-tab-btn {
+:is(#order-history-modal, #ca-account-page) .ca-modal-tabs[hidden] { display: none; }
+:is(#order-history-modal, #ca-account-page) .ca-tab-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3054,24 +3054,24 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
-#order-history-modal .ca-tab-btn:hover {
+:is(#order-history-modal, #ca-account-page) .ca-tab-btn:hover {
   border-color: #7dd3fc;
   color: #0284c7;
 }
-#order-history-modal .ca-tab-btn.is-active {
+:is(#order-history-modal, #ca-account-page) .ca-tab-btn.is-active {
   border-color: #0284c7;
   background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
   color: #ffffff;
   box-shadow: 0 8px 18px rgba(2, 132, 199, 0.22);
 }
-#order-history-modal .ca-tab-dot {
+:is(#order-history-modal, #ca-account-page) .ca-tab-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #22c55e;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
 }
-#order-history-modal .ca-tab-count {
+:is(#order-history-modal, #ca-account-page) .ca-tab-count {
   padding: 1px 7px;
   border-radius: 999px;
   font-size: 10px;
@@ -3079,7 +3079,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   background: #e0f2fe;
   color: #0369a1;
 }
-#order-history-modal .ca-tab-btn.is-active .ca-tab-count {
+:is(#order-history-modal, #ca-account-page) .ca-tab-btn.is-active .ca-tab-count {
   background: rgba(255, 255, 255, 0.24);
   color: #ffffff;
 }
@@ -3087,13 +3087,13 @@ body.market-layout-v2 #shop-section .platform-open-info span {
 /* Kawalan paparan tab supaya tak sesak */
 #order-history-modal[data-oh-tab="track"] #ca-account-panel { display: none; }
 #order-history-modal[data-oh-tab="account"] .oh-body > :not(#ca-account-panel) { display: none !important; }
-#order-history-modal .ca-tab-panel {
+:is(#order-history-modal, #ca-account-page) .ca-tab-panel {
   display: grid;
   gap: 13px;
 }
 
 /* Skrin Log Masuk (bila belum login) */
-#order-history-modal .ca-login-hero {
+:is(#order-history-modal, #ca-account-page) .ca-login-hero {
   padding: 22px 18px;
   border-radius: 20px;
   border: 1px solid #cce3f6;
@@ -3104,7 +3104,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   text-align: center;
   gap: 10px;
 }
-#order-history-modal .ca-login-icon {
+:is(#order-history-modal, #ca-account-page) .ca-login-icon {
   width: 54px;
   height: 54px;
   border-radius: 17px;
@@ -3115,20 +3115,20 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
   box-shadow: 0 12px 24px rgba(2, 132, 199, 0.24);
 }
-#order-history-modal .ca-login-hero h3 {
+:is(#order-history-modal, #ca-account-page) .ca-login-hero h3 {
   margin: 2px 0 0;
   font-size: 17px;
   font-weight: 900;
   color: #0a2239;
 }
-#order-history-modal .ca-login-hero p {
+:is(#order-history-modal, #ca-account-page) .ca-login-hero p {
   margin: 0;
   max-width: 390px;
   font-size: 12.5px;
   line-height: 1.48;
   color: #536f86;
 }
-#order-history-modal .ca-login-perks {
+:is(#order-history-modal, #ca-account-page) .ca-login-perks {
   list-style: none;
   margin: 2px 0;
   padding: 12px 14px;
@@ -3141,7 +3141,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   gap: 8px;
   text-align: left;
 }
-#order-history-modal .ca-login-perks li {
+:is(#order-history-modal, #ca-account-page) .ca-login-perks li {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -3149,7 +3149,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   font-weight: 700;
   color: #0f2742;
 }
-#order-history-modal .ca-login-perks i {
+:is(#order-history-modal, #ca-account-page) .ca-login-perks i {
   width: 22px;
   height: 22px;
   border-radius: 7px;
@@ -3160,7 +3160,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   background: #e0f2fe;
   flex: 0 0 auto;
 }
-#order-history-modal .ca-login-big-btn {
+:is(#order-history-modal, #ca-account-page) .ca-login-big-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3176,22 +3176,22 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   box-shadow: 0 12px 24px rgba(2, 132, 199, 0.28);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-#order-history-modal .ca-login-big-btn:hover {
+:is(#order-history-modal, #ca-account-page) .ca-login-big-btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 16px 28px rgba(2, 132, 199, 0.34);
 }
-#order-history-modal .ca-login-note {
+:is(#order-history-modal, #ca-account-page) .ca-login-note {
   font-size: 11px;
   color: #6b859c;
 }
 
 /* Borang Profil Auto-Isi Checkout */
-#order-history-modal .ca-account-stats {
+:is(#order-history-modal, #ca-account-page) .ca-account-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-#order-history-modal .ca-stat-box {
+:is(#order-history-modal, #ca-account-page) .ca-stat-box {
   padding: 10px 12px;
   border-radius: 14px;
   border: 1px solid #d4e6f5;
@@ -3200,7 +3200,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   gap: 3px;
   min-width: 0;
 }
-#order-history-modal .ca-stat-label {
+:is(#order-history-modal, #ca-account-page) .ca-stat-label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -3209,11 +3209,11 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   color: #5a758c;
   white-space: nowrap;
 }
-#order-history-modal .ca-stat-label i {
+:is(#order-history-modal, #ca-account-page) .ca-stat-label i {
   color: #0284c7;
   font-size: 10px;
 }
-#order-history-modal .ca-stat-val {
+:is(#order-history-modal, #ca-account-page) .ca-stat-val {
   font-size: 14px;
   font-weight: 900;
   color: #0a2239;
@@ -3221,31 +3221,31 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#order-history-modal .ca-stat-val.is-money {
+:is(#order-history-modal, #ca-account-page) .ca-stat-val.is-money {
   color: #0284c7;
 }
-#order-history-modal .ca-stat-val.is-date {
+:is(#order-history-modal, #ca-account-page) .ca-stat-val.is-date {
   font-size: 12.5px;
 }
-#order-history-modal .ca-account-stats.is-centered .ca-stat-box {
+:is(#order-history-modal, #ca-account-page) .ca-account-stats.is-centered .ca-stat-box {
   text-align: center;
   justify-items: center;
   padding: 12px 10px;
   background: #ffffff;
   box-shadow: 0 4px 12px rgba(6, 24, 44, 0.04);
 }
-#order-history-modal .ca-account-stats.is-centered .ca-stat-val {
+:is(#order-history-modal, #ca-account-page) .ca-account-stats.is-centered .ca-stat-val {
   font-size: 16px;
 }
-#order-history-modal .ca-account-stats.is-centered .ca-stat-val.is-date {
+:is(#order-history-modal, #ca-account-page) .ca-account-stats.is-centered .ca-stat-val.is-date {
   font-size: 13px;
 }
-#order-history-modal .ca-profile-hero .ca-oh-ava.is-lg {
+:is(#order-history-modal, #ca-account-page) .ca-profile-hero .ca-oh-ava.is-lg {
   width: 52px;
   height: 52px;
   border-radius: 999px;
 }
-#order-history-modal .ca-tier-badge {
+:is(#order-history-modal, #ca-account-page) .ca-tier-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -3258,7 +3258,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   background: #e0f2fe;
   width: fit-content;
 }
-#order-history-modal .ca-tier-card {
+:is(#order-history-modal, #ca-account-page) .ca-tier-card {
   padding: 13px 15px;
   border-radius: 16px;
   border: 1px solid #d4e6f5;
@@ -3267,7 +3267,7 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   display: grid;
   gap: 8px;
 }
-#order-history-modal .ca-tier-labels {
+:is(#order-history-modal, #ca-account-page) .ca-tier-labels {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3275,36 +3275,36 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   font-weight: 800;
   color: #0a2239;
 }
-#order-history-modal .ca-tier-cur,
-#order-history-modal .ca-tier-next {
+:is(#order-history-modal, #ca-account-page) .ca-tier-cur,
+:is(#order-history-modal, #ca-account-page) .ca-tier-next {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
-#order-history-modal .ca-tier-cur i { color: #0284c7; }
-#order-history-modal .ca-tier-next i { color: #64748b; }
-#order-history-modal .ca-tier-next.is-max { color: #059669; }
-#order-history-modal .ca-tier-bar {
+:is(#order-history-modal, #ca-account-page) .ca-tier-cur i { color: #0284c7; }
+:is(#order-history-modal, #ca-account-page) .ca-tier-next i { color: #64748b; }
+:is(#order-history-modal, #ca-account-page) .ca-tier-next.is-max { color: #059669; }
+:is(#order-history-modal, #ca-account-page) .ca-tier-bar {
   height: 8px;
   border-radius: 999px;
   background: #e2eef7;
   overflow: hidden;
 }
-#order-history-modal .ca-tier-bar > span {
+:is(#order-history-modal, #ca-account-page) .ca-tier-bar > span {
   display: block;
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #0284c7 0%, #06b6d4 100%);
   transition: width 0.25s ease;
 }
-#order-history-modal .ca-tier-hint {
+:is(#order-history-modal, #ca-account-page) .ca-tier-hint {
   font-size: 11.5px;
   color: #5a758c;
 }
-#order-history-modal .ca-tier-hint strong {
+:is(#order-history-modal, #ca-account-page) .ca-tier-hint strong {
   color: #0a2239;
 }
-#order-history-modal .ca-action-row {
+:is(#order-history-modal, #ca-account-page) .ca-action-row {
   width: 100%;
   display: flex;
   align-items: center;
@@ -3320,19 +3320,19 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   box-shadow: 0 4px 12px rgba(6, 24, 44, 0.04);
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
-#order-history-modal .ca-action-row:hover {
+:is(#order-history-modal, #ca-account-page) .ca-action-row:hover {
   transform: translateY(-1px);
   border-color: #93c5fd;
 }
-#order-history-modal .ca-action-row.is-logout {
+:is(#order-history-modal, #ca-account-page) .ca-action-row.is-logout {
   color: #b91c1c;
   border-color: #fecaca;
 }
-#order-history-modal .ca-action-row.is-logout:hover {
+:is(#order-history-modal, #ca-account-page) .ca-action-row.is-logout:hover {
   background: #fef2f2;
   border-color: #fca5a5;
 }
-#order-history-modal .ca-profile-card {
+:is(#order-history-modal, #ca-account-page) .ca-profile-card {
   padding: 15px;
   border-radius: 18px;
   border: 1px solid #d4e6f5;
@@ -3341,12 +3341,12 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   display: grid;
   gap: 12px;
 }
-#order-history-modal .ca-profile-head {
+:is(#order-history-modal, #ca-account-page) .ca-profile-head {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-#order-history-modal .ca-profile-head > i {
+:is(#order-history-modal, #ca-account-page) .ca-profile-head > i {
   width: 34px;
   height: 34px;
   border-radius: 11px;
@@ -3357,40 +3357,40 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   background: #e0f2fe;
   flex: 0 0 auto;
 }
-#order-history-modal .ca-profile-head strong {
+:is(#order-history-modal, #ca-account-page) .ca-profile-head strong {
   display: block;
   font-size: 13px;
   font-weight: 900;
   color: #0a2239;
 }
-#order-history-modal .ca-profile-head small {
+:is(#order-history-modal, #ca-account-page) .ca-profile-head small {
   display: block;
   font-size: 11px;
   color: #5a758c;
 }
-#order-history-modal .ca-profile-grid {
+:is(#order-history-modal, #ca-account-page) .ca-profile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-#order-history-modal .ca-profile-grid label {
+:is(#order-history-modal, #ca-account-page) .ca-profile-grid label {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
-#order-history-modal .ca-profile-grid label.is-full {
+:is(#order-history-modal, #ca-account-page) .ca-profile-grid label.is-full {
   grid-column: 1 / -1;
 }
-#order-history-modal .ca-profile-grid label span {
+:is(#order-history-modal, #ca-account-page) .ca-profile-grid label span {
   font-size: 11px;
   font-weight: 800;
   color: #334e68;
 }
-#order-history-modal .ca-profile-grid label small {
+:is(#order-history-modal, #ca-account-page) .ca-profile-grid label small {
   font-weight: 600;
   color: #7c95aa;
 }
-#order-history-modal .ca-profile-grid input {
+:is(#order-history-modal, #ca-account-page) .ca-profile-grid input {
   width: 100%;
   padding: 10px 12px;
   border-radius: 11px;
@@ -3402,12 +3402,12 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
-#order-history-modal .ca-profile-grid input:focus {
+:is(#order-history-modal, #ca-account-page) .ca-profile-grid input:focus {
   background: #ffffff;
   border-color: #0ea5e9;
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
 }
-#order-history-modal .ca-profile-save-btn {
+:is(#order-history-modal, #ca-account-page) .ca-profile-save-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3423,17 +3423,17 @@ body.market-layout-v2 #shop-section .platform-open-info span {
   box-shadow: 0 8px 18px rgba(2, 132, 199, 0.22);
   transition: transform 0.15s ease, filter 0.15s ease;
 }
-#order-history-modal .ca-profile-save-btn:hover {
+:is(#order-history-modal, #ca-account-page) .ca-profile-save-btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.04);
 }
-#order-history-modal .ca-oh-card.is-orders-card {
+:is(#order-history-modal, #ca-account-page) .ca-oh-card.is-orders-card {
   border-color: #d4e6f5;
   background: #ffffff;
 }
 @media (max-width: 580px) {
-  #order-history-modal .ca-modal-tabs { padding: 10px 14px 0; }
-  #order-history-modal .ca-profile-grid { grid-template-columns: 1fr; }
+  :is(#order-history-modal, #ca-account-page) .ca-modal-tabs { padding: 10px 14px 0; }
+  :is(#order-history-modal, #ca-account-page) .ca-profile-grid { grid-template-columns: 1fr; }
 }
 
 /* Smooth, subtle animated icons for #guide (Cara membeli) & #why-h4sx (Kenapa pilih H4SX STORE?) */
@@ -3858,3 +3858,19 @@ footer.h4ft {
     padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* ===== FULL PAGE TAB AKAUN SAYA ===== */
+body.ca-page-open { overflow: hidden; }
+#ca-account-page { position: fixed; inset: 0; z-index: 1200; display: none; flex-direction: column; background: linear-gradient(180deg, #eff6ff 0%, #f8fbff 55%, #eef5fc 100%); }
+#ca-account-page.is-open { display: flex; }
+#ca-account-page .ca-page-topbar { flex: 0 0 auto; background: rgba(255,255,255,0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid #d4e6f5; padding: 12px 16px; }
+#ca-account-page .ca-page-topbar-inner { max-width: 780px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#ca-account-page .ca-page-title { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 900; color: #0a2239; }
+#ca-account-page .ca-page-title i { color: #0284c7; }
+#ca-account-page .ca-page-back, #ca-account-page .ca-page-track { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 12px; border: 1px solid #d4e6f5; background: #ffffff; color: #0a2239; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease; }
+#ca-account-page .ca-page-back:hover, #ca-account-page .ca-page-track:hover { transform: translateY(-1px); border-color: #93c5fd; }
+#ca-account-page .ca-page-track { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+#ca-account-page .ca-page-scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 20px 16px 40px; }
+#ca-account-page .ca-page-container { max-width: 780px; margin: 0 auto; }
+#ca-account-page .ca-tab-panel { display: grid; gap: 14px; }
+@media (max-width: 520px) { #ca-account-page .ca-page-track span { display: none; } #ca-account-page .ca-page-track { padding: 0 11px; } }
