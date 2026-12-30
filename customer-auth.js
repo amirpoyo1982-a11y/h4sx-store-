@@ -553,6 +553,12 @@
   }
 
   let expandedManualOrderId = '';
+  let activeOrderFilter = 'all';
+
+  function setOrderFilter(filterKey) {
+    activeOrderFilter = String(filterKey || 'all');
+    renderAccountPanel();
+  }
 
   function openOrder(orderId) {
     const id = String(orderId || '').trim().toUpperCase();
@@ -776,9 +782,34 @@
 
     let ordersHtml = '';
     if (allOrders.length) {
-      ordersHtml = `<div class="ca-orders-list">
-        <div class="ca-orders-title"><i class="fa-solid fa-box-archive"></i> Order &amp; Proses Saya (${allOrders.length})</div>
-        ${allOrders.slice(0, 12).map(o => {
+      const categorize = (o) => {
+        if (o.source === 'manual') return 'history';
+        const live = liveOrderMap[o.id];
+        const meta = statusMeta((live && live.status) || o.status);
+        if (meta.cls === 'is-wait') return 'wait';
+        if (meta.cls === 'is-process') return 'process';
+        if (meta.cls === 'is-done') return 'done';
+        return 'history';
+      };
+      const counts = { all: allOrders.length, wait: 0, process: 0, done: 0, history: 0 };
+      allOrders.forEach(o => { counts[categorize(o)] += 1; });
+      const filteredOrders = activeOrderFilter === 'all'
+        ? allOrders
+        : allOrders.filter(o => categorize(o) === activeOrderFilter);
+
+      const filterDefs = [
+        { key: 'all', label: 'Semua' },
+        { key: 'wait', label: 'Menunggu Pembayaran' },
+        { key: 'process', label: 'Sedang Diproses' },
+        { key: 'done', label: 'Completed' },
+        { key: 'history', label: 'History' }
+      ];
+      const filterBar = `<div class="ca-order-filters" role="tablist" aria-label="Tapis order">
+        ${filterDefs.map(f => `<button type="button" role="tab" aria-selected="${activeOrderFilter === f.key}" class="ca-filter-pill${activeOrderFilter === f.key ? ' is-active' : ''}" onclick="window.H4SXCustomerAuth?.setOrderFilter('${f.key}')">${f.label} <span>${counts[f.key]}</span></button>`).join('')}
+      </div>`;
+
+      const listBody = filteredOrders.length
+        ? filteredOrders.slice(0, 24).map(o => {
           const live = liveOrderMap[o.id];
           const id = esc(o.id);
           const title = esc(live ? extractItemName(live) : (o.itemName || 'Pesanan H4SX'));
@@ -831,7 +862,13 @@
             </button>
             ${detailHtml}
           </div>`;
-        }).join('')}
+        }).join('')
+        : `<div class="ca-orders-empty"><span>Tiada order dalam kategori ini.</span></div>`;
+
+      ordersHtml = `<div class="ca-orders-list">
+        <div class="ca-orders-title"><i class="fa-solid fa-box-archive"></i> Order &amp; Proses Saya (${allOrders.length})</div>
+        ${filterBar}
+        ${listBody}
       </div>`;
     } else {
       ordersHtml = `<div class="ca-orders-empty">
@@ -1037,6 +1074,7 @@
     applyProfileToOrderForm,
     recordOrder,
     openOrder,
+    setOrderFilter,
     setTab: setModalTab,
     openAccountTab,
     getUser: () => currentCustomer,
