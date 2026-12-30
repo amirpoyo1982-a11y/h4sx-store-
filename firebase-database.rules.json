@@ -34,7 +34,7 @@
         }
       },
       "customer_moderation": {
-        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        ".read": "auth != null",
         ".write": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'"
       },
       "customer_warnings": {
