@@ -360,14 +360,6 @@
     if (!isCustomerUser(user)) return;
     const rtdb = getRtdb();
     if (!rtdb) return;
-
-    if (user.email) {
-      moderationRef = rtdb.ref(`store/customer_moderation/${modEmailKey(user.email)}`);
-      moderationRef.on('value', snap => {
-        cachedModeration = snap.val() || null;
-        renderAccountPanel();
-      }, () => {});
-    }
     rtdb.ref(`store/customers/${user.uid}/profile`).update({
       name: String(user.displayName || '').slice(0, 80),
       email: String(user.email || '').slice(0, 120),
@@ -540,14 +532,6 @@
     if (!orderId || statusListeners[orderId]) return;
     const rtdb = getRtdb();
     if (!rtdb) return;
-
-    if (user.email) {
-      moderationRef = rtdb.ref(`store/customer_moderation/${modEmailKey(user.email)}`);
-      moderationRef.on('value', snap => {
-        cachedModeration = snap.val() || null;
-        renderAccountPanel();
-      }, () => {});
-    }
     const ref = rtdb.ref(`store/customer_orders/${orderId}`);
     statusListeners[orderId] = ref;
     ref.on('value', snap => {
