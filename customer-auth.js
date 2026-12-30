@@ -553,6 +553,7 @@
     cachedOrders = readLocalOrders(user.uid);
     cachedOrders.forEach(o => watchOrderStatus(o.id));
     renderUI();
+    syncMatchedHistory();
 
     const rtdb = getRtdb();
     if (!rtdb) return;
@@ -649,6 +650,7 @@
     if (!els) return;
     document.getElementById('order-history-modal')?.classList.remove('show');
     renderAccountPanel();
+    syncMatchedHistory();
     els.page.classList.add('is-open');
     els.page.setAttribute('aria-hidden', 'false');
     document.body.classList.add('ca-page-open');
