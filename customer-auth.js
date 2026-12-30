@@ -176,6 +176,8 @@
             total: parseHistoryAmount(d.total ?? d.price ?? d.amount ?? 0),
             status: String(d.status || 'Dalam proses').slice(0, 60),
             createdAt: parseHistoryTimestamp(d.purchasedAt || d.createdAt || d.updatedAt),
+            phone: String(d.phoneMasked || d.phone || d.whatsapp || '').trim(),
+            image: String(d.image || d.img || '').trim(),
             source: 'manual'
           };
         })
@@ -550,17 +552,16 @@
     });
   }
 
+  let expandedManualOrderId = '';
+
   function openOrder(orderId) {
     const id = String(orderId || '').trim().toUpperCase();
     if (!id) return;
     const allOrders = getCombinedOrders();
     const saved = allOrders.find(o => o.id === id);
     if (saved && saved.source === 'manual') {
-      closeAccountPage();
-      const inp = document.getElementById('order-search-code');
-      if (typeof openOrderHistory === 'function') openOrderHistory();
-      else document.getElementById('order-history-modal')?.classList.add('show');
-      if (inp) { inp.value = id; inp.form?.requestSubmit?.(); }
+      expandedManualOrderId = expandedManualOrderId === id ? '' : id;
+      renderAccountPanel();
       return;
     }
     if (saved && saved.deliveryToken) {
@@ -792,17 +793,44 @@
                 <i class="${meta.step >= 3 ? 'on' : ''}"></i>
               </span>`
             : '';
-          return `<button type="button" class="ca-order-chip" onclick="window.H4SXCustomerAuth?.openOrder('${id}')">
-            <span class="ca-order-chip-main">
-              <strong>${title}</strong>
-              <small>${id}${dateTxt ? ' • ' + esc(dateTxt) : ''}${totalTxt ? ' • ' + esc(totalTxt) : ''}</small>
-              ${progressBar}
-            </span>
-            <span class="ca-order-chip-right">
-              <span class="ca-order-chip-status ${meta.cls}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i>${esc(meta.label)}</span>
-              <span class="ca-order-chip-cta">Lihat proses <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
-            </span>
-          </button>`;
+          const isManual = o.source === 'manual';
+          const isExpanded = isManual && expandedManualOrderId === o.id;
+          const dateTimeTxt = (() => {
+            const ts = (live && live.createdAt) || o.createdAt;
+            if (!ts) return '—';
+            try { return new Date(ts).toLocaleString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+            catch { return dateTxt || '—'; }
+          })();
+          const phoneTxt = esc(o.phone || cachedProfile.phone || '—');
+          const detailHtml = isExpanded
+            ? `<div class="ca-order-inline-detail">
+                <div class="ca-oid-row">
+                  <span class="ca-oid-pill"><i class="fa-solid fa-hashtag" aria-hidden="true"></i> ${id}</span>
+                  <button type="button" class="ca-oid-copy" onclick="event.stopPropagation();navigator.clipboard?.writeText('${id}');this.innerHTML='<i class=\\'fa-solid fa-check\\'></i> Disalin'">
+                    <i class="fa-regular fa-copy" aria-hidden="true"></i> Copy
+                  </button>
+                </div>
+                <div class="ca-detail-grid">
+                  <div class="ca-detail-box"><small><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</small><strong>${phoneTxt}</strong></div>
+                  <div class="ca-detail-box"><small><i class="fa-regular fa-calendar" aria-hidden="true"></i> Tarikh &amp; Masa</small><strong>${esc(dateTimeTxt)}</strong></div>
+                  <div class="ca-detail-box is-total"><small><i class="fa-solid fa-wallet" aria-hidden="true"></i> Jumlah</small><strong>${totalTxt || '—'}</strong></div>
+                </div>
+              </div>`
+            : '';
+          return `<div class="ca-order-wrap${isExpanded ? ' is-expanded' : ''}">
+            <button type="button" class="ca-order-chip" onclick="window.H4SXCustomerAuth?.openOrder('${id}')">
+              <span class="ca-order-chip-main">
+                <strong>${title}</strong>
+                <small>${id}${dateTxt ? ' • ' + esc(dateTxt) : ''}${totalTxt ? ' • ' + esc(totalTxt) : ''}</small>
+                ${progressBar}
+              </span>
+              <span class="ca-order-chip-right">
+                <span class="ca-order-chip-status ${meta.cls}"><i class="fa-solid ${meta.icon}" aria-hidden="true"></i>${esc(meta.label)}</span>
+                <span class="ca-order-chip-cta">${isManual ? (isExpanded ? 'Tutup detail' : 'Lihat detail') : 'Lihat proses'} <i class="fa-solid ${isManual ? (isExpanded ? 'fa-chevron-up' : 'fa-chevron-down') : 'fa-arrow-right'}" aria-hidden="true"></i></span>
+              </span>
+            </button>
+            ${detailHtml}
+          </div>`;
         }).join('')}
       </div>`;
     } else {

@@ -3874,3 +3874,16 @@ body.ca-page-open { overflow: hidden; }
 #ca-account-page .ca-page-container { max-width: 780px; margin: 0 auto; }
 #ca-account-page .ca-tab-panel { display: grid; gap: 14px; }
 @media (max-width: 520px) { #ca-account-page .ca-page-track span { display: none; } #ca-account-page .ca-page-track { padding: 0 11px; } }
+/* Inline detail kad history manual dalam Akaun Saya */
+:is(#order-history-modal, #ca-account-page) .ca-order-wrap { display: grid; gap: 6px; }
+:is(#order-history-modal, #ca-account-page) .ca-order-inline-detail { padding: 12px 14px; border-radius: 14px; border: 1px solid #d4e6f5; background: #f8fbff; display: grid; gap: 10px; }
+:is(#order-history-modal, #ca-account-page) .ca-oid-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+:is(#order-history-modal, #ca-account-page) .ca-oid-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9px; background: #e0f2fe; color: #0369a1; font-size: 11.5px; font-weight: 800; }
+:is(#order-history-modal, #ca-account-page) .ca-oid-copy { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9px; border: 1px solid #bae6fd; background: #ffffff; color: #0284c7; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+:is(#order-history-modal, #ca-account-page) .ca-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+:is(#order-history-modal, #ca-account-page) .ca-detail-box { padding: 9px 11px; border-radius: 11px; border: 1px solid #dcebf7; background: #ffffff; display: grid; gap: 3px; min-width: 0; }
+:is(#order-history-modal, #ca-account-page) .ca-detail-box small { font-size: 10.5px; font-weight: 700; color: #64748b; display: inline-flex; align-items: center; gap: 4px; }
+:is(#order-history-modal, #ca-account-page) .ca-detail-box strong { font-size: 12.5px; font-weight: 800; color: #0a2239; word-break: break-word; }
+:is(#order-history-modal, #ca-account-page) .ca-detail-box.is-total { background: #f0f9ff; border-color: #bae6fd; }
+:is(#order-history-modal, #ca-account-page) .ca-detail-box.is-total strong { color: #0284c7; font-size: 13.5px; }
+@media (max-width: 560px) { :is(#order-history-modal, #ca-account-page) .ca-detail-grid { grid-template-columns: 1fr; } }
