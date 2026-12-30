@@ -341,7 +341,10 @@ function stopListeners() {
   database.ref(ROOT + '/inventory').off();
   database.ref(ROOT + '/games').off();
   database.ref(ROOT + '/config').off();
+  database.ref(ROOT + '/config/vouchers').off();
   database.ref(ROOT + '/config/customerLeaderboard').off();
+  database.ref(ROOT + '/customers').off();
+  database.ref(ROOT + '/customer_phone_locks').off();
   database.ref(ROOT + '/customer_orders').off();
   database.ref(ROOT + '/customer_payment_claims').off();
   database.ref('customer_order_private').off();
