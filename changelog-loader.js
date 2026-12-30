@@ -1,38 +1,34 @@
 const CHANGELOG_DATA = {
-  title: 'Katalog 2 Langkah 4 Segi, Sky Blue & Notifikasi Ulasan',
-  subtitle: 'Kemas kini v7.2 — pilihan platform & game kini lebih kemas dengan aliran 2 langkah dan kad 4 segi (1:1) di PC serta telefon, ditambah dengan semua penambahbaikan v7.0 & v7.1.',
-  date: '23 Disember 2026',
-  releasedAt: '2026-12-23T16:54:00+08:00',
-  time: 'Update besar v7.2',
-  version: 'v7.2',
+  title: 'Akaun Saya Full Page, Tahap Ahli & Auto-Padan History',
+  subtitle: 'Kemas kini v7.3 — paparan Akaun Saya kini diasingkan ke tab skrin penuh dengan tahap ahli, ringkasan belanja, auto-padan history manual, dan tapis status pesanan.',
+  date: '30 Disember 2026',
+  releasedAt: '2026-12-30T17:35:00+08:00',
+  time: 'Update besar v7.3',
+  version: 'v7.3',
   sections: [
     {
       type: 'added',
       title: 'Ciri Baharu & Pengalaman Lebih Baik',
       items: [
-        { icon: 'fa-layer-group', text: '<strong>Katalog 2 langkah lebih kemas</strong><br>Mula-mula pilih platform dulu (<em>Roblox, Redfinger, Car Parking Multiplayer</em>), tekan barulah keluar senarai game di dalamnya siap butang <em>&larr; Semua Platform</em>.' },
-        { icon: 'fa-table-cells-large', text: '<strong>Kad platform &amp; game 4 segi (1:1)</strong><br>Rekaan kad kini berbentuk empat segi sama di PC &amp; grid 2 kolum padat di telefon supaya skrin tak cepat penuh dan lebih kemas.' },
-        { icon: 'fa-sparkles', text: '<strong>Rekaan Changelog baharu &amp; tapis kategori</strong><br>Paparan update kini lebih moden dengan warna Putih, Sky Blue &amp; Hijau Lembut, siap butang tapis <em>Semua</em>, <em>Baru</em>, dan <em>Fix</em>.' },
-        { icon: 'fa-bell', text: '<strong>Notifikasi status ulasan terus ke telefon</strong><br>Pelanggan boleh aktifkan notifikasi selepas hantar ulasan untuk tahu sebaik sahaja ulasan diluluskan atau ditolak (beserta nota sebab).' },
-        { icon: 'fa-clock-rotate-left', text: '<strong>Ulasan terbaru sentiasa di atas</strong><br>Senarai ulasan kini disusun dari yang paling terkini supaya pelanggan mudah melihat maklum balas terbaharu.' },
-        { icon: 'fa-sun', text: '<strong>Wajah utama Putih &amp; Sky Blue</strong><br>Bahagian utama (Hero) diperbaharui dengan latar cerah, tulisan lebih jelas, dan butang yang lebih kemas di telefon serta PC.' },
-        { icon: 'fa-leaf', text: '<strong>Sentuhan Hijau Lembut pada Panduan &amp; CTA</strong><br>Bahagian <em>Cara Membeli</em> dan jalur ajakan di bawah kini menggunakan hijau lembut yang lebih tenang dan selesa dilihat.' },
-        { icon: 'fa-heart', text: '<strong>Bar Status Kedai dengan halo beranimasi</strong><br>Ikon status kini lebih kemas (squircle) dan dikelilingi cahaya animasi mengikut keadaan kedai (Hijau: Open, Jingga: Slow Response, Merah: Closed).' },
-        { icon: 'fa-arrows-rotate', text: '<strong>Menu "Update Baharu Dikesan" lebih kemas</strong><br>Kad notis kemas kini laman kini berwajah putih &amp; sky blue dengan ikon refresh beranimasi dan pilihan butang yang lebih jelas.' },
-        { icon: 'fa-compass', text: '<strong>Panduan pelawat baharu &amp; Tutorial Phone / PC</strong><br>Pengunjung kali pertama boleh terus ke panduan cara membeli atau menonton video tutorial mengikut peranti.' }
+        { icon: 'fa-circle-user', text: '<strong>Tab khas Akaun Saya (Full Page)</strong><br>Akaun pelanggan kini dibuka dalam paparan skrin penuh yang berasingan daripada modal <em>Semak Order</em>, lengkap dengan butang <em>Kembali</em>, pintasan <em>Semak Order</em>, dan sokongan kekunci <em>Esc</em>.' },
+        { icon: 'fa-award', text: '<strong>Tahap Ahli &amp; Bar Kemajuan Belanja</strong><br>Sistem tahap automatik (<em>Starter, Bronze, Silver, Gold, VIP</em>) dikira terus daripada jumlah perbelanjaan sebenar pelanggan.' },
+        { icon: 'fa-chart-simple', text: '<strong>Ringkasan Akaun &amp; Tarikh Lahir</strong><br>Paparan nombor besar untuk <em>Order</em>, <em>Jumlah Spend</em>, dan <em>Ahli Sejak</em>, serta ruangan tambahan <em>Tarikh Lahir</em> dalam borang <em>Maklumat Saya</em>.' },
+        { icon: 'fa-link', text: '<strong>Auto-padan History Manual ke Akaun Saya</strong><br>Rekod transaksi manual yang dimasukkan oleh admin menggunakan nombor telefon atau nama akaun kini terus muncul dan dikira dalam akaun pelanggan.' },
+        { icon: 'fa-chevron-down', text: '<strong>Detail History Manual Terus Dalam Akaun Saya</strong><br>Klik rekod manual untuk buka detail (Order ID + butang <em>Copy</em>, WhatsApp, Tarikh &amp; Masa, Jumlah) terus di tempat sama tanpa melompat ke tab lain.' },
+        { icon: 'fa-filter', text: '<strong>Tapis Status Pesanan</strong><br>Senarai <em>Order &amp; Proses Saya</em> kini diasingkan kepada tab <em>Semua</em>, <em>Menunggu Pembayaran</em>, <em>Sedang Diproses</em>, <em>Completed</em>, dan <em>History</em>.' },
+        { icon: 'fa-layer-group', text: '<strong>Katalog 2 langkah lebih kemas (v7.2)</strong><br>Mula-mula pilih platform dulu (<em>Roblox, Redfinger, Car Parking Multiplayer</em>), tekan barulah keluar senarai game di dalamnya siap butang <em>&larr; Semua Platform</em>.' },
+        { icon: 'fa-table-cells-large', text: '<strong>Kad platform &amp; game 4 segi (1:1) (v7.2)</strong><br>Rekaan kad kini berbentuk empat segi sama di PC &amp; grid 2 kolum padat di telefon supaya skrin tak cepat penuh dan lebih kemas.' },
+        { icon: 'fa-bell', text: '<strong>Notifikasi status ulasan terus ke telefon (v7.2)</strong><br>Pelanggan boleh aktifkan notifikasi selepas hantar ulasan untuk tahu sebaik sahaja ulasan diluluskan atau ditolak (beserta nota sebab).' }
       ]
     },
     {
       type: 'fixed',
-      title: 'Prestasi, Ulasan & Pembaikan Pepijat',
+      title: 'Prestasi, Paparan Desktop & Pembaikan Pepijat',
       items: [
-        { icon: 'fa-wand-magic-sparkles', text: '<strong>Fix jalur gelap &amp; kad game pudar</strong><br>Jalur petak gelap di belakang teks platform dibuang, semua kad game kini terang dan tajam, siap butang <em>Cari item</em> yang jelas di penjuru kanan.' },
-        { icon: 'fa-bolt', text: '<strong>Intro Partikel jauh lebih lancar</strong><br>Animasi masuk laman dioptimumkan supaya lebih ringan, cepat dimuatkan, dan tidak tersangkut-sangkut pada telefon.' },
-        { icon: 'fa-mobile-screen', text: '<strong>Skrin telefon lebih luas &amp; selesa</strong><br>Bar menu atas tidak lagi melekat semasa menatal di telefon supaya ruang paparan produk lebih lapang.' },
-        { icon: 'fa-check-double', text: '<strong>Sistem ulasan &amp; kod pengesahan lebih stabil</strong><br>Penghantaran ulasan menggunakan kod serta pautan auto-isi kini berjalan lebih pantas dan kemas.' },
-        { icon: 'fa-comment-dots', text: '<strong>Fix butang "Baca lagi" / "Sembunyi" ulasan</strong><br>Butang kembang/kecilkan ulasan kini hanya muncul pada ulasan yang betul-betul panjang dan dipotong.' },
-        { icon: 'fa-user-shield', text: '<strong>Label ulasan privasi lebih kemas</strong><br>Ulasan tanpa nama kini dipaparkan sebagai <em>Pelanggan #N</em> supaya lebih jelas dan profesional.' },
-        { icon: 'fa-language', text: '<strong>Bahasa Melayu Malaysia lebih konsisten</strong><br>Istilah kedai diselaraskan termasuk <em>Sejarah Transaksi</em>, <em>akaun</em>, dan <em>peranti</em>.' }
+        { icon: 'fa-desktop', text: '<strong>Susun atur desktop lebih kemas</strong><br>Ruang paparan untuk skrin PC/desktop dikemaskan supaya lebih tenang, seimbang, dan tidak serabut.' },
+        { icon: 'fa-wand-magic-sparkles', text: '<strong>Fix jalur gelap &amp; kad game pudar (v7.2)</strong><br>Jalur petak gelap di belakang teks platform dibuang, semua kad game kini terang dan tajam, siap butang <em>Cari item</em> yang jelas di penjuru kanan.' },
+        { icon: 'fa-bolt', text: '<strong>Intro Partikel jauh lebih lancar (v7.2)</strong><br>Animasi masuk laman dioptimumkan supaya lebih ringan, cepat dimuatkan, dan tidak tersangkut-sangkut pada telefon.' },
+        { icon: 'fa-check-double', text: '<strong>Sistem ulasan &amp; kod pengesahan lebih stabil (v7.2)</strong><br>Penghantaran ulasan menggunakan kod serta pautan auto-isi kini berjalan lebih pantas dan kemas.' }
       ]
     }
   ]
