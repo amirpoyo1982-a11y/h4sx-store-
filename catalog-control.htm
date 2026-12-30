@@ -15,7 +15,7 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
   <script defer src="live-chat-media.js?v=20261223-chat-image-v1"></script>
-  <script defer src="catalog-control.js?v=20261229-google-auth-v1"></script>
+  <script defer src="catalog-control.js?v=20261230-logins-v3"></script>
   <script defer src="live-chat-admin.js?v=20261226-faq-stay-v1"></script>
 </head>
 <body>
@@ -56,10 +56,11 @@
       <nav class="tabs" aria-label="Bahagian control">
         <button class="active" data-tab="products"><i class="fa-solid fa-boxes-stacked"></i> Produk</button>
         <button data-tab="games"><i class="fa-solid fa-gamepad"></i> Game</button>
-        <button data-tab="promos"><i class="fa-solid fa-ticket"></i> Promo Code</button>
+        <button data-tab="promos"><i class="fa-solid fa-ticket"></i> Promo &amp; Voucher</button>
         <button data-tab="orders"><i class="fa-solid fa-file-invoice-dollar"></i> Pesanan <span id="pending-order-count" class="tab-count" hidden>0</span></button>
         <button data-tab="livechat"><i class="fa-solid fa-comments"></i> Live Chat <span id="livechat-unread-count" class="tab-count" hidden>0</span></button>
         <button data-tab="security"><i class="fa-solid fa-shield-halved"></i> Keselamatan &amp; Ban <span id="security-alert-count" class="tab-count" hidden>0</span></button>
+        <button data-tab="logins"><i class="fa-solid fa-users"></i> Sejarah Log Masuk <span id="login-user-count" class="tab-count" hidden>0</span></button>
         <button data-tab="leaderboard"><i class="fa-solid fa-ranking-star"></i> Leaderboard</button>
         <button data-tab="settings"><i class="fa-solid fa-sliders"></i> Tetapan Kedai</button>
         <button data-tab="drafts"><i class="fa-solid fa-file-pen"></i> Draft</button>
@@ -93,6 +94,8 @@
       <section class="panel" data-panel="promos">
         <div class="panel-head"><div><h2>Promo Code</h2><p>Buat kod untuk satu atau banyak produk, tetapkan diskaun, kuota dan masa tamat.</p></div><button class="primary" id="new-promo"><i class="fa-solid fa-plus"></i> Promo baru</button></div>
         <div id="promo-list" class="item-list"></div>
+        <div class="panel-head" style="margin-top:28px;"><div><h2>Voucher Kedai</h2><p>Tambah voucher am untuk seluruh kedai dengan minimum belanja, had tebusan dan tempoh sah.</p></div><button class="primary" id="new-voucher"><i class="fa-solid fa-plus"></i> Voucher baru</button></div>
+        <div id="voucher-list" class="item-list"><div class="empty">Belum ada voucher. Tekan “Voucher baru” untuk tambah.</div></div>
       </section>
 
       <section class="panel" data-panel="orders">
@@ -147,6 +150,34 @@
           <div class="security-box wide"><h3>Admin Log (Audit Trail)</h3><div id="sec-logs-list" class="sec-list"><div class="empty">Tiada log aktiviti.</div></div></div>
           <div class="security-box wide"><h3>Sejarah Penggantian Resit</h3><div id="sec-receipt-history-list" class="sec-list"><div class="empty">Tiada rekod penggantian resit.</div></div></div>
         </div>
+      </section>
+
+      <section class="panel" data-panel="logins">
+        <div class="panel-head">
+          <div>
+            <h2>Sejarah Log Masuk &amp; Akaun Buyer</h2>
+            <p>Senarai semua akaun Google yang pernah log masuk ke website beserta tarikh join, login terakhir, nombor telefon dan butang lepas kunci nombor.</p>
+          </div>
+          <button type="button" class="ghost" id="refresh-logins"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        </div>
+        <div class="security-stats">
+          <article><div><strong id="login-stat-total">0</strong><span>Jumlah Akaun</span></div></article>
+          <article><div><strong id="login-stat-phone">0</strong><span>Ada No. Telefon</span></div></article>
+          <article><div><strong id="login-stat-today">0</strong><span>Login Hari Ini</span></div></article>
+          <article><div><strong id="login-stat-locks">0</strong><span>Kunci Nombor Aktif</span></div></article>
+        </div>
+        <div class="security-action-card">
+          <h3>Lepas Kunci No. Telefon Buyer</h3>
+          <div class="security-form-grid">
+            <label class="wide">Nombor WhatsApp / Telefon yang terkunci<input id="unlock-phone-input" type="tel" maxlength="24" placeholder="Contoh: 0123456789"></label>
+          </div>
+          <div class="security-form-actions">
+            <span style="font-size:12px;color:#64748b;">Guna jika buyer hilang akaun Google lama dan mahu daftar nombor sama pada akaun baharu.</span>
+            <button type="button" class="primary" id="unlock-phone-btn"><i class="fa-solid fa-unlock-keyhole"></i> Lepas Kunci</button>
+          </div>
+        </div>
+        <input id="logins-search" class="search" placeholder="Cari nama, email, no. telefon, username game atau UID...">
+        <div id="logins-list" class="item-list"><div class="empty">Memuat sejarah log masuk...</div></div>
       </section>
 
       <section class="panel" data-panel="leaderboard">
@@ -415,6 +446,29 @@
         <label class="wide"><select id="promo-products" class="promo-products" multiple size="12" required></select><small>Pilih “SEMUA VARIANT” untuk seluruh item, atau pilih variant A/B/C secara berasingan. Tekan Ctrl untuk beberapa pilihan pada komputer.</small></label>
       </div>
       <div class="modal-actions"><button type="button" class="ghost" id="promo-cancel">Batal</button><button type="submit" class="primary"><i class="fa-solid fa-floppy-disk"></i> Simpan promo realtime</button></div>
+    </form>
+  </div>
+
+  <div id="voucher-modal" class="modal" hidden>
+    <form id="voucher-form" class="modal-card">
+      <button type="button" class="modal-close" id="voucher-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      <p class="eyebrow">VOUCHER KEDAI</p><h2 id="voucher-title">Voucher baru</h2>
+      <div class="form-grid">
+        <label>Kod voucher<input id="voucher-code" maxlength="40" required placeholder="H4SX10"></label>
+        <label>Jenis diskaun<select id="voucher-type"><option value="percent">Peratus (%)</option><option value="fixed">Potongan RM</option></select></label>
+        <label>Nilai diskaun<input id="voucher-discount" type="number" min="0.01" step="0.01" required placeholder="10"></label>
+        <label>Minimum belanja (RM)<input id="voucher-min-spend" type="number" min="0" step="0.01" value="0" placeholder="0"></label>
+        <label>Had tebusan (0 = tanpa had)<input id="voucher-limit" type="number" min="0" step="1" value="0" placeholder="50"></label>
+        <label>Mula pada<input id="voucher-starts" type="datetime-local"></label>
+        <label>Tamat pada<input id="voucher-expires" type="datetime-local"></label>
+        <label class="wide">Penerangan ringkas<input id="voucher-note" maxlength="120" placeholder="Contoh: Diskaun RM5 untuk belian RM30 ke atas"></label>
+        <div class="wide promo-targets-head"><strong>Khusus untuk buyer tertentu <small style="font-weight:600;color:#64748b;">(pilihan — kosongkan jika untuk semua)</small></strong></div>
+        <label>Email buyer<input id="voucher-target-email" type="email" maxlength="120" placeholder="contoh@gmail.com"></label>
+        <label>Nama buyer<input id="voucher-target-name" type="text" maxlength="80" placeholder="Contoh: Muhd Ahmad"></label>
+        <label class="wide">No. Telefon / WhatsApp buyer<input id="voucher-target-phone" type="tel" maxlength="24" placeholder="Contoh: 0123456789"><small>Isi salah satu atau lebih. Voucher akan terus muncul dalam menu <strong>Akaun Saya</strong> buyer yang sepadan.</small></label>
+        <div class="wide promo-switches"><label class="switch"><input id="voucher-active" type="checkbox" checked><span></span> Aktif</label></div>
+      </div>
+      <div class="modal-actions"><button type="button" class="ghost" id="voucher-cancel">Batal</button><button type="submit" class="primary"><i class="fa-solid fa-floppy-disk"></i> Simpan voucher realtime</button></div>
     </form>
   </div>
 

@@ -3894,3 +3894,21 @@ body.ca-page-open { overflow: hidden; }
 :is(#order-history-modal, #ca-account-page) .ca-filter-pill:hover { border-color: #93c5fd; }
 :is(#order-history-modal, #ca-account-page) .ca-filter-pill.is-active { background: linear-gradient(135deg, #06213c 0%, #0284c7 100%); border-color: #0284c7; color: #ffffff; }
 :is(#order-history-modal, #ca-account-page) .ca-filter-pill.is-active span { background: rgba(255,255,255,0.22); color: #ffffff; }
+/* Kad Voucher Saya dalam Akaun Saya */
+:is(#order-history-modal, #ca-account-page) .ca-voucher-card { padding: 16px; border-radius: 18px; border: 1px solid #cfe4f5; background: #ffffff; box-shadow: 0 8px 22px rgba(2, 132, 199, 0.06); display: grid; gap: 12px; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-head strong { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 900; color: #0a2239; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-head strong i { color: #0284c7; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 900; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-list { display: grid; gap: 9px; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed #7dd3fc; background: linear-gradient(135deg, #f0f9ff 0%, #f8fcff 100%); }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-item.is-personal { border-color: #0ea5e9; background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%); }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-info { display: grid; gap: 3px; min-width: 0; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-code-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-code-row strong { font-size: 14px; font-weight: 900; letter-spacing: 0.4px; color: #075985; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 800; background: #e2e8f0; color: #334155; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-badge.is-personal { background: #0284c7; color: #ffffff; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-meta { font-size: 12px; font-weight: 700; color: #1e3a5f; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-note { font-size: 11px; color: #526f88; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-copy { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 10px; border: 0; background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%); color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+:is(#order-history-modal, #ca-account-page) .ca-voucher-empty { font-size: 12px; color: #64748b; padding: 6px 2px; }

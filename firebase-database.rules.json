@@ -84,6 +84,14 @@
           ".write": "auth != null && (auth.uid === $uid || auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3')"
         }
       },
+      "customer_phone_locks": {
+        ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",
+        "$phoneKey": {
+          ".read": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || newData.child('uid').val() === auth.uid)) || auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3')",
+          ".validate": "!newData.exists() || (newData.hasChildren(['uid','updatedAt']) && newData.child('uid').isString() && newData.child('updatedAt').isNumber())"
+        }
+      },
       "live_chat": {
         "sessions": {
           ".read": "auth != null && auth.uid === 'LWRN6IDv4OV1PZd7Vldgp6F9pdH3'",

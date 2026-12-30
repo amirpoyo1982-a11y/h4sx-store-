@@ -16,6 +16,8 @@
   let liveOrderMap = {};
   let customerOrdersRef = null;
   let customerProfileRef = null;
+  let vouchersRef = null;
+  let cachedVouchers = [];
   let statusListeners = {};
   let activeModalTab = 'track'; // 'track' | 'account'
 
@@ -360,12 +362,36 @@
     if (!isCustomerUser(user)) return;
     const rtdb = getRtdb();
     if (!rtdb) return;
-    rtdb.ref(`store/customers/${user.uid}/profile`).update({
-      name: String(user.displayName || '').slice(0, 80),
-      email: String(user.email || '').slice(0, 120),
-      photoURL: String(user.photoURL || '').slice(0, 400),
-      lastLoginAt: Date.now()
+    const now = Date.now();
+    const creationTs = Date.parse(String(user.metadata?.creationTime || ''));
+    const profRef = rtdb.ref(`store/customers/${user.uid}/profile`);
+    profRef.once('value').then(snap => {
+      const existing = snap.val() || {};
+      const joinedAt = Number(existing.joinedAt) > 0
+        ? Number(existing.joinedAt)
+        : (Number.isFinite(creationTs) && creationTs > 0 ? creationTs : now);
+      const loginCount = Math.max(0, Math.floor(Number(existing.loginCount || 0))) + 1;
+      return profRef.update({
+        name: String(user.displayName || '').slice(0, 80),
+        email: String(user.email || '').slice(0, 120),
+        photoURL: String(user.photoURL || '').slice(0, 400),
+        joinedAt,
+        lastLoginAt: now,
+        loginCount
+      });
     }).catch(() => {});
+  }
+
+  async function hashPhoneKey(rawPhone) {
+    const digits = normalizePhoneDigits(rawPhone);
+    if (!digits || digits.length < 9) return '';
+    try {
+      if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('h4sx-phone-v1:' + digits));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch {}
+    return 'p_' + digits;
   }
 
   async function saveProfileForm(event) {
@@ -382,19 +408,12 @@
     const phone = normalizePhone(phoneRaw);
     const username = String(userEl?.value || '').trim().slice(0, 60);
     const birthday = String(bdayEl?.value || '').trim().slice(0, 20);
+    const prevPhone = String(cachedProfile.phone || '').trim();
 
     if (phoneRaw && (phone.length < 9 || phone.length > 15)) {
       notify('Nombor WhatsApp tidak sah. Contoh: 01112345678', true);
       return;
     }
-
-    cachedProfile = { fullName, phone, username, birthday };
-    writeLocalProfile(currentCustomer.uid, cachedProfile);
-    if (phoneEl && phone) phoneEl.value = phone;
-
-    // Immediately sync into open Buy Now form if present
-    applyProfileToOrderForm();
-    syncMatchedHistory();
 
     if (saveBtn) {
       saveBtn.disabled = true;
@@ -402,6 +421,32 @@
     }
     try {
       const rtdb = getRtdb();
+      const newPhoneKey = phone ? await hashPhoneKey(phone) : '';
+      const oldPhoneKey = prevPhone ? await hashPhoneKey(prevPhone) : '';
+
+      // Enforce 1 phone number = 1 account lock before saving profile
+      if (rtdb && newPhoneKey) {
+        const lockRef = rtdb.ref(`store/customer_phone_locks/${newPhoneKey}`);
+        const lockSnap = await lockRef.once('value');
+        const lockVal = lockSnap.val();
+        if (lockVal && lockVal.uid && lockVal.uid !== currentCustomer.uid) {
+          if (phoneEl) phoneEl.value = prevPhone;
+          notify('Nombor telefon ini sudah didaftarkan pada akaun lain. Satu nombor hanya untuk satu akaun.', true);
+          return;
+        }
+        try {
+          await lockRef.set({ uid: currentCustomer.uid, updatedAt: Date.now() });
+        } catch {
+          if (phoneEl) phoneEl.value = prevPhone;
+          notify('Nombor telefon ini sudah digunakan oleh akaun lain. Sila guna nombor sendiri.', true);
+          return;
+        }
+      }
+
+      cachedProfile = { fullName, phone, username, birthday };
+      writeLocalProfile(currentCustomer.uid, cachedProfile);
+      if (phoneEl && phone) phoneEl.value = phone;
+
       if (rtdb) {
         await rtdb.ref(`store/customers/${currentCustomer.uid}/profile`).update({
           fullName,
@@ -413,14 +458,26 @@
           photoURL: String(currentCustomer.photoURL || '').slice(0, 400),
           updatedAt: Date.now()
         });
+        if (oldPhoneKey && oldPhoneKey !== newPhoneKey) {
+          const oldRef = rtdb.ref(`store/customer_phone_locks/${oldPhoneKey}`);
+          const oldSnap = await oldRef.once('value');
+          if (oldSnap.val()?.uid === currentCustomer.uid) {
+            await oldRef.remove().catch(() => {});
+          }
+        }
       }
+
+      // Sync into open Buy Now form, matched history, and personal voucher list
+      applyProfileToOrderForm();
+      syncMatchedHistory();
+      renderAccountPanel();
       notify('Profil disimpan! Tekan Buy Now nanti terus auto-isi nama & nombor telefon.');
     } catch {
-      notify('Profil disimpan pada peranti ini.');
+      notify('Gagal menyimpan profil ke pelayan. Sila cuba semula.', true);
     } finally {
       if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Profil';
+        saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan';
       }
     }
   }
@@ -520,11 +577,90 @@
     </div>`;
   }
 
+  function normalizePhoneDigits(val) {
+    let digits = String(val || '').replace(/\D+/g, '');
+    if (digits.startsWith('60') && digits.length >= 10) digits = '0' + digits.slice(2);
+    return digits;
+  }
+
+  function getMyVouchers() {
+    if (!currentCustomer || !Array.isArray(cachedVouchers)) return [];
+    const now = Date.now();
+    const myEmail = String(currentCustomer.email || '').trim().toLowerCase();
+    const myPhone = normalizePhoneDigits(cachedProfile.phone || '');
+    const myName = String(cachedProfile.fullName || currentCustomer.displayName || '').trim().toLowerCase();
+    const myDisplayName = String(currentCustomer.displayName || '').trim().toLowerCase();
+    return cachedVouchers.filter(v => {
+      if (!v || !v.code) return false;
+      const active = !(v.active === false || String(v.active).toLowerCase() === 'false');
+      if (!active) return false;
+      const expires = Date.parse(String(v.expiresAt || ''));
+      if (Number.isFinite(expires) && now >= expires) return false;
+      const limit = Math.max(0, Math.floor(Number(v.usageLimit || 0)));
+      const used = Math.max(0, Math.floor(Number(v.usedCount || 0)));
+      if (limit > 0 && used >= limit) return false;
+      const tEmail = String(v.targetEmail || '').trim().toLowerCase();
+      const tName = String(v.targetName || '').trim().toLowerCase();
+      const tPhone = normalizePhoneDigits(v.targetPhone || '');
+      const hasTarget = Boolean(tEmail || tName || tPhone);
+      if (!hasTarget) return true;
+      if (tEmail && myEmail && tEmail === myEmail) return true;
+      if (tPhone && myPhone && (tPhone === myPhone || (tPhone.length >= 8 && myPhone.length >= 8 && myPhone.endsWith(tPhone.slice(-8))))) return true;
+      if (tName && ((myName && tName === myName) || (myDisplayName && tName === myDisplayName))) return true;
+      return false;
+    }).map(v => {
+      const hasTarget = Boolean(String(v.targetEmail || '').trim() || String(v.targetName || '').trim() || String(v.targetPhone || '').trim());
+      return { ...v, isPersonal: hasTarget };
+    });
+  }
+
+  function renderVouchersCard() {
+    const mine = getMyVouchers();
+    const body = mine.length
+      ? `<div class="ca-voucher-list">${mine.map(v => {
+          const code = String(v.code || '').trim().toUpperCase();
+          const type = String(v.type || 'percent').toLowerCase() === 'fixed' ? 'fixed' : 'percent';
+          const discount = Number(v.discount || 0);
+          const minSpend = Number(v.minSpend || 0);
+          const discTxt = type === 'fixed' ? `Diskaun RM${discount.toFixed(2)}` : `Diskaun ${discount}%`;
+          const minTxt = minSpend > 0 ? ` • Min RM${minSpend.toFixed(2)}` : '';
+          const expTs = Date.parse(String(v.expiresAt || ''));
+          const expTxt = Number.isFinite(expTs) ? ` • Sah sehingga ${esc(formatShortDate(expTs))}` : '';
+          const noteTxt = String(v.note || '').trim();
+          const badge = v.isPersonal
+            ? `<span class="ca-voucher-badge is-personal">Khusus Untuk Anda</span>`
+            : `<span class="ca-voucher-badge">Voucher Kedai</span>`;
+          return `<div class="ca-voucher-item${v.isPersonal ? ' is-personal' : ''}">
+            <div class="ca-voucher-info">
+              <div class="ca-voucher-code-row">
+                <strong>${esc(code)}</strong>
+                ${badge}
+              </div>
+              <span class="ca-voucher-meta">${esc(discTxt + minTxt)}${expTxt}</span>
+              ${noteTxt ? `<small class="ca-voucher-note">${esc(noteTxt)}</small>` : ''}
+            </div>
+            <button type="button" class="ca-voucher-copy" onclick="window.H4SXCustomerAuth?.copyVoucherCode('${esc(code)}')">
+              <i class="fa-solid fa-copy" aria-hidden="true"></i> Salin
+            </button>
+          </div>`;
+        }).join('')}</div>`
+      : `<div class="ca-voucher-empty">Tiada voucher aktif buat masa ini. Jika admin tambah voucher guna email, nama atau no. telefon anda, ia akan terus muncul di sini.</div>`;
+    return `<div class="ca-voucher-card" aria-label="Voucher Saya">
+      <div class="ca-voucher-head">
+        <strong><i class="fa-solid fa-tags" aria-hidden="true"></i> Voucher Saya</strong>
+        <span class="ca-voucher-count">${mine.length}</span>
+      </div>
+      ${body}
+    </div>`;
+  }
+
   function stopCustomerListeners() {
     if (customerOrdersRef) { try { customerOrdersRef.off(); } catch {} customerOrdersRef = null; }
     if (customerProfileRef) { try { customerProfileRef.off(); } catch {} customerProfileRef = null; }
     if (moderationRef) { try { moderationRef.off(); } catch {} moderationRef = null; }
+    if (vouchersRef) { try { vouchersRef.off(); } catch {} vouchersRef = null; }
     cachedModeration = null;
+    cachedVouchers = [];
     Object.values(statusListeners).forEach(ref => { try { ref.off(); } catch {} });
     statusListeners = {};
   }
@@ -573,6 +709,13 @@
         renderAccountPanel();
       }, () => {});
     }
+
+    vouchersRef = rtdb.ref('store/config/vouchers');
+    vouchersRef.on('value', snap => {
+      const raw = snap.val();
+      cachedVouchers = Array.isArray(raw) ? raw.filter(Boolean) : (raw && typeof raw === 'object' ? Object.values(raw).filter(Boolean) : []);
+      renderAccountPanel();
+    }, () => {});
 
     customerProfileRef = rtdb.ref(`store/customers/${user.uid}/profile`);
     customerProfileRef.on('value', snap => {
@@ -1086,6 +1229,8 @@
         </button>
       </form>
 
+      ${renderVouchersCard()}
+
       <div class="ca-oh-card is-orders-card">
         ${ordersHtml}
       </div>
@@ -1221,6 +1366,31 @@
     openAccountPage();
   }, true);
 
+  function copyVoucherCode(code) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (!clean) return;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(clean).then(
+        () => notify('Kod voucher ' + clean + ' berjaya dicopy!'),
+        () => notify('Salin kod: ' + clean)
+      );
+      return;
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = clean;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      notify('Kod voucher ' + clean + ' berjaya dicopy!');
+    } catch {
+      notify('Salin kod: ' + clean);
+    }
+  }
+
   window.H4SXCustomerAuth = {
     signIn,
     signOut,
@@ -1230,6 +1400,8 @@
     recordOrder,
     openOrder,
     setOrderFilter,
+    copyVoucherCode,
+    getMyVouchers,
     isBanned: isAccountBanned,
     setTab: setModalTab,
     openAccountTab,

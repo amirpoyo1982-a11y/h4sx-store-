@@ -27,7 +27,7 @@ const auth = firebase.auth();
 const database = firebase.database();
 const CATALOG_LAST_TAB_KEY = 'h4sx_catalog_last_tab';
 const CATALOG_LAST_SCROLL_KEY = 'h4sx_catalog_last_scroll';
-const CATALOG_ALLOWED_TABS = new Set(['products','games','promos','orders','livechat','security','leaderboard','settings','drafts','health','migration']);
+const CATALOG_ALLOWED_TABS = new Set(['products','games','promos','orders','livechat','security','logins','leaderboard','settings','drafts','health','migration']);
 function readSavedCatalogTab() {
   try {
     const saved = localStorage.getItem(CATALOG_LAST_TAB_KEY) || '';
@@ -95,6 +95,10 @@ let toastTimer = null;
 let productImageFile = null;
 let gameImageFile = null;
 let editingPromoCode = '';
+let vouchers = [];
+let editingVoucherCode = '';
+let customerAccounts = [];
+let phoneLocks = {};
 let activeDraftId = '';
 let undoInProgress = false;
 
@@ -262,6 +266,41 @@ function startListeners() {
     leaderboardConfig = { ...leaderboardConfig, ...(value.config || {}) };
     leaderboardEntries = Object.entries(value.entries || {}).map(([id, entry]) => ({ id, ...(entry || {}) }));
     renderLeaderboardAdmin();
+    markSynced();
+  }, realtimeError);
+  database.ref(ROOT + '/config/vouchers').on('value', snapshot => {
+    const raw = snapshot.val();
+    vouchers = Array.isArray(raw) ? raw.filter(Boolean) : (raw && typeof raw === 'object' ? Object.values(raw).filter(Boolean) : []);
+    renderVouchers();
+    markSynced();
+  }, realtimeError);
+  database.ref(ROOT + '/customers').on('value', snapshot => {
+    const val = snapshot.val() || {};
+    customerAccounts = Object.entries(val).map(([uid, data]) => {
+      const p = data?.profile || {};
+      const orderCount = data?.orders && typeof data.orders === 'object' ? Object.keys(data.orders).length : 0;
+      return {
+        uid,
+        fullName: String(p.fullName || '').trim(),
+        name: String(p.name || '').trim(),
+        email: String(p.email || '').trim(),
+        phone: String(p.phone || '').trim(),
+        username: String(p.username || '').trim(),
+        birthday: String(p.birthday || '').trim(),
+        photoURL: String(p.photoURL || '').trim(),
+        joinedAt: Number(p.joinedAt || 0),
+        lastLoginAt: Number(p.lastLoginAt || 0),
+        updatedAt: Number(p.updatedAt || 0),
+        loginCount: Number(p.loginCount || 0),
+        orderCount
+      };
+    }).sort((a, b) => (b.lastLoginAt || b.updatedAt || b.joinedAt || 0) - (a.lastLoginAt || a.updatedAt || a.joinedAt || 0));
+    renderLogins();
+    markSynced();
+  }, realtimeError);
+  database.ref(ROOT + '/customer_phone_locks').on('value', snapshot => {
+    phoneLocks = snapshot.val() || {};
+    renderLogins();
     markSynced();
   }, realtimeError);
   database.ref(ROOT + '/customer_orders').on('value', snapshot => {
@@ -1105,6 +1144,10 @@ byId('game-search').addEventListener('input', debounceRender(renderGames));
 byId('new-product').addEventListener('click', () => openProductEditor());
 byId('new-game').addEventListener('click', () => openGameEditor());
 byId('new-promo').addEventListener('click', () => openPromoEditor());
+byId('new-voucher')?.addEventListener('click', () => openVoucherEditor());
+byId('voucher-close')?.addEventListener('click', closeVoucherEditor);
+byId('voucher-cancel')?.addEventListener('click', closeVoucherEditor);
+byId('voucher-modal')?.addEventListener('click', event => { if (event.target === byId('voucher-modal')) closeVoucherEditor(); });
 byId('promo-close').addEventListener('click', closePromoEditor);
 byId('promo-cancel').addEventListener('click', closePromoEditor);
 byId('promo-modal').addEventListener('click', event => { if (event.target === byId('promo-modal')) closePromoEditor(); });
@@ -1157,6 +1200,281 @@ byId('promo-form').addEventListener('submit', async event => {
   finally { setBusy(button, false); }
 });
 
+function voucherStatus(voucher) {
+  const active = !(voucher?.active === false || String(voucher?.active).toLowerCase() === 'false');
+  if (!active) return 'Tidak aktif';
+  const now = Date.now();
+  const starts = Date.parse(String(voucher?.startsAt || ''));
+  const expires = Date.parse(String(voucher?.expiresAt || ''));
+  if (Number.isFinite(starts) && now < starts) return 'Belum mula';
+  if (Number.isFinite(expires) && now >= expires) return 'Tamat';
+  return 'Aktif';
+}
+
+function renderVouchers() {
+  const list = byId('voucher-list');
+  if (!list) return;
+  list.innerHTML = vouchers.length ? vouchers.map(voucher => {
+    const code = String(voucher?.code || '').trim().toUpperCase();
+    const type = String(voucher?.type || 'percent').toLowerCase() === 'fixed' ? 'fixed' : 'percent';
+    const discount = Number(voucher?.discount || 0);
+    const minSpend = Number(voucher?.minSpend || 0);
+    const limit = Math.max(0, Math.floor(Number(voucher?.usageLimit || 0)));
+    const used = Math.max(0, Math.floor(Number(voucher?.usedCount || 0)));
+    const status = voucherStatus(voucher);
+    const active = status === 'Aktif' || status === 'Belum mula';
+    const note = String(voucher?.note || '').trim();
+    const tEmail = String(voucher?.targetEmail || '').trim();
+    const tName = String(voucher?.targetName || '').trim();
+    const tPhone = String(voucher?.targetPhone || '').trim();
+    const targets = [tEmail, tName, tPhone].filter(Boolean);
+    const encoded = encodeURIComponent(code);
+    const meta = (type === 'fixed' ? 'RM' + discount.toFixed(2) : discount + '%') + ' • ' + (minSpend > 0 ? 'Min RM' + minSpend.toFixed(2) : 'Tiada min belanja') + ' • ' + (limit > 0 ? 'Had ' + used + '/' + limit : 'Tanpa had');
+    const targetLine = targets.length ? '<span><i class="fa-solid fa-user-tag"></i> Khusus: ' + escapeHtml(targets.join(' / ')) + '</span>' : '<span><i class="fa-solid fa-globe"></i> Semua buyer</span>';
+    return '<article class="item-row promo-row"><span class="item-placeholder"><i class="fa-solid fa-tags"></i></span><div class="item-copy"><strong>' + escapeHtml(code) + '<em class="promo-status' + (status === 'Aktif' ? '' : ' off') + '">' + status + '</em></strong><span>' + escapeHtml(meta) + '</span>' + targetLine + (note ? '<span>' + escapeHtml(note) + '</span>' : '') + '</div><div class="row-actions"><button class="publish" data-action="copy-voucher" data-code="' + encoded + '" title="Copy kod voucher"><i class="fa-solid fa-copy"></i></button><button data-action="toggle-voucher" data-code="' + encoded + '" title="' + (active ? 'Nyahaktif' : 'Aktifkan') + '"><i class="fa-solid fa-' + (active ? 'eye' : 'eye-slash') + '"></i></button><button data-action="edit-voucher" data-code="' + encoded + '" title="Edit"><i class="fa-solid fa-pen"></i></button><button class="danger" data-action="delete-voucher" data-code="' + encoded + '" title="Padam"><i class="fa-solid fa-trash"></i></button></div></article>';
+  }).join('') : '<div class="empty">Belum ada voucher. Tekan “Voucher baru” untuk tambah.</div>';
+}
+
+function openVoucherEditor(code = '') {
+  const voucher = code ? vouchers.find(item => String(item?.code || '').trim().toUpperCase() === code) : null;
+  editingVoucherCode = voucher ? String(voucher.code || '').trim().toUpperCase() : '';
+  byId('voucher-title').textContent = voucher ? 'Edit ' + editingVoucherCode : 'Voucher baru';
+  byId('voucher-code').value = editingVoucherCode;
+  byId('voucher-type').value = String(voucher?.type || 'percent').toLowerCase() === 'fixed' ? 'fixed' : 'percent';
+  byId('voucher-discount').value = voucher?.discount ?? '';
+  byId('voucher-min-spend').value = voucher?.minSpend ?? 0;
+  byId('voucher-limit').value = voucher?.usageLimit ?? 0;
+  byId('voucher-starts').value = promoDateValue(voucher?.startsAt);
+  byId('voucher-expires').value = promoDateValue(voucher?.expiresAt);
+  byId('voucher-note').value = voucher?.note || '';
+  if (byId('voucher-target-email')) byId('voucher-target-email').value = voucher?.targetEmail || '';
+  if (byId('voucher-target-name')) byId('voucher-target-name').value = voucher?.targetName || '';
+  if (byId('voucher-target-phone')) byId('voucher-target-phone').value = voucher?.targetPhone || '';
+  byId('voucher-active').checked = !(voucher?.active === false || String(voucher?.active).toLowerCase() === 'false');
+  byId('voucher-modal').hidden = false;
+}
+
+function closeVoucherEditor() {
+  const modal = byId('voucher-modal');
+  if (modal) modal.hidden = true;
+  editingVoucherCode = '';
+}
+
+function normalizeLoginPhone(val) {
+  let digits = String(val || '').replace(/\D+/g, '');
+  if (digits.startsWith('60') && digits.length >= 10) digits = '0' + digits.slice(2);
+  return digits;
+}
+
+async function hashLoginPhoneKey(rawPhone) {
+  const digits = normalizeLoginPhone(rawPhone);
+  if (!digits || digits.length < 9) return '';
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('h4sx-phone-v1:' + digits));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {}
+  return 'p_' + digits;
+}
+
+function formatLoginDateTime(value) {
+  const ts = Number(value);
+  if (!Number.isFinite(ts) || ts <= 0) return '—';
+  try {
+    return new Date(ts).toLocaleString('ms-MY', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch { return '—'; }
+}
+
+function renderLogins() {
+  const list = byId('logins-list');
+  if (!list) return;
+  const countBadge = byId('login-user-count');
+  const total = customerAccounts.length;
+  const withPhone = customerAccounts.filter(c => Boolean(String(c.phone || '').trim())).length;
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const loginToday = customerAccounts.filter(c => Number(c.lastLoginAt || 0) >= todayStart.getTime()).length;
+  const lockCount = Object.keys(phoneLocks || {}).length;
+  if (byId('login-stat-total')) byId('login-stat-total').textContent = String(total);
+  if (byId('login-stat-phone')) byId('login-stat-phone').textContent = String(withPhone);
+  if (byId('login-stat-today')) byId('login-stat-today').textContent = String(loginToday);
+  if (byId('login-stat-locks')) byId('login-stat-locks').textContent = String(lockCount);
+  if (countBadge) {
+    countBadge.textContent = String(total);
+    countBadge.hidden = total <= 0;
+  }
+
+  const q = String(byId('logins-search')?.value || '').trim().toLowerCase();
+  const rows = customerAccounts.filter(c => {
+    if (!q) return true;
+    return [c.uid, c.fullName, c.name, c.email, c.phone, c.username].some(v => String(v || '').toLowerCase().includes(q));
+  });
+
+  list.innerHTML = rows.length ? rows.map(c => {
+    const displayName = c.fullName || c.name || 'Tanpa nama';
+    const googleSub = c.fullName && c.name && c.fullName !== c.name ? ' (Google: ' + c.name + ')' : '';
+    const avatar = c.photoURL
+      ? '<img src="' + escapeHtml(c.photoURL) + '" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover;flex:0 0 42px;" referrerpolicy="no-referrer">'
+      : '<span class="item-placeholder"><i class="fa-solid fa-user"></i></span>';
+    const phoneTxt = c.phone ? c.phone : 'Belum isi';
+    const joinedTxt = formatLoginDateTime(c.joinedAt || c.updatedAt || c.lastLoginAt);
+    const lastTxt = formatLoginDateTime(c.lastLoginAt || c.updatedAt);
+    const loginsTxt = Math.max(1, Math.floor(Number(c.loginCount || 1))) + '× login';
+    const extras = [
+      c.username ? 'Game: @' + c.username : '',
+      c.birthday ? 'Lahir: ' + c.birthday : '',
+      loginsTxt,
+      c.orderCount ? c.orderCount + ' order' : ''
+    ].filter(Boolean).join(' • ');
+    const unlockBtn = c.phone
+      ? '<button class="danger" data-action="unlock-phone" data-phone="' + encodeURIComponent(c.phone) + '" data-uid="' + escapeHtml(c.uid) + '" title="Lepas kunci nombor telefon"><i class="fa-solid fa-unlock-keyhole"></i></button>'
+      : '';
+    return '<article class="item-row promo-row">' + avatar +
+      '<div class="item-copy">' +
+      '<strong>' + escapeHtml(displayName + googleSub) + '<em class="promo-status' + (c.phone ? '' : ' off') + '">' + (c.phone ? 'No. Disimpan' : 'Tiada No.') + '</em></strong>' +
+      '<span><i class="fa-regular fa-envelope"></i> ' + escapeHtml(c.email || 'Tiada email') + ' &nbsp;•&nbsp; <i class="fa-brands fa-whatsapp"></i> ' + escapeHtml(phoneTxt) + '</span>' +
+      '<span><i class="fa-regular fa-calendar-plus"></i> Join: ' + escapeHtml(joinedTxt) + ' &nbsp;•&nbsp; <i class="fa-regular fa-clock"></i> Terakhir: ' + escapeHtml(lastTxt) + '</span>' +
+      '<span>' + escapeHtml(extras) + '</span>' +
+      '</div>' +
+      '<div class="row-actions">' +
+      '<button data-action="copy-uid" data-uid="' + escapeHtml(c.uid) + '" title="Copy UID"><i class="fa-solid fa-copy"></i></button>' +
+      unlockBtn +
+      '</div></article>';
+  }).join('') : '<div class="empty">' + (q ? 'Tiada akaun sepadan dengan carian.' : 'Belum ada akaun pelanggan yang log masuk.') + '</div>';
+}
+
+async function releasePhoneLock(rawPhone, ownerUid = '') {
+  if (!auth.currentUser) throw new Error('Sesi admin sudah tamat. Log masuk semula.');
+  const normalized = normalizeLoginPhone(rawPhone);
+  if (!normalized || normalized.length < 9) throw new Error('Masukkan nombor telefon yang sah (contoh: 0123456789).');
+  const key = await hashLoginPhoneKey(normalized);
+  if (!key) throw new Error('Gagal menjana kunci nombor.');
+  const lockRef = database.ref(ROOT + '/customer_phone_locks/' + key);
+  const lockSnap = await withTimeout(lockRef.once('value'), 'Semak kunci nombor');
+  const lockVal = lockSnap.val();
+  const targetUid = ownerUid || lockVal?.uid || customerAccounts.find(c => normalizeLoginPhone(c.phone) === normalized)?.uid || '';
+  if (!lockVal && !targetUid) {
+    throw new Error('Nombor ' + normalized + ' tiada dalam senarai kunci aktif.');
+  }
+  if (lockVal) {
+    await withTimeout(lockRef.remove(), 'Lepas kunci nombor');
+  }
+  if (targetUid) {
+    await withTimeout(database.ref(ROOT + '/customers/' + targetUid + '/profile/phone').remove(), 'Buang nombor dari akaun lama').catch(() => {});
+  }
+  notify('Kunci nombor ' + normalized + ' berjaya dilepaskan! Buyer boleh daftar pada akaun baharu.');
+}
+
+byId('logins-search')?.addEventListener('input', debounceRender(renderLogins));
+byId('refresh-logins')?.addEventListener('click', async event => {
+  const btn = event.currentTarget;
+  await runButtonOperation(btn, 'Memuat...', async () => {
+    const [custSnap, lockSnap] = await Promise.all([
+      withTimeout(database.ref(ROOT + '/customers').once('value'), 'Muat akaun buyer'),
+      withTimeout(database.ref(ROOT + '/customer_phone_locks').once('value'), 'Muat kunci nombor')
+    ]);
+    const custVal = custSnap.val() || {};
+    customerAccounts = Object.entries(custVal).map(([uid, data]) => {
+      const p = data?.profile || {};
+      const orderCount = data?.orders && typeof data.orders === 'object' ? Object.keys(data.orders).length : 0;
+      return {
+        uid,
+        fullName: String(p.fullName || '').trim(),
+        name: String(p.name || '').trim(),
+        email: String(p.email || '').trim(),
+        phone: String(p.phone || '').trim(),
+        username: String(p.username || '').trim(),
+        birthday: String(p.birthday || '').trim(),
+        photoURL: String(p.photoURL || '').trim(),
+        joinedAt: Number(p.joinedAt || 0),
+        lastLoginAt: Number(p.lastLoginAt || 0),
+        updatedAt: Number(p.updatedAt || 0),
+        loginCount: Number(p.loginCount || 0),
+        orderCount
+      };
+    }).sort((a, b) => (b.lastLoginAt || b.updatedAt || b.joinedAt || 0) - (a.lastLoginAt || a.updatedAt || a.joinedAt || 0));
+    phoneLocks = lockSnap.val() || {};
+    renderLogins();
+    notify('Sejarah log masuk dikemas kini.');
+  });
+});
+byId('unlock-phone-btn')?.addEventListener('click', async event => {
+  const input = byId('unlock-phone-input');
+  const raw = String(input?.value || '').trim();
+  if (!raw) return notify('Masukkan nombor telefon yang hendak dilepaskan.', true);
+  if (!confirm('Lepaskan kunci nombor telefon "' + raw + '"?')) return;
+  await runButtonOperation(event.currentTarget, 'Membuka...', async () => {
+    await releasePhoneLock(raw);
+    if (input) input.value = '';
+  });
+});
+
+async function saveVouchers(nextList, message) {
+  await saveStorePath('config/vouchers', nextList, message);
+}
+
+byId('voucher-form')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const code = byId('voucher-code').value.trim().toUpperCase().replace(/\s+/g, '');
+  const type = byId('voucher-type').value === 'fixed' ? 'fixed' : 'percent';
+  const discount = Number(byId('voucher-discount').value);
+  const minSpend = Math.max(0, Number(byId('voucher-min-spend').value) || 0);
+  const usageLimit = Math.max(0, Math.floor(Number(byId('voucher-limit').value) || 0));
+  const startsValue = byId('voucher-starts').value;
+  const expiresValue = byId('voucher-expires').value;
+  const startsAt = startsValue ? new Date(startsValue).toISOString() : '';
+  const expiresAt = expiresValue ? new Date(expiresValue).toISOString() : '';
+  const note = byId('voucher-note').value.trim().slice(0, 120);
+  const targetEmail = (byId('voucher-target-email')?.value || '').trim().toLowerCase().slice(0, 120);
+  const targetName = (byId('voucher-target-name')?.value || '').trim().slice(0, 80);
+  const targetPhone = (byId('voucher-target-phone')?.value || '').trim().slice(0, 24);
+  const active = byId('voucher-active').checked;
+  if (!code) return notify('Masukkan kod voucher.', true);
+  if (!Number.isFinite(discount) || discount <= 0 || (type === 'percent' && discount > 100)) return notify('Nilai diskaun voucher tidak sah.', true);
+  if (startsAt && expiresAt && Date.parse(expiresAt) <= Date.parse(startsAt)) return notify('Waktu tamat mesti selepas waktu mula.', true);
+  const existingDuplicate = vouchers.some(item => {
+    const c = String(item?.code || '').trim().toUpperCase();
+    return c === code && c !== editingVoucherCode;
+  });
+  if (existingDuplicate) return notify('Kod voucher ini sudah ada. Tekan ikon pensel untuk edit.', true);
+  const existing = editingVoucherCode ? vouchers.find(item => String(item?.code || '').trim().toUpperCase() === editingVoucherCode) : null;
+  const entry = compact({
+    code,
+    type,
+    discount,
+    minSpend,
+    usageLimit,
+    usedCount: Math.max(0, Math.floor(Number(existing?.usedCount || 0))),
+    active,
+    startsAt,
+    expiresAt,
+    note,
+    targetEmail,
+    targetName,
+    targetPhone,
+    updatedAt: Date.now()
+  });
+  const next = vouchers.filter(item => {
+    const c = String(item?.code || '').trim().toUpperCase();
+    return c !== editingVoucherCode && c !== code;
+  });
+  next.unshift(entry);
+  const button = event.submitter;
+  setBusy(button, true, 'Menyimpan...');
+  try {
+    await saveVouchers(next, 'Voucher ' + code + ' disimpan realtime.');
+    closeVoucherEditor();
+  } catch (error) { notify(error.message, true); }
+  finally { setBusy(button, false); }
+});
+
 document.addEventListener('click', async event => {
   const actionButton = event.target.closest('[data-action]');
   if (!actionButton) return;
@@ -1192,6 +1510,47 @@ document.addEventListener('click', async event => {
     const code = decodeURIComponent(actionButton.dataset.code || '');
     if (confirm('Padam promo "' + code + '" daripada semua produk?')) {
       await runButtonOperation(actionButton, 'Memadam...', () => removePromo(code));
+    }
+    return;
+  }
+  if (action === 'copy-voucher') {
+    const code = decodeURIComponent(actionButton.dataset.code || '');
+    try {
+      await copyTextValue(code);
+      notify('Kod voucher ' + code + ' sudah dicopy.');
+    } catch (error) { notify(error.message, true); }
+    return;
+  }
+  if (action === 'toggle-voucher') {
+    const code = decodeURIComponent(actionButton.dataset.code || '');
+    const next = vouchers.map(item => String(item?.code || '').trim().toUpperCase() === code ? { ...item, active: item.active === false, updatedAt: Date.now() } : item);
+    const target = next.find(item => String(item?.code || '').trim().toUpperCase() === code);
+    if (!target) return notify('Voucher tidak dijumpai.', true);
+    await runButtonOperation(actionButton, '...', () => saveVouchers(next, target.active ? 'Voucher ' + code + ' diaktifkan.' : 'Voucher ' + code + ' dinyahaktifkan.'));
+    return;
+  }
+  if (action === 'edit-voucher') return openVoucherEditor(decodeURIComponent(actionButton.dataset.code || ''));
+  if (action === 'copy-uid') {
+    const uid = String(actionButton.dataset.uid || '').trim();
+    try {
+      await copyTextValue(uid);
+      notify('UID ' + uid + ' sudah dicopy.');
+    } catch (error) { notify(error.message, true); }
+    return;
+  }
+  if (action === 'unlock-phone') {
+    const rawPhone = decodeURIComponent(actionButton.dataset.phone || '');
+    const uid = String(actionButton.dataset.uid || '').trim();
+    if (confirm('Lepaskan kunci nombor telefon "' + rawPhone + '" supaya boleh didaftarkan pada akaun baharu?')) {
+      await runButtonOperation(actionButton, 'Membuka...', () => releasePhoneLock(rawPhone, uid));
+    }
+    return;
+  }
+  if (action === 'delete-voucher') {
+    const code = decodeURIComponent(actionButton.dataset.code || '');
+    if (confirm('Padam voucher "' + code + '"?')) {
+      const next = vouchers.filter(item => String(item?.code || '').trim().toUpperCase() !== code);
+      await runButtonOperation(actionButton, 'Memadam...', () => saveVouchers(next, 'Voucher ' + code + ' dipadam.'));
     }
     return;
   }
