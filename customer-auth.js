@@ -465,6 +465,7 @@
       itemName: extractItemName(publicOrder).slice(0, 120),
       total: Number(publicOrder.total || 0),
       status: String(publicOrder.status || 'Menunggu Bayaran').slice(0, 60),
+      customerEmail: String(user.email || '').trim().toLowerCase().slice(0, 120),
       createdAt: Number(publicOrder.createdAt || Date.now()),
       updatedAt: Date.now(),
       deliveryToken: deliveryToken ? String(deliveryToken).slice(0, 128) : ''
