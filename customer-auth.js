@@ -709,16 +709,16 @@
       return;
     }
 
-    const name = esc(currentCustomer.displayName || 'Pelanggan');
-    const email = esc(currentCustomer.email || '');
-    const ava = currentCustomer.photoURL
-      ? `<img src="${esc(currentCustomer.photoURL)}" alt="" referrerpolicy="no-referrer">`
-      : `<i class="fa-solid fa-user"></i>`;
-
     const prefName = esc(cachedProfile.fullName || currentCustomer.displayName || '');
     const prefPhone = esc(cachedProfile.phone || '');
     const prefUsername = esc(cachedProfile.username || '');
     const prefBirthday = esc(cachedProfile.birthday || '');
+
+    const name = esc(cachedProfile.fullName || currentCustomer.displayName || 'Pelanggan');
+    const handleTxt = prefUsername ? `@${prefUsername}` : esc(currentCustomer.email || '');
+    const ava = currentCustomer.photoURL
+      ? `<img src="${esc(currentCustomer.photoURL)}" alt="" referrerpolicy="no-referrer">`
+      : `<i class="fa-solid fa-user"></i>`;
 
     const allOrders = getCombinedOrders();
 
@@ -734,6 +734,27 @@
     const joinRaw = currentCustomer.metadata?.creationTime
       || (allOrders.length ? allOrders[allOrders.length - 1]?.createdAt : 0);
     const joinDateTxt = esc(formatFullDate(joinRaw));
+
+    const tiers = [
+      { name: 'Starter', icon: 'fa-seedling', min: 0 },
+      { name: 'Bronze', icon: 'fa-medal', min: 20 },
+      { name: 'Silver', icon: 'fa-award', min: 60 },
+      { name: 'Gold', icon: 'fa-crown', min: 150 },
+      { name: 'VIP', icon: 'fa-gem', min: 300 }
+    ];
+    let tierIdx = 0;
+    for (let i = 0; i < tiers.length; i++) {
+      if (totalSpend >= tiers[i].min) tierIdx = i;
+    }
+    const curTier = tiers[tierIdx];
+    const nextTier = tiers[tierIdx + 1] || null;
+    const tierPct = nextTier
+      ? Math.max(0, Math.min(100, ((totalSpend - curTier.min) / (nextTier.min - curTier.min)) * 100))
+      : 100;
+    const tierRemain = nextTier ? Math.max(0, nextTier.min - totalSpend) : 0;
+    const tierHint = nextTier
+      ? `Belanja <strong>RM${tierRemain.toFixed(2)}</strong> lagi untuk naik ke ${nextTier.name}`
+      : `Tahniah! Anda sudah capai tahap tertinggi (${curTier.name}).`;
 
     let ordersHtml = '';
     if (allOrders.length) {
@@ -783,39 +804,48 @@
     const keepBday = isEditingProfile ? document.getElementById('ca-profile-birthday')?.value : null;
 
     panel.innerHTML = `
-      <div class="ca-oh-card is-signed-in">
+      <div class="ca-oh-card is-signed-in ca-profile-hero">
         <div class="ca-oh-row">
-          <div class="ca-oh-ava">${ava}</div>
+          <div class="ca-oh-ava is-lg">${ava}</div>
           <div class="ca-oh-info">
             <strong>${name}</strong>
-            <small>${email}</small>
+            <small>${handleTxt}</small>
+            <span class="ca-tier-badge"><i class="fa-solid ${curTier.icon}" aria-hidden="true"></i> ${curTier.name}</span>
           </div>
-          <button type="button" class="ca-oh-logout" onclick="window.H4SXCustomerAuth?.signOut()">
-            <i class="fa-solid fa-right-from-bracket"></i> Log keluar
-          </button>
         </div>
       </div>
 
-      <div class="ca-account-stats" aria-label="Ringkasan akaun">
+      <div class="ca-account-stats is-centered" aria-label="Ringkasan akaun">
         <div class="ca-stat-box">
-          <span class="ca-stat-label"><i class="fa-solid fa-wallet" aria-hidden="true"></i> Jumlah Spend</span>
-          <strong class="ca-stat-val is-money">${totalSpendTxt}</strong>
-        </div>
-        <div class="ca-stat-box">
-          <span class="ca-stat-label"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Jumlah Order</span>
           <strong class="ca-stat-val">${allOrders.length}</strong>
+          <span class="ca-stat-label">Order</span>
         </div>
         <div class="ca-stat-box">
-          <span class="ca-stat-label"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Ahli Sejak</span>
-          <strong class="ca-stat-val is-date">${joinDateTxt}</strong>
+          <strong class="ca-stat-val is-money">${totalSpendTxt}</strong>
+          <span class="ca-stat-label">Jumlah Spend</span>
         </div>
+        <div class="ca-stat-box">
+          <strong class="ca-stat-val is-date">${joinDateTxt}</strong>
+          <span class="ca-stat-label">Ahli Sejak</span>
+        </div>
+      </div>
+
+      <div class="ca-tier-card" aria-label="Tahap ahli">
+        <div class="ca-tier-labels">
+          <span class="ca-tier-cur"><i class="fa-solid ${curTier.icon}" aria-hidden="true"></i> ${curTier.name}</span>
+          ${nextTier ? `<span class="ca-tier-next"><i class="fa-solid ${nextTier.icon}" aria-hidden="true"></i> ${nextTier.name}</span>` : `<span class="ca-tier-next is-max">Maksimum</span>`}
+        </div>
+        <div class="ca-tier-bar" role="progressbar" aria-valuenow="${Math.round(tierPct)}" aria-valuemin="0" aria-valuemax="100">
+          <span style="width:${tierPct.toFixed(1)}%"></span>
+        </div>
+        <small class="ca-tier-hint">${tierHint}</small>
       </div>
 
       <form class="ca-profile-card" onsubmit="window.H4SXCustomerAuth?.saveProfile(event)">
         <div class="ca-profile-head">
-          <i class="fa-solid fa-address-card"></i>
+          <i class="fa-solid fa-pen-to-square"></i>
           <div>
-            <strong>Profil Auto-Isi Checkout</strong>
+            <strong>Maklumat Saya</strong>
             <small>Bila tekan <em>Buy Now</em>, nama &amp; nombor WhatsApp ni terus terisi.</small>
           </div>
         </div>
@@ -838,13 +868,18 @@
           </label>
         </div>
         <button id="ca-profile-save" type="submit" class="ca-profile-save-btn">
-          <i class="fa-solid fa-floppy-disk"></i> Simpan Profil
+          <i class="fa-solid fa-floppy-disk"></i> Simpan
         </button>
       </form>
 
       <div class="ca-oh-card is-orders-card">
         ${ordersHtml}
       </div>
+
+      <button type="button" class="ca-action-row is-logout" onclick="window.H4SXCustomerAuth?.signOut()">
+        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+        <span>Log Keluar</span>
+      </button>
     `;
 
     if (isEditingProfile) {
