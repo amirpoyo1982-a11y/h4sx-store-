@@ -360,6 +360,14 @@
     if (!isCustomerUser(user)) return;
     const rtdb = getRtdb();
     if (!rtdb) return;
+
+    if (user.email) {
+      moderationRef = rtdb.ref(`store/customer_moderation/${modEmailKey(user.email)}`);
+      moderationRef.on('value', snap => {
+        cachedModeration = snap.val() || null;
+        renderAccountPanel();
+      }, () => {});
+    }
     rtdb.ref(`store/customers/${user.uid}/profile`).update({
       name: String(user.displayName || '').slice(0, 80),
       email: String(user.email || '').slice(0, 120),
@@ -475,9 +483,43 @@
     }
   }
 
+  let cachedModeration = null;
+  let moderationRef = null;
+
+  function modEmailKey(email) {
+    return String(email || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 120);
+  }
+
+  function renderModerationBanner() {
+    const m = cachedModeration;
+    if (!m || !m.status) return '';
+    if (m.expiresAt && Number(m.expiresAt) > 0 && Date.now() > Number(m.expiresAt)) return '';
+    const map = {
+      warning: { title: 'Amaran Akaun', icon: 'fa-triangle-exclamation', cls: 'is-warn', bg: '#fffbeb', border: '#fcd34d', color: '#92400e' },
+      mute: { title: 'Akaun Di-Mute', icon: 'fa-volume-xmark', cls: 'is-mute', bg: '#fff7ed', border: '#fdba74', color: '#9a3412' },
+      temp_ban: { title: 'Akaun Disekat Sementara', icon: 'fa-ban', cls: 'is-ban', bg: '#fef2f2', border: '#fca5a5', color: '#991b1b' },
+      perm_ban: { title: 'Akaun Disekat Kekal', icon: 'fa-gavel', cls: 'is-ban', bg: '#fef2f2', border: '#f87171', color: '#7f1d1d' }
+    };
+    const info = map[m.status];
+    if (!info) return '';
+    const expTxt = m.expiresAt && Number(m.expiresAt) > 0
+      ? `<small style="display:block;margin-top:4px;opacity:.85;">Sehingga: ${esc(new Date(Number(m.expiresAt)).toLocaleString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</small>`
+      : '';
+    return `<div class="ca-mod-banner ${info.cls}" role="alert" style="padding:12px 14px;border-radius:14px;border:1px solid ${info.border};background:${info.bg};color:${info.color};display:flex;gap:10px;align-items:flex-start;">
+      <i class="fa-solid ${info.icon}" style="font-size:17px;margin-top:2px;" aria-hidden="true"></i>
+      <div style="min-width:0;font-size:12.5px;line-height:1.45;">
+        <strong style="display:block;font-size:13px;">${info.title}</strong>
+        <span>${esc(m.reason || 'Sila patuhi peraturan kedai.')}</span>
+        ${expTxt}
+      </div>
+    </div>`;
+  }
+
   function stopCustomerListeners() {
     if (customerOrdersRef) { try { customerOrdersRef.off(); } catch {} customerOrdersRef = null; }
     if (customerProfileRef) { try { customerProfileRef.off(); } catch {} customerProfileRef = null; }
+    if (moderationRef) { try { moderationRef.off(); } catch {} moderationRef = null; }
+    cachedModeration = null;
     Object.values(statusListeners).forEach(ref => { try { ref.off(); } catch {} });
     statusListeners = {};
   }
@@ -486,6 +528,14 @@
     if (!orderId || statusListeners[orderId]) return;
     const rtdb = getRtdb();
     if (!rtdb) return;
+
+    if (user.email) {
+      moderationRef = rtdb.ref(`store/customer_moderation/${modEmailKey(user.email)}`);
+      moderationRef.on('value', snap => {
+        cachedModeration = snap.val() || null;
+        renderAccountPanel();
+      }, () => {});
+    }
     const ref = rtdb.ref(`store/customer_orders/${orderId}`);
     statusListeners[orderId] = ref;
     ref.on('value', snap => {
@@ -505,6 +555,14 @@
 
     const rtdb = getRtdb();
     if (!rtdb) return;
+
+    if (user.email) {
+      moderationRef = rtdb.ref(`store/customer_moderation/${modEmailKey(user.email)}`);
+      moderationRef.on('value', snap => {
+        cachedModeration = snap.val() || null;
+        renderAccountPanel();
+      }, () => {});
+    }
 
     customerProfileRef = rtdb.ref(`store/customers/${user.uid}/profile`);
     customerProfileRef.on('value', snap => {
@@ -934,6 +992,7 @@
     const keepBday = isEditingProfile ? document.getElementById('ca-profile-birthday')?.value : null;
 
     panel.innerHTML = `
+      ${renderModerationBanner()}
       <div class="ca-oh-card is-signed-in ca-profile-hero">
         <div class="ca-oh-row">
           <div class="ca-oh-ava is-lg">${ava}</div>

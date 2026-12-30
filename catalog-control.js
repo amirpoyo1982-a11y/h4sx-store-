@@ -2847,9 +2847,14 @@ async function loadSecurityPanel() {
 
 function syncSecurityFormFields() {
   const type = byId('sec-action-type')?.value;
-  if (byId('sec-duration-wrap')) byId('sec-duration-wrap').hidden = type !== 'temp_ban';
-  if (byId('sec-custom-wrap')) byId('sec-custom-wrap').hidden = !(type === 'temp_ban' && byId('sec-ban-duration')?.value === 'custom');
+  const needsDuration = type === 'temp_ban' || type === 'mute';
+  if (byId('sec-duration-wrap')) byId('sec-duration-wrap').hidden = !needsDuration;
+  if (byId('sec-custom-wrap')) byId('sec-custom-wrap').hidden = !(needsDuration && byId('sec-ban-duration')?.value === 'custom');
   if (byId('sec-perm-confirm-wrap')) byId('sec-perm-confirm-wrap').hidden = type !== 'perm_ban';
+}
+
+function secEmailKey(email) {
+  return String(email || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 120);
 }
 
 byId('sec-action-type')?.addEventListener('change', syncSecurityFormFields);
@@ -2862,26 +2867,46 @@ byId('sec-submit-action')?.addEventListener('click', async event => {
   const target = byId('sec-target-input')?.value.trim();
   const type = byId('sec-action-type')?.value;
   const reason = byId('sec-reason-input')?.value.trim();
-  if (!target || !reason) return notify('Isi Customer ID / WhatsApp dan sebab tindakan.', true);
+  if (!target || !reason) return notify('Isi Email Google / Customer ID / WhatsApp dan sebab tindakan.', true);
   setBusy(btn, true, 'Memproses...');
   try {
-    if (type === 'warning') {
+    const isEmail = target.includes('@');
+    const sel = byId('sec-ban-duration')?.value;
+    const mins = sel === 'custom' ? Number(byId('sec-custom-minutes')?.value || 0) : Number(sel || 60);
+    if ((type === 'temp_ban' || type === 'mute') && (!Number.isFinite(mins) || mins < 1)) {
+      throw new Error('Masukkan tempoh minit yang sah.');
+    }
+    if (type === 'perm_ban' && !byId('sec-perm-confirm')?.checked) {
+      throw new Error('Tandakan pengesahan Permanent Ban dahulu.');
+    }
+    if (isEmail || type === 'mute') {
+      if (!isEmail) throw new Error('Untuk Mute, masukkan Email Google pelanggan.');
+      const rtdb = (window.firebase && firebase.apps && firebase.apps.length) ? firebase.database() : null;
+      if (!rtdb) throw new Error('Firebase Realtime Database belum sedia.');
+      const key = secEmailKey(target);
+      const expiresAt = (type === 'temp_ban' || type === 'mute') ? Date.now() + (mins * 60000) : 0;
+      await rtdb.ref(`store/customer_moderation/${key}`).set({
+        email: target.toLowerCase(),
+        status: type,
+        reason,
+        expiresAt,
+        updatedAt: Date.now()
+      });
+      const labelMap = { warning: 'Amaran', mute: 'Mute', temp_ban: 'Temporary Ban', perm_ban: 'Permanent Ban' };
+      notify(`${labelMap[type] || 'Tindakan'} berjaya dikenakan ke ${target.toLowerCase()}.`);
+    } else if (type === 'warning') {
       await antiAbuseApi({ action: 'admin-warn', customerId: target, reason });
       notify('Amaran berjaya dihantar.');
     } else if (type === 'temp_ban') {
-      const sel = byId('sec-ban-duration')?.value;
-      const mins = sel === 'custom' ? Number(byId('sec-custom-minutes')?.value || 0) : Number(sel || 60);
-      if (!Number.isFinite(mins) || mins < 1) throw new Error('Masukkan tempoh minit yang sah.');
       await antiAbuseApi({ action: 'admin-ban', customerId: target, banType: 'temp_ban', durationMinutes: mins, reason });
       notify('Temporary Ban berjaya dikenakan.');
     } else if (type === 'perm_ban') {
-      if (!byId('sec-perm-confirm')?.checked) throw new Error('Tandakan pengesahan Permanent Ban dahulu.');
       await antiAbuseApi({ action: 'admin-ban', customerId: target, banType: 'perm_ban', confirmed: true, reason });
       notify('Permanent Ban berjaya dikenakan.');
     }
     byId('sec-reason-input').value = '';
     if (byId('sec-perm-confirm')) byId('sec-perm-confirm').checked = false;
-    await loadSecurityPanel();
+    if (!isEmail && type !== 'mute') await loadSecurityPanel();
   } catch (err) { notify(err.message, true); }
   finally { setBusy(btn, false); }
 });
