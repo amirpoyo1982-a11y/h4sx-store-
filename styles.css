@@ -14198,7 +14198,75 @@ footer.h4ft {
   100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0); }
 }
 
+#closure-overlay[data-closure-type="closed"] {
+  overflow: hidden !important;
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 18%, rgba(244, 63, 94, 0.24), transparent 62%),
+    radial-gradient(ellipse 52% 45% at 15% 85%, rgba(139, 92, 246, 0.22), transparent 60%),
+    radial-gradient(ellipse 50% 42% at 86% 78%, rgba(225, 29, 72, 0.16), transparent 58%),
+    #030611 !important;
+}
+#closure-overlay[data-closure-type="closed"]::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px),
+    radial-gradient(rgba(253, 164, 175, 0.14) 1px, transparent 1px) !important;
+  background-size: 56px 56px, 84px 84px !important;
+  background-position: 0 0, 28px 34px !important;
+  opacity: 0.45 !important;
+  pointer-events: none !important;
+  animation: h4sxClosedStars 10s ease-in-out infinite alternate !important;
+}
+#closure-overlay[data-closure-type="closed"]::after {
+  content: "CLOSED" !important;
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  font-size: clamp(88px, 21vw, 240px) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.14em !important;
+  line-height: 1 !important;
+  color: transparent !important;
+  -webkit-text-stroke: 1.5px rgba(244, 63, 94, 0.18) !important;
+  text-shadow: 0 0 60px rgba(244, 63, 94, 0.14) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  z-index: 0 !important;
+  animation: h4sxClosedSignBreath 4.6s ease-in-out infinite !important;
+}
+#closure-overlay[data-closure-type="closed"] .closure-container {
+  z-index: 2 !important;
+  background: linear-gradient(155deg, rgba(11, 15, 32, 0.86), rgba(22, 11, 28, 0.84)) !important;
+  backdrop-filter: blur(22px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.25) !important;
+  border: 1px solid rgba(251, 113, 133, 0.34) !important;
+  box-shadow:
+    0 34px 96px rgba(0, 0, 0, 0.68),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+    0 0 58px rgba(244, 63, 94, 0.16),
+    0 24px 60px rgba(139, 92, 246, 0.12) !important;
+}
+#closure-overlay[data-closure-type="closed"] .closure-container::after {
+  content: none !important;
+  display: none !important;
+}
+
+@keyframes h4sxClosedStars {
+  0% { opacity: 0.32; }
+  100% { opacity: 0.58; }
+}
+@keyframes h4sxClosedSignBreath {
+  0%, 100% { opacity: 0.72; filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.1)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 38px rgba(244, 63, 94, 0.28)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #closure-overlay[data-closure-type="closed"]::before,
+  #closure-overlay[data-closure-type="closed"]::after,
   #closure-overlay[data-closure-type="closed"] .closure-container::before,
   #closure-overlay[data-closure-type="closed"] .closure-icon,
   #closure-overlay[data-closure-type="closed"] .closure-status .status-dot {
