@@ -100,4 +100,21 @@ select{width:100%;border:1px solid var(--line);border-radius:11px;background:#07
 .profit-calc-summary{padding:10px 12px;border-radius:10px;background:rgba(6,16,31,.65);border:1px dashed rgba(53,212,134,.35);font-size:12.5px;color:#d6e9ff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .profit-calc-summary strong{color:var(--green)}
 .profit-calc-summary b{color:var(--cyan)}
-@media(max-width:600px){.profit-calc-inputs{grid-template-columns:1fr}}
+.profit-variants-wrap{display:grid;gap:8px;padding-top:10px;border-top:1px dashed rgba(53,212,134,.28)}
+.profit-variants-wrap[hidden]{display:none!important}
+.profit-variants-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.profit-variants-head strong{display:flex;align-items:center;gap:6px;font-size:12px;color:#d6e9ff}
+.profit-copy-btn{border:1px solid rgba(34,181,255,.45);border-radius:8px;background:rgba(34,181,255,.1);color:#bfe9ff;padding:5px 10px;font:700 11px inherit;cursor:pointer;transition:.15s}
+.profit-copy-btn:hover{background:rgba(34,181,255,.22);color:#fff}
+.profit-variants-list{display:grid;gap:6px;max-height:260px;overflow-y:auto;padding-right:2px}
+.profit-variant-row{display:grid;grid-template-columns:minmax(0,1.2fr) 110px minmax(0,1.15fr);gap:8px;align-items:center;padding:7px 9px;border-radius:9px;background:rgba(6,16,31,.55);border:1px solid rgba(255,255,255,.07)}
+.profit-variant-name{display:grid;gap:2px;min-width:0}
+.profit-variant-name b{font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profit-variant-name small{font-size:10.5px;color:var(--muted)}
+.profit-variant-input{width:100%;padding:6px 8px;border-radius:7px;font-size:12px}
+.profit-variant-preview{font-size:11.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.profit-variant-preview strong{color:var(--green)}
+.profit-variant-preview b{color:var(--cyan)}
+.profit-variants-note{color:var(--muted);font-size:10.5px}
+.profit-variants-note code{color:var(--cyan)}
+@media(max-width:600px){.profit-calc-inputs{grid-template-columns:1fr}.profit-variant-row{grid-template-columns:1fr 96px}.profit-variant-preview{grid-column:1 / -1;text-align:left}}

@@ -8,14 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
-  <link rel="stylesheet" href="catalog-control.css?v=20270101-profit-calc-v1">
+  <link rel="stylesheet" href="catalog-control.css?v=20270101-profit-calc-v2">
   <link rel="stylesheet" href="catalog-control-light.css?v=20261223-note-presets">
   <link rel="stylesheet" href="live-chat-admin.css?v=20261225-lc-hub-v1">
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
   <script defer src="live-chat-media.js?v=20261223-chat-image-v1"></script>
-  <script defer src="catalog-control.js?v=20270101-profit-calc-v1"></script>
+  <script defer src="catalog-control.js?v=20270101-profit-calc-v2"></script>
   <script defer src="live-chat-admin.js?v=20261226-faq-stay-v1"></script>
 </head>
 <body>
@@ -512,6 +512,14 @@
             <button type="button" class="profit-chip" data-profit-type="rm" data-profit-val="3">+RM3</button>
             <button type="button" class="profit-chip" data-profit-type="rm" data-profit-val="5">+RM5</button>
             <button type="button" class="profit-chip" data-profit-type="rm" data-profit-val="10">+RM10</button>
+          </div>
+          <div id="p-profit-variants-wrap" class="profit-variants-wrap" hidden>
+            <div class="profit-variants-head">
+              <strong><i class="fa-solid fa-layer-group"></i> Pakej JSON (Variants)</strong>
+              <button type="button" id="p-profit-copy-current" class="profit-copy-btn">Guna harga semasa jadi modal</button>
+            </div>
+            <div id="p-profit-variants-list" class="profit-variants-list"></div>
+            <small class="profit-variants-note">Hanya nilai <code>price</code> dalam JSON dikemas kini. Modal &amp; untung tidak pernah disimpan ke website/Firebase.</small>
           </div>
           <div class="profit-calc-summary" id="p-profit-summary"><span>Masukkan harga market / modal untuk kira harga jual automatik.</span></div>
         </div>

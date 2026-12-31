@@ -1965,6 +1965,7 @@ function openProductEditor(item = {}, index = null, draftId = '') {
   if (typeof renderProductExtraImages === 'function') renderProductExtraImages();
   const known = ['id','name','nameEmoji','subcategoryEmoji',...ADMIN_PRODUCT_BADGE_EMOJIS,'game','gameGroup','platform','subcategory','promoLabel','badge','price','originalPrice','stock','sold','img','image','images','video','desc','description','active','hidden','consultation','konsultasi','consult','whatsapp','phone','consultationButton','consultationMessage','robloxUsernameLookup','promoted','promotedBy','promoterPhone','pinned','displayPosition'];
   byId('extra-json').value = JSON.stringify(Object.fromEntries(Object.entries(item).filter(([key]) => !known.includes(key))), null, 2);
+  if (typeof renderProfitVariants === 'function') renderProfitVariants(false);
   byId('editor-modal').hidden = false;
 }
 
@@ -3358,6 +3359,72 @@ byId('migrate-reviews-supabase')?.addEventListener('click', async event => {
 });
 
 // Kalkulator Untung (admin-only helper — tidak disimpan ke store/inventory public)
+function parseExtraJsonVariants() {
+  const raw = byId('extra-json')?.value?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Array.isArray(parsed.variants) && parsed.variants.length) {
+      return { parsed, variants: parsed.variants };
+    }
+  } catch (_) {
+    return null;
+  }
+  return null;
+}
+
+function calcProfitPrice(market, type, profitVal) {
+  const safeVal = Number.isFinite(profitVal) && profitVal >= 0 ? profitVal : 0;
+  const sellPrice = Math.round((type === 'percent' ? market * (1 + safeVal / 100) : market + safeVal) * 100) / 100;
+  const netProfit = Math.round((sellPrice - market) * 100) / 100;
+  const pct = market > 0 ? Math.round((netProfit / market) * 1000) / 10 : 0;
+  return { sellPrice, netProfit, pct };
+}
+
+function escapeProfitHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function renderProfitVariants(preserveInputs = false) {
+  const wrap = byId('p-profit-variants-wrap');
+  const list = byId('p-profit-variants-list');
+  if (!wrap || !list) return false;
+
+  const saved = {};
+  if (preserveInputs) {
+    list.querySelectorAll('.profit-variant-input').forEach(inp => {
+      const key = inp.dataset.variantKey;
+      if (key && inp.value !== '') saved[key] = inp.value;
+    });
+  }
+
+  const data = parseExtraJsonVariants();
+  if (!data) {
+    wrap.hidden = true;
+    list.innerHTML = '';
+    return false;
+  }
+
+  list.innerHTML = data.variants.map((v, idx) => {
+    const label = v?.name || v?.id || `Pakej #${idx + 1}`;
+    const key = String(v?.id || label || idx);
+    const curPrice = Number(v?.price);
+    const curText = Number.isFinite(curPrice) ? `RM${curPrice.toFixed(2)}` : '-';
+    const prevVal = preserveInputs && saved[key] ? saved[key] : '';
+    return `<div class="profit-variant-row" data-variant-idx="${idx}">
+      <div class="profit-variant-name">
+        <b>${escapeProfitHtml(label)}</b>
+        <small>Semasa: ${curText}</small>
+      </div>
+      <input type="number" min="0" step="0.01" class="profit-variant-input" data-variant-idx="${idx}" data-variant-key="${escapeProfitHtml(key)}" placeholder="Modal RM" value="${escapeProfitHtml(prevVal)}">
+      <span class="profit-variant-preview" data-variant-preview="${idx}">Semasa: ${curText}</span>
+    </div>`;
+  }).join('');
+
+  wrap.hidden = false;
+  return true;
+}
+
 function updateProfitChipActive() {
   const type = byId('p-profit-type')?.value || 'percent';
   const val = Number(byId('p-profit-value')?.value);
@@ -3373,7 +3440,12 @@ function resetProductProfitCalc() {
   const summaryEl = byId('p-profit-summary');
   if (marketEl) marketEl.value = '';
   if (valEl) valEl.value = '';
-  if (summaryEl) summaryEl.innerHTML = '<span>Masukkan harga market / modal untuk kira harga jual automatik.</span>';
+  const hasVariants = renderProfitVariants(false);
+  if (summaryEl) {
+    summaryEl.innerHTML = hasVariants
+      ? '<span>Masukkan modal untuk setiap pakej JSON (atau tekan <b>Guna harga semasa jadi modal</b>) dan pilih untung.</span>'
+      : '<span>Masukkan harga market / modal untuk kira harga jual automatik.</span>';
+  }
   updateProfitChipActive();
 }
 
@@ -3388,25 +3460,74 @@ function applyProductProfitCalc() {
   updateProfitChipActive();
   const market = Number(marketEl.value);
   const profitInput = Number(valEl.value);
+  const profitVal = Number.isFinite(profitInput) && profitInput >= 0 ? profitInput : 0;
   const type = typeEl.value;
 
-  if (!Number.isFinite(market) || market <= 0) {
-    summaryEl.innerHTML = '<span>Masukkan harga market / modal untuk kira harga jual automatik.</span>';
-    return;
+  const summaryParts = [];
+
+  if (Number.isFinite(market) && market > 0) {
+    const { sellPrice, netProfit, pct } = calcProfitPrice(market, type, profitVal);
+    priceEl.value = sellPrice.toFixed(2);
+    summaryParts.push(`<span>Harga Jual: <b>RM${sellPrice.toFixed(2)}</b></span><span>Untung: <strong>+RM${netProfit.toFixed(2)} (${pct}%)</strong></span>`);
   }
 
-  const profitVal = Number.isFinite(profitInput) && profitInput >= 0 ? profitInput : 0;
-  const sellPrice = Math.round((type === 'percent' ? market * (1 + profitVal / 100) : market + profitVal) * 100) / 100;
-  const netProfit = Math.round((sellPrice - market) * 100) / 100;
-  const pct = market > 0 ? Math.round((netProfit / market) * 1000) / 10 : 0;
+  const data = parseExtraJsonVariants();
+  if (data) {
+    let updatedCount = 0;
+    document.querySelectorAll('#p-profit-variants-list .profit-variant-input').forEach(inp => {
+      const idx = Number(inp.dataset.variantIdx);
+      const variant = data.variants[idx];
+      if (!variant) return;
+      const previewEl = document.querySelector(`#p-profit-variants-list [data-variant-preview="${idx}"]`);
+      const modalVal = inp.value.trim() === '' ? NaN : Number(inp.value);
+      if (Number.isFinite(modalVal) && modalVal > 0) {
+        const { sellPrice, netProfit, pct } = calcProfitPrice(modalVal, type, profitVal);
+        variant.price = sellPrice;
+        updatedCount += 1;
+        if (previewEl) {
+          previewEl.innerHTML = `Jual: <b>RM${sellPrice.toFixed(2)}</b> <strong>(+RM${netProfit.toFixed(2)} / ${pct}%)</strong>`;
+        }
+      } else if (previewEl) {
+        const curPrice = Number(variant.price);
+        previewEl.textContent = `Semasa: ${Number.isFinite(curPrice) ? `RM${curPrice.toFixed(2)}` : '-'}`;
+      }
+    });
 
-  priceEl.value = sellPrice.toFixed(2);
-  summaryEl.innerHTML = `<span>Harga Jual: <b>RM${sellPrice.toFixed(2)}</b></span><span>Untung Bersih: <strong>+RM${netProfit.toFixed(2)} (${pct}%)</strong></span>`;
+    if (updatedCount > 0) {
+      byId('extra-json').value = JSON.stringify(data.parsed, null, 2);
+      const label = type === 'percent' ? `+${profitVal}%` : `+RM${profitVal.toFixed(2)}`;
+      summaryParts.push(`<span><b>${updatedCount}/${data.variants.length} pakej JSON</b> dikemas kini (${label})</span>`);
+    }
+  }
+
+  if (summaryParts.length) {
+    summaryEl.innerHTML = summaryParts.join('');
+  } else {
+    summaryEl.innerHTML = data
+      ? '<span>Masukkan modal untuk setiap pakej JSON (atau tekan <b>Guna harga semasa jadi modal</b>) dan pilih untung.</span>'
+      : '<span>Masukkan harga market / modal untuk kira harga jual automatik.</span>';
+  }
 }
 
 byId('p-market-price')?.addEventListener('input', applyProductProfitCalc);
 byId('p-profit-value')?.addEventListener('input', applyProductProfitCalc);
 byId('p-profit-type')?.addEventListener('change', applyProductProfitCalc);
+byId('p-profit-variants-list')?.addEventListener('input', event => {
+  if (event.target.matches('.profit-variant-input')) applyProductProfitCalc();
+});
+byId('p-profit-copy-current')?.addEventListener('click', () => {
+  const data = parseExtraJsonVariants();
+  if (!data) return;
+  document.querySelectorAll('#p-profit-variants-list .profit-variant-input').forEach(inp => {
+    const idx = Number(inp.dataset.variantIdx);
+    const curPrice = Number(data.variants[idx]?.price);
+    if (Number.isFinite(curPrice) && curPrice > 0) inp.value = curPrice.toFixed(2);
+  });
+  applyProductProfitCalc();
+});
+byId('extra-json')?.addEventListener('input', () => {
+  if (editorMode === 'product') renderProfitVariants(true);
+});
 byId('p-profit-calc')?.addEventListener('click', event => {
   const chip = event.target.closest('.profit-chip');
   if (!chip) return;
