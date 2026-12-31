@@ -238,10 +238,13 @@
 }
 .h4lc-head-copy { min-width: 0; }
 .h4lc-head-copy strong {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14.5px;
   font-weight: 800;
   line-height: 1.15;
+  white-space: nowrap;
 }
 .h4lc-status-pill {
   display: inline-flex;
@@ -472,7 +475,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
+  margin-left: 0;
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.22);
@@ -482,6 +485,7 @@
   font-weight: 800;
   letter-spacing: 0.02em;
   vertical-align: middle;
+  flex: 0 0 auto;
 }
 .h4lc-admin-count-badge[hidden] { display: none; }
 .h4lc-admin-count-badge i { font-size: 9px; }
@@ -491,12 +495,9 @@
   color: #f1f5f9;
 }
 .h4lc-admin-avatars {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 6px;
-  vertical-align: middle;
+  display: none !important;
 }
-.h4lc-admin-avatars[hidden] { display: none; }
+.h4lc-admin-avatars[hidden] { display: none !important; }
 .h4lc-admin-avatar-chip {
   width: 22px;
   height: 22px;
@@ -1078,9 +1079,12 @@
 }
 .h4lc-conn-ava {
   position: relative;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  max-width: 34px;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 34px;
   border-radius: 50%;
   background: #e0f2fe;
   border: 2px solid #ffffff;
@@ -1095,6 +1099,9 @@
 .h4lc-conn-ava img {
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
   object-fit: cover;
   border-radius: 50%;
   display: block;
