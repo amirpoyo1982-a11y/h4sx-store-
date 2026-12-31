@@ -85,3 +85,19 @@ select{width:100%;border:1px solid var(--line);border-radius:11px;background:#07
 .store-operation-settings .quick-settings,.website-feature-settings .quick-settings{margin:0}
 .advanced-config-settings .editor-label{margin-top:0}
 @media(max-width:760px){.store-operation-settings,.website-feature-settings,.advanced-config-settings{padding:14px}}
+/* Kalkulator Untung Produk (private admin helper) */
+.profit-calc-box{display:grid;gap:11px;padding:14px;border:1px solid rgba(53,212,134,.35);border-radius:14px;background:linear-gradient(135deg,rgba(53,212,134,.09),rgba(34,181,255,.06))}
+.profit-calc-box[hidden]{display:none!important}
+.profit-calc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.profit-calc-head strong{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--green)}
+.profit-calc-head small{color:var(--muted);font-size:11px}
+.profit-calc-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.profit-calc-custom{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:7px}
+.profit-calc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.profit-chip{border:1px solid var(--line);border-radius:999px;background:#09182a;color:#d6e9ff;padding:6px 11px;font:700 11.5px inherit;cursor:pointer;transition:.15s}
+.profit-chip:hover{border-color:var(--green);color:#fff}
+.profit-chip.active{background:linear-gradient(135deg,#35d486,#10b981);border-color:transparent;color:#04190f}
+.profit-calc-summary{padding:10px 12px;border-radius:10px;background:rgba(6,16,31,.65);border:1px dashed rgba(53,212,134,.35);font-size:12.5px;color:#d6e9ff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.profit-calc-summary strong{color:var(--green)}
+.profit-calc-summary b{color:var(--cyan)}
+@media(max-width:600px){.profit-calc-inputs{grid-template-columns:1fr}}

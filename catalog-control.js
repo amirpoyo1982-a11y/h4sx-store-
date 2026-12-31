@@ -628,6 +628,7 @@ function syncProductConsultation() {
   byId('p-consultation-fields').hidden = !enabled;
   byId('p-price-field').hidden = enabled;
   byId('p-original-price-field').hidden = enabled;
+  if (byId('p-profit-calc')) byId('p-profit-calc').hidden = enabled;
   byId('p-price').required = !enabled;
   if (enabled) {
     byId('p-price').value = '';
@@ -1942,6 +1943,7 @@ function openProductEditor(item = {}, index = null, draftId = '') {
   byId('p-pinned').checked = item.pinned === true || String(item.pinned).toLowerCase() === 'true';
   byId('p-active').checked = isAdminCatalogItemVisible(item);
   byId('p-price').value = item.price ?? ''; byId('p-original-price').value = item.originalPrice ?? '';
+  if (typeof resetProductProfitCalc === 'function') resetProductProfitCalc();
   byId('p-stock').value = item.stock ?? ''; byId('p-sold').value = item.sold ?? '';
   byId('p-roblox-lookup').checked = item.robloxUsernameLookup === true || String(item.robloxUsernameLookup).toLowerCase() === 'true';
   byId('p-promoted').checked = !(item.promoted === false || String(item.promoted).trim().toLowerCase() === 'false') && Boolean(item.promotedBy || item.promoterPhone);
@@ -3353,4 +3355,62 @@ byId('migrate-reviews-supabase')?.addEventListener('click', async event => {
   } finally {
     setBusy(btn, false);
   }
+});
+
+// Kalkulator Untung (admin-only helper — tidak disimpan ke store/inventory public)
+function updateProfitChipActive() {
+  const type = byId('p-profit-type')?.value || 'percent';
+  const val = Number(byId('p-profit-value')?.value);
+  document.querySelectorAll('#p-profit-calc .profit-chip').forEach(btn => {
+    const active = btn.dataset.profitType === type && Number.isFinite(val) && Math.abs(Number(btn.dataset.profitVal) - val) < 0.001;
+    btn.classList.toggle('active', active);
+  });
+}
+
+function resetProductProfitCalc() {
+  const marketEl = byId('p-market-price');
+  const valEl = byId('p-profit-value');
+  const summaryEl = byId('p-profit-summary');
+  if (marketEl) marketEl.value = '';
+  if (valEl) valEl.value = '';
+  if (summaryEl) summaryEl.innerHTML = '<span>Masukkan harga market / modal untuk kira harga jual automatik.</span>';
+  updateProfitChipActive();
+}
+
+function applyProductProfitCalc() {
+  const marketEl = byId('p-market-price');
+  const valEl = byId('p-profit-value');
+  const typeEl = byId('p-profit-type');
+  const priceEl = byId('p-price');
+  const summaryEl = byId('p-profit-summary');
+  if (!marketEl || !valEl || !typeEl || !priceEl || !summaryEl) return;
+
+  updateProfitChipActive();
+  const market = Number(marketEl.value);
+  const profitInput = Number(valEl.value);
+  const type = typeEl.value;
+
+  if (!Number.isFinite(market) || market <= 0) {
+    summaryEl.innerHTML = '<span>Masukkan harga market / modal untuk kira harga jual automatik.</span>';
+    return;
+  }
+
+  const profitVal = Number.isFinite(profitInput) && profitInput >= 0 ? profitInput : 0;
+  const sellPrice = Math.round((type === 'percent' ? market * (1 + profitVal / 100) : market + profitVal) * 100) / 100;
+  const netProfit = Math.round((sellPrice - market) * 100) / 100;
+  const pct = market > 0 ? Math.round((netProfit / market) * 1000) / 10 : 0;
+
+  priceEl.value = sellPrice.toFixed(2);
+  summaryEl.innerHTML = `<span>Harga Jual: <b>RM${sellPrice.toFixed(2)}</b></span><span>Untung Bersih: <strong>+RM${netProfit.toFixed(2)} (${pct}%)</strong></span>`;
+}
+
+byId('p-market-price')?.addEventListener('input', applyProductProfitCalc);
+byId('p-profit-value')?.addEventListener('input', applyProductProfitCalc);
+byId('p-profit-type')?.addEventListener('change', applyProductProfitCalc);
+byId('p-profit-calc')?.addEventListener('click', event => {
+  const chip = event.target.closest('.profit-chip');
+  if (!chip) return;
+  byId('p-profit-type').value = chip.dataset.profitType || 'percent';
+  byId('p-profit-value').value = chip.dataset.profitVal || '';
+  applyProductProfitCalc();
 });
