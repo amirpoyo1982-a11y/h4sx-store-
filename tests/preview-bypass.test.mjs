@@ -12,12 +12,12 @@ function previewBypassEnabled(search) {
   return window.H4SXPreviewBypass.isEnabled();
 }
 
-test('preview bypass is on by default and turns off for explicit disabled values', () => {
-  for (const search of ['', '?other=value', '?preview=on', '?preview=1', '?preview=']) {
-    assert.equal(previewBypassEnabled(search), true, search || 'no query');
+test('preview bypass is off by default and turns on for explicit enabled values', () => {
+  for (const search of ['', '?other=value', '?preview=off', '?preview=OFF', '?preview=false', '?preview=0', '?preview=no', '?preview=']) {
+    assert.equal(previewBypassEnabled(search), false, search || 'no query');
   }
-  for (const value of ['off', 'OFF', 'false', '0', 'no']) {
-    assert.equal(previewBypassEnabled('?preview=' + value), false, value);
+  for (const value of ['on', 'ON', 'true', '1', 'yes']) {
+    assert.equal(previewBypassEnabled('?preview=' + value), true, value);
   }
 });
 
@@ -31,7 +31,7 @@ test('storefront and review both load the shared preview bypass before their app
   const rvBypass = review.indexOf('/preview-bypass.js?v=');
   const rvApp = review.indexOf('/review/review-app.js');
   assert.ok(rvBypass >= 0 && rvApp > rvBypass, 'review loads preview-bypass.js before review-app.js');
-  assert.match(serviceWorker, /'\.\/preview-bypass\.js\?v=default-on-20261021'/);
+  assert.match(serviceWorker, /'\.\/preview-bypass\.js\?v=default-off-20270101'/);
   assert.match(serviceWorker, /'\.\/app\.js\?v=[^']+'/);
   assert.match(read('app.js'), /return window\.H4SXPreviewBypass\.isEnabled\(\);/);
   assert.match(read('review/review-app.js'), /return window\.H4SXPreviewBypass\.isEnabled\(\);/);
