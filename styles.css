@@ -13983,18 +13983,35 @@ footer.h4ft {
 
 #closure-overlay[data-closure-type="maintenance"] {
   overflow: hidden !important;
+  z-index: 2147483647 !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
   background:
-    radial-gradient(circle at 50% 22%, rgba(250, 204, 21, 0.16), transparent 42%),
+    radial-gradient(circle at 50% 24%, rgba(250, 204, 21, 0.14), transparent 44%),
     repeating-linear-gradient(
       -45deg,
       rgba(250, 204, 21, 0.045) 0px,
       rgba(250, 204, 21, 0.045) 24px,
-      rgba(15, 23, 42, 0.08) 24px,
-      rgba(15, 23, 42, 0.08) 48px
+      rgba(0, 0, 0, 0.35) 24px,
+      rgba(0, 0, 0, 0.35) 48px
     ),
-    rgba(6, 12, 22, 0.72) !important;
-  backdrop-filter: blur(12px) saturate(1.05) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.05) !important;
+    #000000 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.h4sx-maintenance-lock,
+html.h4sx-maintenance-lock body {
+  overflow: hidden !important;
+  height: 100% !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+}
+html.h4sx-maintenance-lock body > *:not(#closure-overlay) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  user-select: none !important;
 }
 #closure-overlay[data-closure-type="maintenance"]::before {
   background:

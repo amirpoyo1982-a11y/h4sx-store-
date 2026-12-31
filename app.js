@@ -3869,6 +3869,7 @@ async function checkStore(configData) {
     // Preview grants access to the page, not an "open" store status.
     overlay.style.display = 'none';
     document.body.style.overflow = '';
+    if (typeof setMaintenanceLockdown === 'function') setMaintenanceLockdown(false);
     updateBusinessHoursDisplay(currentStoreConfig, !shouldClose, !shouldClose || closureType === 'hours');
     checkAndShowAnnouncement();
     return;
@@ -3881,6 +3882,7 @@ async function checkStore(configData) {
     if (closureType !== 'maintenance' && flagOff(currentStoreConfig.store_closed_notice_visible)) {
       overlay.style.display = 'none';
       document.body.style.overflow = '';
+      if (typeof setMaintenanceLockdown === 'function') setMaintenanceLockdown(false);
     } else {
       showClosure(title, status, message, closureType);
     }
@@ -3889,6 +3891,7 @@ async function checkStore(configData) {
     console.log('Store is open, hiding overlay');
     overlay.style.display = 'none';
     document.body.style.overflow = '';
+    if (typeof setMaintenanceLockdown === 'function') setMaintenanceLockdown(false);
     updateBusinessHoursDisplay(currentStoreConfig, true);
     // Check and show announcement after ensuring store is open
     checkAndShowAnnouncement();
@@ -3955,12 +3958,56 @@ function showClosure(title, status, message, type = 'closed') {
   
   overlay.style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  if (typeof setMaintenanceLockdown === 'function') setMaintenanceLockdown(type === 'maintenance');
 }
+
+function setMaintenanceLockdown(active) {
+  const isLocked = Boolean(active);
+  document.documentElement.classList.toggle('h4sx-maintenance-lock', isLocked);
+  if (document.body) {
+    document.body.style.overflow = isLocked ? 'hidden' : '';
+    Array.from(document.body.children).forEach(el => {
+      if (el.id === 'closure-overlay') return;
+      if (isLocked) el.setAttribute('inert', '');
+      else el.removeAttribute('inert');
+    });
+  }
+}
+
 // SECURITY: Lightweight inspect deterrent and closure-overlay guard.
 (() => {
   const notifyBlocked = message => {
     if (typeof toast === 'function') toast(message);
   };
+  const isMaintLocked = () => document.documentElement.classList.contains('h4sx-maintenance-lock');
+
+  document.addEventListener('contextmenu', event => {
+    if (!isMaintLocked()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    notifyBlocked('Klik kanan dinyahaktifkan semasa maintenance.');
+  }, { capture: true });
+
+  document.addEventListener('selectstart', event => {
+    if (!isMaintLocked()) return;
+    event.preventDefault();
+  }, { capture: true });
+
+  document.addEventListener('dragstart', event => {
+    if (!isMaintLocked()) return;
+    event.preventDefault();
+  }, { capture: true });
+
+  document.addEventListener('wheel', event => {
+    if (!isMaintLocked()) return;
+    event.preventDefault();
+  }, { passive: false, capture: true });
+
+  document.addEventListener('touchmove', event => {
+    if (!isMaintLocked()) return;
+    if (event.target.closest?.('.closure-container')) return;
+    event.preventDefault();
+  }, { passive: false, capture: true });
 
   document.addEventListener('keydown', event => {
     const key = String(event.key || '').toLowerCase();
@@ -3968,8 +4015,15 @@ function showClosure(title, status, message, type = 'closed') {
     const inspectShortcut = modifier && event.shiftKey && ['i', 'j', 'c'].includes(key);
     const macInspectShortcut = event.metaKey && event.altKey && ['i', 'j', 'c'].includes(key);
     const sourceShortcut = modifier && key === 'u';
+    const saveShortcut = isMaintLocked() && modifier && key === 's';
+    const scrollKeys = ['arrowup', 'arrowdown', 'pageup', 'pagedown', 'home', 'end', ' '];
 
-    if (key !== 'f12' && !inspectShortcut && !macInspectShortcut && !sourceShortcut) return;
+    if (isMaintLocked() && scrollKeys.includes(key)) {
+      event.preventDefault();
+      return;
+    }
+
+    if (key !== 'f12' && !inspectShortcut && !macInspectShortcut && !sourceShortcut && !saveShortcut) return;
 
     event.preventDefault();
     event.stopImmediatePropagation();
