@@ -1,9 +1,9 @@
-const CACHE_NAME = 'h4sx-pwa-20270101-v176-maint-lock';
+const CACHE_NAME = 'h4sx-pwa-20270101-v177-robux-clean-grid';
 const APP_SHELL = [
   './index.htm',
   './preview-bypass.js?v=default-off-20270101',
   './review/review-presentation.js?v=20261224-kawaii-sky-v2',
-  './styles.css?v=20270101-maint-lock-v1',
+  './styles.css?v=20270101-robux-clean-grid-v1',
   './review/chibi-rating.css?v=20261224-chibi-v1',
   './review/chibi-rating.js?v=20261224-chibi-v1',
   './assets/chibi-rating/chibi-rating-1.webp',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './assets/chibi-rating/chibi-rating-5.webp',
   './theme-pro.css?v=20261229-icon-anim-v1',
   './live-chat.css?v=20261226-faq-stay-v1',
-  './app.js?v=20270101-maint-lock-v1',
+  './app.js?v=20270101-robux-clean-grid-v1',
   './customer-auth.js?v=20261229-persist-fix-v2',
   './live-chat.js?v=20261229-guest-limit-v1',
   './changelog-loader.js?v=changelog-v72-20261223',

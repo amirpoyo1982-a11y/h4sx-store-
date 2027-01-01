@@ -8229,6 +8229,7 @@ function productVariants(item) {
     price: Number.isFinite(Number(variant.price)) ? Number(variant.price) : Number(item?.price || 0),
     originalPrice: Number.isFinite(Number(variant.originalPrice)) ? Number(variant.originalPrice) : Number(item?.originalPrice || 0),
     stock: variant.stock == null ? item?.stock : Number(variant.stock),
+    hasOwnImg: Boolean(variant.img || variant.image),
     img: variant.img || variant.image || item?.img,
     poster: variant.poster || variant.img || variant.image || item?.poster
   }));
@@ -10568,10 +10569,19 @@ function openQR(method) {
   document.getElementById('qr-modal')?.classList.add('show');
 }
 function closeQR() { document.getElementById('qr-modal')?.classList.remove('show'); }
+function isCleanRobuxVariantMode(item, variants = []) {
+  const style = String(item?.variantStyle || '').trim().toLowerCase();
+  if (style === 'image') return false;
+  if (style === 'clean' || style === 'text' || item?.cleanVariants === true) return true;
+  const hay = [item?.name, item?.game, item?.subcategory, item?.id].map(v => String(v || '')).join(' ');
+  if (/\brobux\b/i.test(hay)) return true;
+  return variants.length > 0 && variants.every(v => !v.hasOwnImg);
+}
 function renderProductModalSelection(item, refreshMedia = true) {
   const variants = productVariants(item);
   const selected = getProductVariant(item, modalVariantId);
   const displayItem = effectiveProductItem(item, modalVariantId);
+  const cleanMode = isCleanRobuxVariantMode(item, variants);
   const choice = document.getElementById('product-modal-choice');
   const variantWrap = document.getElementById('product-modal-variants');
   const quantityWrap = document.getElementById('product-modal-quantity');
@@ -10580,9 +10590,18 @@ function renderProductModalSelection(item, refreshMedia = true) {
   if (choice) choice.hidden = !variants.length;
   if (quantityWrap) quantityWrap.hidden = !variants.length;
   if (variantWrap) {
+    variantWrap.classList.toggle('is-clean-grid', cleanMode);
     variantWrap.innerHTML = variants.map(variant => {
       const soldOut = Number.isFinite(Number(variant.stock)) && Number(variant.stock) <= 0;
       const active = variant.id === modalVariantId ? ' active' : '';
+      if (cleanMode) {
+        const match = String(variant.name || '').trim().match(/^([\d,]+)\s*(?:robux|rbx)\b/i);
+        const amountLabel = match ? Number(match[1].replace(/,/g, '')).toLocaleString('en-US') : '';
+        const topHtml = match
+          ? '<span class="pm-rbx-tag">R$</span><strong class="pm-rbx-amt">' + escapeHtml(amountLabel) + '</strong>'
+          : '<span class="pm-variant-name">' + escapeHtml(variant.name) + '</span>';
+        return '<button type="button" class="pm-variant pm-variant-clean' + active + '" data-variant-id="' + escapeHtml(variant.id) + '" onclick="selectProductVariant(this.dataset.variantId)"' + (soldOut ? ' disabled' : '') + '>' + topHtml + productVariantPriceHTML(item, variant) + '</button>';
+      }
       const image = variant.img ? '<img src="' + escapeHtml(variant.img) + '" alt="" loading="lazy">' : '';
       return '<button type="button" class="pm-variant' + active + '" data-variant-id="' + escapeHtml(variant.id) + '" onclick="selectProductVariant(this.dataset.variantId)"' + (soldOut ? ' disabled' : '') + '>' + image + '<span class="pm-variant-copy"><span class="pm-variant-name">' + escapeHtml(variant.name) + '</span>' + productVariantPriceHTML(item, variant) + '</span></button>';
     }).join('');
@@ -10597,7 +10616,7 @@ function renderProductModalSelection(item, refreshMedia = true) {
   if (descEl) descEl.textContent = displayItem.desc || displayItem.description || item.desc || item.description || 'Tiada description.';
   if (refreshMedia) {
     const mediaWrap = document.getElementById('product-modal-media');
-    if (mediaWrap) mediaWrap.innerHTML = renderMediaHTML(displayItem, 'modal');
+    if (mediaWrap) mediaWrap.innerHTML = renderMediaHTML(cleanMode ? item : displayItem, 'modal');
   }
   const priceEl = document.getElementById('product-modal-price');
   const oldPriceEl = document.getElementById('product-modal-price-old');
